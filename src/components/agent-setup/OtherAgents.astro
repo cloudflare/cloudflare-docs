@@ -1,0 +1,25 @@
+---
+import AgentCard from "./AgentCard.astro";
+import CornerMarks from "~/components/CornerMarks.astro";
+import { AGENTS } from "./agents";
+
+interface Props {
+	/** Exclude this guide and show every other agent in catalog order. */
+	currentSlug: string;
+}
+
+const { currentSlug } = Astro.props;
+
+const others = AGENTS.filter((a) => a.slug !== currentSlug);
+---
+
+<div class="not-content">
+	<div class="border-border relative border-t border-l">
+		<CornerMarks />
+		<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
+			{others.map((agent) => (
+				<AgentCard agent={agent} />
+			))}
+		</div>
+	</div>
+</div>

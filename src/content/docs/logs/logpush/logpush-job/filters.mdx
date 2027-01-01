@@ -4,6 +4,9 @@ pcx_content_type: how-to
 title: Filters
 sidebar:
   order: 5
+description: Apply filters to Logpush job log output.
+products:
+  - logpush
 ---
 
 import { Render, APIRequest, DashButton } from "~/components";
@@ -33,7 +36,9 @@ The following table represents the comparison operators that are supported and e
 | Value is in a set of values     | `in`              | ✅     | ✅  | ❌   | ❌    | ❌     | `{"key":"EdgeResponseStatus","operator":"in","value":[200,201]}`       |
 | Value is not in a set of values | `!in`             | ✅     | ✅  | ❌   | ❌    | ❌     | `{"key":"EdgeResponseStatus","operator":"!in","value":[200,201]}`      |
 
-The filter field has limits of approximately 30 operators and 1000 bytes. Anything exceeding this value will return an error.
+The filter field is limited to 1,000 bytes and 100 JSON tokens. In practice, this allows about 10 conditions. Filters that exceed either limit return an error.
+
+For more complex filtering, use [transformers](/logs/logpush/transformers/) instead.
 
 <Render file="filtering-limitations" product="logs" />
 
@@ -96,10 +101,10 @@ Here is an example request using cURL via API:
 
 To set filters through the dashboard:
 
-1. In the Cloudflare dashboard, go to the **Logpush** page at the account or or domain (also known as zone) level.
- 
+1. In the Cloudflare dashboard, go to the **Logpush** page at the account or domain (also known as zone) level.
+
    For account: <DashButton url="/?to=/:account/logs" />
- 
+
    For domain (also known as zone): <DashButton url="/?to=/:account/:zone/analytics/logs" />
 
 

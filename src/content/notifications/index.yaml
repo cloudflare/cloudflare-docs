@@ -4,11 +4,14 @@ entries:
     availability: Purchase of Access
     associatedProducts: Cloudflare Access
     nextSteps: Extend the expiration date of the service token. For more details, refer to [Renew your service token](/cloudflare-one/access-controls/service-credentials/service-tokens/#renew-service-tokens).
-    otherFilters: None.
+    otherFilters: You can monitor all current and future Access service tokens. You can also select one or more specific service tokens.
 
   - name: Usage Based Billing
     audience: Customers who want to receive a notification when the usage of a product goes above a set level.
-    availability: Professional plans or higher.
+    availability: |-
+      Professional plans or higher.
+
+      **Note:** Usage-based billing notifications are available to Pay-as-you-go accounts only. Most Enterprise contract accounts are not supported.
     associatedProducts: Billing
     nextSteps: Review your product usage and adjust the configuration and/or increase the alerting threshold.
     otherFilters: |-
@@ -228,10 +231,10 @@ entries:
     otherFilters: None.
 
   - name: Network Flow - DDoS Attack
-    audience: "[BYOIP](/byoip/) and [Spectrum](/spectrum/) customers with [Network Analytics](/analytics/network-analytics/) who want to receive a notification when Cloudflare has mitigated attacks that generate an average of at least 12,000 packets per second over a five-second period, with a duration of one minute or more."
-    availability: Purchase of Magic Transit and/or BYOIP.
+    audience: "[Network Flow](/network-flow/) customers who export sFlow data to Cloudflare and want to receive a notification when one of their sFlow DDoS attack rules detects a DDoS attack in their network traffic."
+    availability: "Purchase of Magic Transit and/or BYOIP. Requires an sFlow DDoS attack rule created through the [Network Flow Rules API](/api/resources/magic_network_monitoring/subresources/rules/)."
     associatedProducts: Magic Transit
-    nextSteps: No action needed. Refer to [DDoS alerts](/ddos-protection/reference/alerts/) for more information.
+    nextSteps: "Review the detected attack and the rule that triggered it. If the rule has auto-advertisement enabled, review the advertisement status for the affected prefixes. Refer to [sFlow DDoS attack rules](/network-flow/rules/s-flow-ddos-attack/) and [Network Flow rule notifications](/network-flow/rules/rule-notifications/) for more information."
     otherFilters: None.
 
   - name: Network Flow - Volumetric Attack
@@ -266,64 +269,64 @@ entries:
       * Environments
       * Different events: **Deployment started**, **Deployment failed**, or **Deployment success**
 
-  - name: Page Shield New Code Change Detection Alert
-    audience: "[Page Shield](/page-shield/) customers who want to receive a notification when JavaScript dependencies change in the pages of their domain."
-    availability: Enterprise plans with paid add-on.
-    associatedProducts: Page Shield
+  - name: Client-side security New Code Change Detection Alert
+    audience: "[Client-side security](/client-side-security/) customers who want to receive a notification when JavaScript dependencies change in the pages of their domain."
+    availability: Customers with Client-Side Security Advanced.
+    associatedProducts: Client-side security
     nextSteps: Investigate to confirm that it is an expected change.
     otherFilters: None.
     additional_information: Triggered daily. If configured with a zone filter, the alert is triggered immediately.
 
-  - name: Page Shield New Domain Alert
-    audience: "[Page Shield](/page-shield/) customers who want to receive a notification when resources from new host domains appear in their domain."
+  - name: Client-side security New Domain Alert
+    audience: "[Client-side security](/client-side-security/) customers who want to receive a notification when resources from new host domains appear in their domain."
     availability: Business plans or higher.
-    associatedProducts: Page Shield
+    associatedProducts: Client-side security
     nextSteps: Investigate to confirm that it is an expected change.
     otherFilters: None.
     additional_information: Triggered hourly. If configured with a zone filter, the alert is triggered immediately.
 
-  - name: Page Shield New Malicious Domain Alert
-    audience: "[Page Shield](/page-shield/) customers who want to receive a notification when resources from a known malicious domain appear in their domain. For more information, refer to [Malicious script and connection detection](/page-shield/how-it-works/malicious-script-detection/)."
-    availability: Enterprise plans with paid add-on.
-    associatedProducts: Page Shield
+  - name: Client-side security New Malicious Domain Alert
+    audience: "[Client-side security](/client-side-security/) customers who want to receive a notification when resources from a known malicious domain appear in their domain. For more information, refer to [Malicious script and connection detection](/client-side-security/how-it-works/malicious-script-detection/)."
+    availability: Customers with Client-Side Security Advanced.
+    associatedProducts: Client-side security
     nextSteps: |-
-      Review the information in the Page Shield dashboard about the detected malicious resources, then update the pages where those resources were detected.
+      Review the information in the client-side security dashboard about the detected malicious resources, then update the pages where those resources were detected.
 
-      For more information, refer to [Review scripts and connections considered malicious](/page-shield/detection/review-malicious-scripts/).
+      For more information, refer to [Review scripts and connections considered malicious](/client-side-security/detection/review-malicious-scripts/).
     otherFilters: None.
 
-  - name: Page Shield New Malicious Script Alert
-    audience: "[Page Shield](/page-shield/) customers who want to receive a notification when Cloudflare classifies JavaScript dependencies in their domain as malicious. For more information, refer to [Malicious script and connection detection](/page-shield/how-it-works/malicious-script-detection/)."
-    availability: Enterprise plans with paid add-on.
-    associatedProducts: Page Shield
+  - name: Client-side security New Malicious Script Alert
+    audience: "[Client-side security](/client-side-security/) customers who want to receive a notification when Cloudflare classifies JavaScript dependencies in their domain as malicious. For more information, refer to [Malicious script and connection detection](/client-side-security/how-it-works/malicious-script-detection/)."
+    availability: Customers with Client-Side Security Advanced.
+    associatedProducts: Client-side security
     nextSteps: |-
-      Review the information in the Page Shield dashboard about the detected malicious resources, then update the pages where those resources were detected.
+      Review the information in the client-side security dashboard about the detected malicious resources, then update the pages where those resources were detected.
 
-      For more information, refer to [Review scripts and connections considered malicious](/page-shield/detection/review-malicious-scripts/).
+      For more information, refer to [Review scripts and connections considered malicious](/client-side-security/detection/review-malicious-scripts/).
     otherFilters: None.
 
-  - name: Page Shield New Malicious URL Alert
-    audience: "[Page Shield](/page-shield/) customers who want to receive a notification when resources from a known malicious URL appear in their domain. For more information, refer to [Malicious script and connection detection](/page-shield/how-it-works/malicious-script-detection/)."
-    availability: Enterprise plans with paid add-on.
-    associatedProducts: Page Shield
+  - name: Client-side security New Malicious URL Alert
+    audience: "[Client-side security](/client-side-security/) customers who want to receive a notification when resources from a known malicious URL appear in their domain. For more information, refer to [Malicious script and connection detection](/client-side-security/how-it-works/malicious-script-detection/)."
+    availability: Customers with Client-Side Security Advanced.
+    associatedProducts: Client-side security
     nextSteps: |-
-      Review the information in the Page Shield dashboard about the detected malicious resources, then update the pages where those resources were detected.
+      Review the information in the client-side security dashboard about the detected malicious resources, then update the pages where those resources were detected.
 
-      For more information, refer to [Review scripts and connections considered malicious](/page-shield/detection/review-malicious-scripts/).
+      For more information, refer to [Review scripts and connections considered malicious](/client-side-security/detection/review-malicious-scripts/).
     otherFilters: None.
 
-  - name: Page Shield New Resources Alert
-    audience: "[Page Shield](/page-shield/) customers who want to receive a notification when new resources appear in their domain."
+  - name: Client-side security New Resources Alert
+    audience: "[Client-side security](/client-side-security/) customers who want to receive a notification when new resources appear in their domain."
     availability: Business plans or higher.
-    associatedProducts: Page Shield
+    associatedProducts: Client-side security
     nextSteps: Investigate to confirm that it is an expected change.
     otherFilters: None.
     additional_information: Triggered daily. If configured with a zone filter, the alert is triggered immediately.
 
-  - name: Page Shield New Resource Exceeds Max URL Length Alert
-    audience: "[Page Shield](/page-shield/) customers who want to receive a notification when a resource's URL exceeds the maximum allowed length."
+  - name: Client-side security New Resource Exceeds Max URL Length Alert
+    audience: "[Client-side security](/client-side-security/) customers who want to receive a notification when a resource's URL exceeds the maximum allowed length."
     availability: Business plans or higher.
-    associatedProducts: Page Shield
+    associatedProducts: Client-side security
     nextSteps: Manually check the resource.
     otherFilters: None.
 
@@ -455,17 +458,6 @@ entries:
       Traffic Monitoring alerts are not sent for each individual events, but only when a spike in traffic reaches the threshold for an alert to be sent.
 
       These thresholds cannot be configured. Service level objectives (SLOs) are used to determine the threshold.
-
-  - name: Passive Origin Monitoring
-    audience: Customers who want to receive a notification when Cloudflare is unable to access their origin. Customers will only receive this notification when their origin is returning a `521` error.
-    availability: All Cloudflare plans.
-    associatedProducts: Traffic Monitoring
-    nextSteps: Refer to [Troubleshooting Cloudflare 5XX errors](/support/troubleshooting/http-status-codes/cloudflare-5xx-errors/) to learn how to troubleshoot these errors.
-    otherFilters: None.
-    limitations: |-
-      Traffic Monitoring alerts are not sent for each individual events, but only when a spike in traffic reaches the threshold for an alert to be sent.
-
-      For every account with this alert set up, you will not receive duplicate alerts within the same four-hour time frame. The alert received will contain the most recent set of origins returning 521s.
 
   - name: Traffic Anomalies Alert
     audience: Enterprise customers who want to receive a notification when one zone is experiencing an unexpected spike or drop in traffic. Refer to [HTTP Traffic Alerts](/notifications/reference/traffic-alerts/) for more information.

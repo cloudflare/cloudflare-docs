@@ -1,18 +1,90 @@
 ---
 title: aws-sdk-js-v3
+description: Configure the AWS SDK for JavaScript v3 to work with Cloudflare R2.
 pcx_content_type: example
 reviewed: 2022-07-18
+products:
+  - r2
 ---
 
-import { Render } from "~/components";
+import {
+	CliVariant,
+	CliVariants,
+	PackageManagers,
+	Render,
+	WranglerConfig,
+} from "~/components";
 
 <Render file="keys" product="r2" />
 <br />
 
 JavaScript or TypeScript users may continue to use the [`@aws-sdk/client-s3`](https://www.npmjs.com/package/@aws-sdk/client-s3) npm package as per normal. You must pass in the R2 configuration credentials when instantiating your `S3` service client.
 
+:::note[Using the SDK in a Worker]
+When your [Worker](/workers/) uses the Wrangler bundler, enable the [`nodejs_compat`](/workers/runtime-apis/nodejs/) compatibility flag. Operations that parse an XML response, such as `ListObjectsV2`, `CopyObject`, `DeleteObjects`, and multipart uploads, can fail with `ReferenceError: DOMParser is not defined`. By default, the bundler selects the browser build of `@aws-sdk/xml-builder`, which depends on `DOMParser`. The Workers runtime does not provide `DOMParser`.
+
+To work around this, install `@aws-sdk/xml-builder` as a direct dependency so the alias can resolve from your project root:
+
+<PackageManagers type="add" pkg="@aws-sdk/xml-builder" />
+
+<CliVariants>
+<CliVariant cli="wrangler">
+
+Set the compatibility flag and alias the package to its CommonJS build in your Wrangler configuration:
+
+<WranglerConfig>
+
+```toml
+compatibility_date = "$today"
+compatibility_flags = ["nodejs_compat"]
+
+[alias]
+"@aws-sdk/xml-builder" = "@aws-sdk/xml-builder/dist-cjs/index.js"
+```
+
+</WranglerConfig>
+
+</CliVariant>
+<CliVariant cli="cf">
+
+This workaround applies to `cf` projects that use the [Wrangler bundler](/cf/wrangler/migrate/#choose-a-bundler), not the Vite bundler.
+
+Set `compatibilityFlags` in `cloudflare.config.ts`. Replace `<COMPATIBILITY_DATE>` with your project's compatibility date and keep any other flags you already use:
+
+```ts title="cloudflare.config.ts"
+import { defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "r2-worker",
+		entrypoint,
+		compatibilityDate: "<COMPATIBILITY_DATE>",
+		compatibilityFlags: ["nodejs_compat"],
+	},
+});
+```
+
+Alias the package to its CommonJS build in `wrangler.config.ts`:
+
+```ts title="wrangler.config.ts"
+import { defineWranglerConfig } from "wrangler/experimental-config";
+
+export default defineWranglerConfig({
+	alias: {
+		"@aws-sdk/xml-builder": "@aws-sdk/xml-builder/dist-cjs/index.js",
+	},
+});
+```
+
+</CliVariant>
+</CliVariants>
+
+If you only need object reads and writes from a Worker, the [R2 Workers API binding](/r2/api/workers/workers-api-reference/) does not require the SDK. [aws4fetch](/r2/examples/aws/aws4fetch/) is a lighter alternative for S3-compatible requests and presigned URLs.
+:::
+
 :::note
-Currently, you cannot use AWS S3-compatible API while developing locally via `wrangler dev`.
+To test an S3 client running outside the Worker, [configure a bucket for the experimental local S3-compatible endpoint](/r2/local-development/#configure-a-bucket). Use the example in the linked guide to add local S3 credentials for `cf dev` or `wrangler dev`.
 :::
 
 ```ts
@@ -55,9 +127,7 @@ console.log(await S3.send(new ListBucketsCommand({})));
 //     }
 // }
 
-console.log(
-	await S3.send(new ListObjectsV2Command({ Bucket: "my-bucket" })),
-);
+console.log(await S3.send(new ListObjectsV2Command({ Bucket: "my-bucket" })));
 // {
 //     '$metadata': {
 //       httpStatusCode: 200,
@@ -149,18 +219,17 @@ curl -X PUT "https://my-bucket.<ACCOUNT_ID>.r2.cloudflarestorage.com/dog.png?X-A
 When generating presigned URLs for uploads, you can limit abuse and misuse by:
 
 1. **Restricting Content-Type**: Specify the allowed content type in the `PutObjectCommand`. The upload will fail if the client sends a different `Content-Type` header.
-
 2. **Configuring CORS**: Set up [CORS rules](/r2/buckets/cors/#add-cors-policies-from-the-dashboard) on your bucket to control which origins can upload files. Configure CORS via the [Cloudflare dashboard](https://dash.cloudflare.com/?to=/:account/r2/overview) by adding a JSON policy to your bucket settings:
 
 ```json
 [
-  {
-    "AllowedOrigins": ["https://example.com"],
-    "AllowedMethods": ["PUT"],
-    "AllowedHeaders": ["Content-Type"],
-    "ExposeHeaders": ["ETag"],
-    "MaxAgeSeconds": 3600
-  }
+	{
+		"AllowedOrigins": ["https://example.com"],
+		"AllowedMethods": ["PUT"],
+		"AllowedHeaders": ["Content-Type"],
+		"ExposeHeaders": ["ETag"],
+		"MaxAgeSeconds": 3600
+	}
 ]
 ```
 
@@ -179,5 +248,6 @@ const putUrl = await getSignedUrl(
 ```
 
 When a client uses this presigned URL, they must:
+
 - Make the request from an allowed origin (enforced by CORS)
 - Include the `Content-Type: image/png` header (enforced by the signature)

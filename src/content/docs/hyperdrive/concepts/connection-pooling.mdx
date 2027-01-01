@@ -1,8 +1,11 @@
 ---
 pcx_content_type: concept
 title: Connection pooling
+description: Hyperdrive maintains a pool of database connections optimally placed to minimize latency for your applications.
 sidebar:
   order: 4
+products:
+  - hyperdrive
 ---
 
 import { Render } from "~/components";
@@ -20,6 +23,26 @@ All configurations have a minimum of 5 connections, and with a maximum depending
 Hyperdrive will automatically scale the amount of database connections held open by Hyperdrive depending on your traffic and the amount of load that is put on your database.
 
 The `max_size` parameter acts as a soft limit - Hyperdrive may temporarily create additional connections during network issues or high traffic periods to ensure high availability and resiliency.
+
+## Restart the connection pool
+
+Hyperdrive manages the connection pool for you, including automatic detection and recovery from most database failovers. In rare cases, you may need to restart the pool manually as a break-glass action — for example, after a database failover where Hyperdrive has not yet cycled its connections to the new primary.
+
+To restart from the Cloudflare dashboard, select your Hyperdrive configuration, go to the **Settings** tab, and select **Restart** under **Danger zone**.
+
+To restart from the [Cloudflare CLI (`cf`)](/cf/), run [`cf hyperdrive restart`](/hyperdrive/reference/cli-commands/#cf-hyperdrive-restart):
+
+```sh
+cf hyperdrive restart <HYPERDRIVE_ID>
+```
+
+Restarting requires the [**Hyperdrive Admin** role](/fundamentals/manage-members/roles/).
+
+Restarting drains the existing connection pool and forces Hyperdrive to establish new connections to your origin database. After a restart, the **Settings** tab shows when the configuration was last manually restarted.
+
+:::caution
+Restarting drops all active connections in the pool and forces them to be re-established. In-flight queries may see brief errors while the pool rebuilds.
+:::
 
 ## Pooling mode
 

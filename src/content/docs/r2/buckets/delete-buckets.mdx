@@ -1,0 +1,222 @@
+---
+title: Delete buckets
+description: Empty all objects from an R2 bucket and permanently delete it.
+pcx_content_type: how-to
+sidebar:
+  order: 10
+products:
+  - r2
+---
+
+import { CliVariant, CliVariants, DashButton, LinkCard } from "~/components";
+
+To delete an R2 bucket, you must first remove all objects from it. Once the bucket is empty, you can delete it.
+
+## Empty a bucket
+
+Emptying a bucket deletes the objects inside it without deleting the bucket itself.
+
+Objects removed during this process cannot be recovered. If your bucket has [bucket lock rules](/r2/buckets/bucket-locks/), you must remove them before emptying the bucket.
+
+You can empty a bucket in various ways.
+
+### Dashboard
+
+The dashboard provides an **Empty Bucket** action that handles this for you, regardless of how many objects the bucket contains. For large buckets, the operation runs in the background and the dashboard displays progress until all objects have been removed.
+
+1. In the Cloudflare dashboard, go to the **R2 object storage** page.
+
+   <DashButton url="/?to=/:account/r2/overview" />
+2. Select the bucket you want to empty.
+3. Go to the **Settings** tab.
+4. Scroll to the **Empty Bucket** section.
+5. Select **Empty**.
+6. Confirm the action in the dialog that appears.
+
+:::caution
+
+Emptying a bucket is irreversible. All objects in the bucket are permanently deleted.
+
+:::
+
+### Object lifecycle rules
+
+You can configure an [object lifecycle rule](/r2/buckets/object-lifecycles/) that expires all objects in the bucket.
+
+1. Add a lifecycle rule with no prefix filter and an expiration of 1 day.
+2. Wait for the rule to take effect. Objects are typically removed within 24 hours, but large buckets may take longer.
+3. After the bucket is empty, remove the lifecycle rule.
+
+:::note
+
+Objects uploaded while the lifecycle rule is active are also subject to expiration. Remove the rule as soon as the bucket is empty to avoid deleting new objects.
+
+:::
+
+#### CLI
+
+<CliVariants>
+<CliVariant cli="wrangler">
+
+Add a lifecycle rule that expires all objects after 1 day:
+
+```sh
+npx wrangler r2 bucket lifecycle add <BUCKET_NAME> --expire-days 1
+```
+
+After the bucket is empty, remove the rule:
+
+```sh
+npx wrangler r2 bucket lifecycle remove <BUCKET_NAME> --id <RULE_ID>
+```
+
+</CliVariant>
+<CliVariant cli="cf">
+
+[`cf r2 buckets lifecycle replace`](/r2/reference/cli-commands/#cf-r2-buckets-lifecycle-replace) replaces the entire ruleset. To keep your existing rules, including the default rule that aborts incomplete multipart uploads, start by saving the current rules to a file:
+
+```sh
+cf r2 buckets lifecycle get <BUCKET_NAME> > lifecycle.json
+```
+
+Add the following rule to the `rules` array in `lifecycle.json` without removing any existing rules. If `expire-all` is already in use, choose a different ID.
+
+```json
+{
+  "id": "expire-all",
+  "enabled": true,
+  "conditions": { "prefix": "" },
+  "deleteObjectsTransition": {
+    "condition": { "type": "Age", "maxAge": 86400 }
+  }
+}
+```
+
+Apply the complete ruleset:
+
+```sh
+cf r2 buckets lifecycle replace <BUCKET_NAME> --body "$(cat lifecycle.json)"
+```
+
+After the bucket is empty, fetch the current rules again. Remove only the temporary rule from the file, then run the `replace` command again with all remaining rules.
+
+</CliVariant>
+</CliVariants>
+
+For the full list of lifecycle commands, refer to [R2 CLI commands](/r2/reference/cli-commands/). You can also configure lifecycle rules using the S3 API or the dashboard. For more information, refer to [Object lifecycles](/r2/buckets/object-lifecycles/).
+
+### Background delete job
+
+You can submit a background delete job with the Cloudflare CLI (`cf`), but not with Wrangler. If the bucket has [event notifications](/r2/buckets/event-notifications/) configured, the job fails with HTTP `409` (error code `10083`). To keep the notification rules, [delete the objects in batches](#other-approaches) instead.
+
+Before starting the job, stop writes to the bucket and abort any in-progress [multipart uploads](/r2/objects/upload-objects/#multipart-upload). A job that completes synchronously does not abort them. Do not resume writes or start new uploads while the job is running.
+
+Submit the job with [`cf r2 buckets jobs create`](/r2/reference/cli-commands/#cf-r2-buckets-jobs-create):
+
+```sh
+cf r2 buckets jobs create <BUCKET_NAME> --job-type prefixDelete --prefix ""
+```
+
+Use the returned job ID to check its status with [`cf r2 buckets jobs get`](/r2/reference/cli-commands/#cf-r2-buckets-jobs-get):
+
+```sh
+cf r2 buckets jobs get <JOB_ID> --bucket-name <BUCKET_NAME>
+```
+
+Wait for the job to complete successfully before deleting the bucket.
+
+### Other approaches
+
+You can also write a script that lists and deletes objects in batches using the [S3 API](/r2/api/s3/api/) or [Workers API](/r2/api/workers/workers-api-usage/), or use [rclone](/r2/examples/rclone/) to remove objects from the command line.
+
+## Delete a bucket
+
+Once a bucket is empty, you can permanently delete it. Deleting a bucket removes the bucket and all of its configuration, including lifecycle rules, CORS settings, event notifications, and custom domains.
+
+You can delete a bucket in various ways.
+
+### Dashboard
+
+1. In the Cloudflare dashboard, go to the **R2 object storage** page.
+
+   <DashButton url="/?to=/:account/r2/overview" />
+2. Select the bucket you want to delete.
+3. Go to the **Settings** tab.
+4. Scroll to the **Delete Bucket** section. If the bucket is not empty, select **Empty Bucket** first to clear all objects.
+5. Select **Delete**.
+6. Confirm the action in the dialog that appears.
+
+### CLI
+
+<CliVariants>
+<CliVariant cli="wrangler">
+
+Use the [`r2 bucket delete`](/workers/wrangler/commands/r2/#r2-bucket-delete) command to delete an empty bucket:
+
+```sh
+npx wrangler r2 bucket delete <BUCKET_NAME>
+```
+
+</CliVariant>
+<CliVariant cli="cf">
+
+Use the [`cf r2 buckets delete`](/r2/reference/cli-commands/#cf-r2-buckets-delete) command to delete an empty bucket:
+
+```sh
+cf r2 buckets delete <BUCKET_NAME>
+```
+
+</CliVariant>
+</CliVariants>
+
+The command fails if the bucket still contains objects. Empty the bucket before running this command.
+
+### API
+
+Use the [delete bucket API endpoint](/api/resources/r2/subresources/buckets/methods/delete/) to delete an empty bucket:
+
+```sh
+curl -X DELETE "https://api.cloudflare.com/client/v4/accounts/<ACCOUNT_ID>/r2/buckets/<BUCKET_NAME>" \
+  -H "Authorization: Bearer <API_TOKEN>"
+```
+
+If the bucket is in a [jurisdiction](/r2/reference/data-location/#jurisdictional-restrictions), include the `cf-r2-jurisdiction` header:
+
+```sh
+curl -X DELETE "https://api.cloudflare.com/client/v4/accounts/<ACCOUNT_ID>/r2/buckets/<BUCKET_NAME>" \
+  -H "Authorization: Bearer <API_TOKEN>" \
+  -H "cf-r2-jurisdiction: eu"
+```
+
+## Behavior
+
+- A bucket must be completely empty before it can be deleted. Attempting to delete a bucket that contains objects returns an error.
+- You cannot empty a bucket that has [bucket lock rules](/r2/buckets/bucket-locks/). Remove all lock rules before emptying the bucket.
+- [Event notifications](/r2/buckets/event-notifications/) configured on the bucket are removed when the bucket is deleted.
+- If you use a [custom domain](/r2/buckets/public-buckets/#custom-domains) with the bucket, remove the domain association before or after deletion to avoid dangling DNS records.
+
+## Related resources
+
+<LinkCard
+  title="Delete objects"
+  href="/r2/objects/delete-objects/"
+  description="Delete individual objects or folders from an R2 bucket."
+/>
+
+<LinkCard
+  title="Bucket locks"
+  href="/r2/buckets/bucket-locks/"
+  description="Prevent accidental deletion by setting retention policies on objects."
+/>
+
+<LinkCard
+  title="Object lifecycles"
+  href="/r2/buckets/object-lifecycles/"
+  description="Automatically expire objects after a specified period instead of emptying manually."
+/>
+
+<LinkCard
+  title="Create buckets"
+  href="/r2/buckets/create-buckets/"
+  description="Create a new R2 bucket after deleting an existing one."
+/>

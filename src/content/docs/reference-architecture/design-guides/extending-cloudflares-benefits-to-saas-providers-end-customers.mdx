@@ -119,7 +119,12 @@ Cloudflare offers a powerful set of load balancing capabilities. These allow you
 
 For enhanced granularity in application serving and scalability, it is generally recommended to use private networks rather than public hostnames. Private networks enable Cloudflare to preserve and accurately pass the host header to the origin server. In contrast, when using public hostnames, providers must configure the [header value](/load-balancing/additional-options/override-http-host-headers/) on the load balancer, which is restricted to one public hostname per load balancer endpoint, potentially limiting flexibility.
 
-Be aware of the Zero Trust [Tunnel limitations](/cloudflare-one/account-limits/#cloudflare-tunnel), Cloudflare for SaaS [connection request details](/cloudflare-for-platforms/cloudflare-for-saas/reference/connection-details/), and the Custom Origin [SNI specification](/cloudflare-for-platforms/cloudflare-for-saas/start/advanced-settings/custom-origin/#sni-rewrites). For further information about the Cloudflare Load Balancer, review its [reference architecture](/reference-architecture/architectures/load-balancing/).
+Before you design your deployment, review the following:
+
+- [Cloudflare Tunnel limits](/cloudflare-one/account-limits/#cloudflare-tunnel). If you deploy one tunnel per end customer and need more than 1,000 tunnels in a single account, use [Tunnels for Platforms](/tunnel/features/tunnels-for-platforms/).
+- Cloudflare for SaaS [connection request details](/cloudflare-for-platforms/cloudflare-for-saas/reference/connection-details/).
+- [SNI rewrites](/cloudflare-for-platforms/cloudflare-for-saas/start/advanced-settings/custom-origin/#sni-rewrites) for custom origins.
+- The Cloudflare Load Balancing [reference architecture](/reference-architecture/architectures/load-balancing/).
 
 ## Automation
 
@@ -138,7 +143,6 @@ Several Cloudflare customers are currently using the Cloudflare for SaaS solutio
 - [Shopify](https://www.cloudflare.com/case-studies/shopify/)
 - [Porsche Informatik](https://www.cloudflare.com/case-studies/porsche-informatik/)
 - [Divio](https://www.cloudflare.com/case-studies/divio/)
-- [mogenius](https://www.cloudflare.com/case-studies/mogenius/)
 - [Quickbutik](https://www.cloudflare.com/case-studies/quickbutik/)
 
 Additionally, when migrating to Cloudflare for SaaS, it is crucial to have a runbook and clear public documentation to communicate relevant details to your end-customers. Excellent public examples of this are the [Salesforce CDN](https://help.salesforce.com/s/articleView?id=sf.community_builder_cdn.htm&type=5) and [Shopify](https://help.shopify.com/en/manual/domains/add-a-domain/connecting-domains) documentation.

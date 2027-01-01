@@ -1,23 +1,25 @@
 ---
 pcx_content_type: reference
+products:
+  - ssl
 title: Flexible
 sidebar:
   order: 2
 head:
   - tag: title
     content: Flexible - SSL/TLS encryption modes
-description: Traffic from browsers to Cloudflare can be encrypted via HTTPS, but traffic from Cloudflare to the origin server is not. This mode is common for origins that do not support TLS, though upgrading the origin configuration is recommended whenever possible.
+description: Learn how Flexible mode handles HTTPS on port 443 and when Cloudflare uses HTTP to connect to the origin.
 ---
 
 import { Render, TabItem, Tabs } from "~/components";
 
-Setting your encryption mode to **Flexible** makes your site partially secure. Cloudflare allows HTTPS connections between your visitor and Cloudflare, but all connections between Cloudflare and your origin are made through HTTP. As a result, an SSL certificate is not required on your origin.
+With **Flexible**, HTTPS requests on the default port (`443`) are encrypted between the visitor and Cloudflare. Cloudflare uses HTTP to connect to your origin for those requests, so the origin does not need an SSL certificate for that traffic. For other supported HTTPS ports, refer to [Limitations](#limitations).
 
 ```mermaid
 flowchart LR
-    accTitle: Flexible SSL/TLS Encryption
-    accDescr: With an encryption mode of Flexible, your application encrypts traffic between the visitor and Cloudflare, but not between Cloudflare and your server.
-    A[Browser] <--Encrypted--> B((Cloudflare))<--Unencrypted--> C[(Origin server)]
+    accTitle: Flexible SSL/TLS on port 443
+    accDescr: For HTTPS requests on port 443, your application encrypts traffic between the visitor and Cloudflare, but not between Cloudflare and your server.
+    A[Visitor] <--Encrypted--> B((Cloudflare))<--Unencrypted--> C[(Origin server)]
 ```
 
 ## Use when
@@ -43,6 +45,14 @@ Choose this option when you cannot set up an SSL certificate on your origin or y
 </TabItem> </Tabs>
 
 ## Limitations
+
+:::caution
+
+If your origin forces HTTPS by automatically redirecting HTTP requests to HTTPS, do not use Flexible mode. Because Cloudflare connects to your origin over HTTP, this creates a redirect loop that makes your site inaccessible. Use [**Full**](/ssl/origin-configuration/ssl-modes/full/) or [**Full (strict)**](/ssl/origin-configuration/ssl-modes/full-strict/) mode instead.
+
+Refer to [ERR_TOO_MANY_REDIRECTS](/ssl/troubleshooting/too-many-redirects/) for troubleshooting guidance, or [Enforce HTTPS connections](/ssl/edge-certificates/encrypt-visitor-traffic/) to redirect traffic to HTTPS at the Cloudflare edge without setting up redirects at your origin.
+
+:::
 
 Flexible mode is only supported for HTTPS connections on port 443 (default port). Other ports using HTTPS will fall back to [**Full** mode](/ssl/origin-configuration/ssl-modes/full/).
 

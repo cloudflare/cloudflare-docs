@@ -3,12 +3,15 @@ title: Short-lived certificates (legacy)
 tags:
   - SSH
 pcx_content_type: how-to
+description: Short-lived certificates (legacy) in Access.
+products:
+  - cloudflare-one
 sidebar:
   order: 6
   label: Short-lived certificates (legacy)
 ---
 
-import { Render } from "~/components";
+import { Render, Steps, TabItem, Tabs } from "~/components";
 
 :::note
 Not recommended for new deployments. We recommend using [Access for Infrastructure](/cloudflare-one/networks/connectors/cloudflare-tunnel/use-cases/ssh/ssh-infrastructure-access/) to configure short-lived certificates for SSH.
@@ -29,10 +32,6 @@ To secure your server behind Cloudflare Access:
 1. [Connect the server to Cloudflare](/cloudflare-one/networks/connectors/cloudflare-tunnel/get-started/create-remote-tunnel/) as a published application.
 2. Create a [self-hosted Access application](/cloudflare-one/access-controls/applications/http-apps/self-hosted-public-app/) for the server.
 
-:::note
-If you do not wish to use Access, refer instead to our [SSH proxy instructions](/cloudflare-one/traffic-policies/network-policies/ssh-logging/).
-:::
-
 ## 2. Ensure Unix usernames match user SSO identities
 
 Cloudflare Access will take the identity from a token and, using short-lived certificates, authorize the user on the target infrastructure.
@@ -41,7 +40,11 @@ Cloudflare Access will take the identity from a token and, using short-lived cer
 
 ## 3. Generate a short-lived certificate public key
 
-1. In [Cloudflare One](https://one.dash.cloudflare.com), go to **Access controls** > **Service credentials** > **SSH**.
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Dashboard">
+
+<Steps>
+1. In the [Cloudflare dashboard](https://dash.cloudflare.com/), go to **Zero Trust** > **Access controls** > **Service credentials** > **SSH**.
 
 2. Select **Add a certificate**.
 
@@ -52,6 +55,31 @@ Cloudflare Access will take the identity from a token and, using short-lived cer
 5. Select the short-lived certificate for your application.
 
 6. Copy its **CA public key**. You can return to copy this public key at any time.
+</Steps>
+
+</TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+Install the [Cloudflare CLI (`cf`)](/cf/get-started/) and sign in with `cf auth login`, or set `CLOUDFLARE_API_TOKEN` to an API token with **Access: Apps and Policies Write** permission.
+
+<Steps>
+1. Find the ID of the Access application that represents your SSH server:
+
+   ```sh
+   cf zero-trust access applications list --name "<APP_NAME>"
+   ```
+
+2. Generate the certificate with [`cf zero-trust access applications short-lived-certificates create`](/cloudflare-one/access-controls/cli-commands/#cf-zero-trust-access-applications-short-lived-certificates-create):
+
+   ```sh
+   cf zero-trust access applications short-lived-certificates create <APP_ID>
+   ```
+
+3. Copy the `public_key` value in the output. To get it again later, run `cf zero-trust access applications short-lived-certificates get <APP_ID>`.
+</Steps>
+
+</TabItem>
+</Tabs>
 
 ## 4. Save your public key
 
@@ -79,6 +107,12 @@ To save time, you can use the following cloudflared command to print the require
 cloudflared access ssh-config --hostname vm.example.com --short-lived-cert
 ```
 
+If you use the [Cloudflare CLI (`cf`)](/cf/), [`cf access ssh-config`](/cloudflare-one/access-controls/cli-commands/#cf-access-ssh-config) runs the same `cloudflared` command and prints the same configuration:
+
+```sh
+cf access ssh-config --hostname vm.example.com --short-lived-cert
+```
+
 If you prefer to configure manually, this is an example of the generated SSH config:
 
 ```txt
@@ -97,4 +131,4 @@ By default, the browser-based terminal prompts the user for a username/password 
 
 ---
 
-Your SSH server is now protected behind Cloudflare Access — users will be prompted to authenticate with your identity provider before they can connect. You can also enable SSH command logging by configuring a [Gateway Audit SSH policy](/cloudflare-one/traffic-policies/network-policies/ssh-logging/).
+Your SSH server is now protected behind Cloudflare Access — users will be prompted to authenticate with your identity provider before they can connect.

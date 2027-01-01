@@ -1,5 +1,8 @@
 ---
 pcx_content_type: concept
+description: Create custom rulesets at the account level and deploy them to multiple zones.
+products:
+  - waf
 title: Custom rulesets (account level)
 sidebar:
   order: 2
@@ -7,17 +10,13 @@ sidebar:
     label: Custom rulesets
 ---
 
-import { Render } from "~/components";
+Custom rulesets are collections of custom rules that you can deploy at the account or [zone level](/waf/custom-rules/custom-rulesets/).
 
-:::note
-Custom rulesets at the account level require an Enterprise plan with a paid add-on.
-:::
+Like [custom rules](/waf/custom-rules/) at the zone level, custom rulesets allow you to control incoming traffic by filtering requests.
 
-<Render
-	file="custom-rulesets/intro"
-	product="waf"
-	params={{ scope: "account" }}
-/>
+Account-level custom rulesets allow you to define a set of custom rules once and apply them across multiple Enterprise zones in your account. Instead of configuring each zone individually, you create a ruleset at the account level and use expressions to control which zones and traffic it applies to.
+
+At the zone level, all customers can create and deploy custom rulesets. Custom rulesets at the account level require an Enterprise plan. For more details, refer to [Availability](/waf/custom-rules/#availability).
 
 ## Next steps
 
@@ -26,4 +25,4 @@ Refer to the following pages for more information on working with custom ruleset
 - [Work with custom rulesets in the dashboard](/waf/account/custom-rulesets/create-dashboard/)
 - [Work with custom rulesets using the API](/waf/account/custom-rulesets/create-api/)
 
-For Terraform examples, refer to [WAF custom rules configuration using Terraform](/terraform/additional-configurations/waf-custom-rules/#create-and-deploy-a-custom-ruleset).
+For Terraform examples, refer to [WAF custom rules configuration using Terraform](/terraform/examples-by-product/security/waf-custom-rules/#create-and-deploy-a-custom-ruleset).

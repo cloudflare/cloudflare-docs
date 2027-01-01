@@ -3,21 +3,140 @@
 # STATIC REDIRECTS
 # ============================================================================
 
+# Polish navigation
+/images/polish/activate-polish/ /images/polish/configure-polish/ 301
+/images/polish/compression/ /images/polish/configure-polish/ 301
+/images/polish/compression-and-format-selection/ /images/polish/configure-polish/ 301
+/images/polish/cf-polished-statuses/ /images/polish/troubleshooting-polish/ 301
+
+/security-center/get-started/ /security/security-insights/how-it-works/ 301
+/workers/observability/exporting-opentelemetry-data/ /observability/export/opentelemetry/ 301
+/workers/observability/exporting-opentelemetry-data/honeycomb/ /observability/export/opentelemetry/honeycomb/ 301
+/workers/observability/exporting-opentelemetry-data/grafana-cloud/ /observability/export/opentelemetry/grafana-cloud/ 301
+/workers/observability/exporting-opentelemetry-data/axiom/ /observability/export/opentelemetry/axiom/ 301
+/workers/observability/exporting-opentelemetry-data/sentry/ /observability/export/opentelemetry/sentry/ 301
+/workers/observability/exporting-opentelemetry-data/posthog/ /observability/export/opentelemetry/posthog/ 301
+
+# ProductFeatures component removed
+/dns/reference/all-features/ /dns/ 301
+/ssl/reference/all-features/ /ssl/ 301
+/cache/plans/ /cache/ 301
+/style-guide/components/product-features/ /style-guide/build-the-page/components/ 301
+
+# Sandbox (claude-managed-agents moved to coding agents)
+/sandbox/claude-managed-agents/ /sandbox/coding-agents/claude-managed-agents/ 301
+
+# Deprecated product-specific MCP servers (replaced by the Cloudflare API MCP server)
+/ai-gateway/mcp-server/ /agents/model-context-protocol/cloudflare/servers-for-cloudflare/ 301
+/ai-search/mcp-server/ /ai-search/api/search/mcp/ 301
+/analytics/graphql-api/mcp-server/ /agents/model-context-protocol/cloudflare/servers-for-cloudflare/ 301
+/dns/reference/analytics-mcp-server/ /agents/model-context-protocol/cloudflare/servers-for-cloudflare/ 301
+/logs/auditlogs-mcp-server/ /agents/model-context-protocol/cloudflare/servers-for-cloudflare/ 301
+/logs/logpush-mcp-server/ /agents/model-context-protocol/cloudflare/servers-for-cloudflare/ 301
+/workers/ci-cd/builds/mcp-server/ /agents/model-context-protocol/cloudflare/servers-for-cloudflare/ 301
+/workers/observability/mcp-server/ /agents/model-context-protocol/cloudflare/servers-for-cloudflare/ 301
+
+# Workers Previews
+/workers/previews/automation-examples/ /workers/previews/examples/ 301
+/workers/previews/limitations/ /workers/previews/resources/#limitations 301
+
+# Build Output reference pages removed
+/cf/projects/build-output/ /cf/projects/#build 301
+/workers/build-output/ /cf/projects/#build 301
+
+# Blocked Content (Security center restructuring)
+/security-center/blocked-content/ /fundamentals/reference/report-abuse/blocked-content/ 301
+
+# Security reports (moved from security-center to analytics)
+/security-center/app-security-reports/ /analytics/account-and-zone-analytics/app-security-reports/ 301
+
+# Custom Dashboards (moved from log-explorer to analytics)
+/log-explorer/custom-dashboards/ /analytics/custom-dashboards/ 301
+
+# Log Explorer (moved into Observability Logs)
+/log-explorer/ /observability/logs/log-explorer/ 301
+/log-explorer/api/ /observability/logs/log-explorer/api/ 301
+/log-explorer/changelog/ /observability/logs/log-explorer/changelog/ 301
+/log-explorer/example-queries/ /observability/logs/log-explorer/example-queries/ 301
+/log-explorer/faq/ /observability/logs/log-explorer/faq/ 301
+/log-explorer/log-search/ /observability/logs/log-explorer/log-search/ 301
+/log-explorer/manage-datasets/ /observability/logs/log-explorer/manage-datasets/ 301
+/log-explorer/pricing/ /observability/logs/log-explorer/pricing/ 301
+/log-explorer/sql-queries/ /observability/logs/log-explorer/sql-queries/ 301
+
+# Solutions (moved from use-cases/application-security/bots/)
+/use-cases/application-security/bots/stop-malicious-bots/ /use-cases/solutions/stop-malicious-bots/ 301
+
+# Privacy Proxy
+/privacy-proxy/reference/observability/ /privacy-proxy/reference/metrics/opentelemetry/ 301
+
+# Cloudflare OHTTP (formerly Privacy Gateway, OHTTP Gateway, OHTTP Relay)
+/privacy-gateway/ /ohttp/relay/ 301
+/ohttp-gateway/ /ohttp/gateway/ 301
+/ohttp-relay/ /ohttp/relay/ 301
+
+# billing restructure
+/billing/create-billing-profile/ /billing/get-started/create-billing-profile/ 301
+/billing/payment-methods/backup-payment-method-auto-retry/ /billing/payment-methods/additional-payment-method-auto-retry/ 301
+/billing/update-billing-info/ /billing/get-started/update-billing-info/ 301
+/billing/pay-invoices-overdue-balances/ /billing/manage/pay-invoices-overdue-balances/ 301
+/billing/change-plan/ /billing/manage/change-plan/ 301
+/billing/cancel-subscription/ /billing/manage/cancel-subscription/ 301
+/billing/invoices/ /billing/manage/invoices/ 301
+/billing/preview-services/ /billing/understand/preview-services/ 301
+/billing/billing-policy/ /billing/understand/billing-policy/ 301
+/billing/usage-based-billing/ /billing/understand/usage-based-billing/ 301
+/billing/sales-tax/ /billing/understand/sales-tax/ 301
+/billing/troubleshoot-failed-payments/ /billing/troubleshoot/troubleshoot-failed-payments/ 301
+/billing/troubleshoot-invoices/ /billing/troubleshoot/troubleshoot-invoices/ 301
+/billing/resolve-zone-cannot-be-ugpraded/ /billing/troubleshoot/resolve-zone-cannot-be-upgraded/ 301
+/billing/troubleshoot/resolve-zone-cannot-be-ugpraded/ /billing/troubleshoot/resolve-zone-cannot-be-upgraded/ 301
+/billing/resolve-you-cannot-modify-this-subscription/ /billing/troubleshoot/resolve-you-cannot-modify-this-subscription/ 301
+/billing/resolve-cannot-remove-payment-method/ /billing/troubleshoot/resolve-cannot-remove-payment-method/ 301
+
+# artifacts
+/artifacts/guides/namespaces/ /artifacts/concepts/namespaces/ 301
+/artifacts/api/wrangler/ /artifacts/api/cli-commands/ 301
+
 # homepage
+/cloudflare-one/identity/ /cloudflare-one/integrations/identity-providers/ 301
+/cloudflare-one/applications/ /cloudflare-one/access-controls/applications/http-apps/ 301
+/cloudflare-one/connections/ /cloudflare-one/ 301
+/cloudflare-one/connections/connect-apps/do-more-with-tunnels/trycloudflare/ /tunnel/get-started/quick-tunnels/ 301
+/cloudflare-one/connections/connect-networks/do-more-with-tunnels/trycloudflare/ /tunnel/get-started/quick-tunnels/ 301
+/cloudflare-one/networks/connectors/cloudflare-tunnel/do-more-with-tunnels/trycloudflare/ /tunnel/get-started/quick-tunnels/ 301
+/cloudflare-one/networks/connectors/cloudflare-tunnel/private-net/warp-to-warp/ /cloudflare-one/networks/connectors/cloudflare-mesh/ 301
+/cloudflare-one/networks/connectors/cloudflare-tunnel/private-net/peer-to-peer/ /cloudflare-one/networks/connectors/cloudflare-mesh/ 301
+/cloudflare-one/networks/connectors/cloudflare-tunnel/private-net/warp-connector/ /cloudflare-one/networks/connectors/cloudflare-mesh/ 301
+/cloudflare-one/networks/connectors/cloudflare-tunnel/private-net/warp-connector/site-to-site/ /cloudflare-one/networks/connectors/cloudflare-mesh/features/routes/ 301
+/cloudflare-one/networks/connectors/cloudflare-tunnel/private-net/warp-connector/user-to-site/ /cloudflare-one/networks/connectors/cloudflare-mesh/guides/connect-client-devices/ 301
+/cloudflare-one/networks/connectors/cloudflare-tunnel/private-net/warp-connector/site-to-internet/ /cloudflare-one/networks/connectors/cloudflare-mesh/features/routes/ 301
+/cloudflare-one/networks/connectors/cloudflare-tunnel/private-net/warp-connector/tips/ /cloudflare-one/networks/connectors/cloudflare-mesh/best-practices/ 301
+/learning-paths/replace-vpn/connect-private-network/warp-connector/ /learning-paths/replace-vpn/connect-private-network/cloudflare-mesh/ 301
+/cloudflare-one/networks/connectors/cloudflare-tunnel/use-cases/rdp/rdp-warp-to-tunnel/ /cloudflare-one/networks/connectors/cloudflare-tunnel/use-cases/rdp/rdp-device-client/ 301
+/cloudflare-one/networks/connectors/cloudflare-tunnel/use-cases/ssh/ssh-warp-to-tunnel/ /cloudflare-one/networks/connectors/cloudflare-tunnel/use-cases/ssh/ssh-device-client/ 301
+/cloudflare-one/tutorials/warp-on-headless-linux/ /cloudflare-one/tutorials/deploy-client-headless-linux/ 301
+/cloudflare-wan/zero-trust/warp/ /cloudflare-wan/zero-trust/cloudflare-one-client/ 301
+/cloudflare-one/networks/connectors/cloudflare-wan/zero-trust/warp/ /cloudflare-one/networks/connectors/cloudflare-wan/zero-trust/cloudflare-one-client/ 301
+/workers/runtime-apis/bindings/worker-loader/ /dynamic-workers/ 301
+/dynamic-workers/examples/dynamic-workflows/ /dynamic-workers/usage/dynamic-workflows/ 301
 /docs/ /directory/ 301
 /support/ai/ / 301
-/api /api/ 301
 /products/ /directory/ 301
 /zero-trust/ /products/?product-group=Cloudflare+One 301
 /dashboard-landing/ / 301
-/tutorials/ /search/?content_type%5B0%5D=Tutorial 301
+/tutorials/ / 301
+/search/ / 301
 /sitemap.xml /sitemap-index.xml 301
 /deprecations/ /fundamentals/api/reference/deprecations/ 301
 /learning-paths/ /resources/ 301
 /markdown.zip /llms-full.txt 301
 
 # changelog
+/changelog/index.xml /changelog/rss/index.xml 301
 /changelog/rss.xml /changelog/rss/index.xml 301
+/changelog/product/cloudflare-challenges/ /changelog/product/bots/ 301
+/changelog/rss/cloudflare-challenges.xml /changelog/rss/bots.xml 301
 /api-shield/changelog/index.xml /changelog/rss/api-shield.xml 301
 /cache/changelog/index.xml /changelog/rss/cache.xml 301
 /cloudflare-one/changelog/index.xml /changelog/rss/cloudflare-one.xml 301
@@ -31,12 +150,20 @@
 /cloudflare-one/changelog/gateway/index.xml /changelog/rss/gateway.xml 301
 /cloudflare-one/changelog/risk-score/index.xml /changelog/rss/risk-score.xml 301
 /cloudflare-one/changelog/tunnel/index.xml /changelog/rss/cloudflare-tunnel.xml 301
-/cloudflare-one/changelog/warp/index.xml /changelog/rss/zero-trust-warp.xml 301
+/cloudflare-one/changelog/warp/index.xml /changelog/rss/cloudflare-one-client.xml 301
 /dns/changelog/index.xml /changelog/rss/dns.xml 301
 /fundamentals/changelog/index.xml /changelog/rss/fundamentals.xml 301
 /load-balancing/changelog/index.xml /changelog/rss/load-balancing.xml 301
 /logs/changelog/index.xml /changelog/rss/logs.xml 301
 /magic-cloud-networking/changelog/index.xml /changelog/rss/multi-cloud-networking.xml 301
+/magic-cloud-networking/changelog/ /cloudflare-wan/reference/legacy-cloud-networking-changelog/ 301
+/multi-cloud-networking/changelog/index.xml /changelog/rss/multi-cloud-networking.xml 301
+/cloudflare-wan/reference/legacy-cloud-networking-changelog/index.xml /changelog/rss/multi-cloud-networking.xml 301
+/multi-cloud-networking/changelog/ /cloudflare-wan/reference/legacy-cloud-networking-changelog/ 301
+/magic-cloud-networking/ /cloudflare-wan/reference/cloud-networking/ 301
+/multi-cloud-networking/ /cloudflare-wan/reference/cloud-networking/ 301
+/cloudflare-wan/configuration/multi-cloud-networking/ /cloudflare-wan/reference/cloud-networking/ 301
+/magic-wan/configuration/multi-cloud-networking/ /cloudflare-wan/reference/cloud-networking/ 301
 /magic-firewall/changelog/index.xml /changelog/rss/cloudflare-network-firewall.xml 301
 /cloudflare-network-firewall/changelog/index.xml /changelog/rss/cloudflare-network-firewall.xml 301
 /magic-network-monitoring/changelog/index.xml /changelog/rss/network-flow.xml 301
@@ -49,6 +176,8 @@
 /waf/change-log/index.xml /changelog/rss/waf.xml 301
 /waf/change-log/general-updates/ /waf/change-log/changelog/ 301
 /waf/change-log/general-updates/index.xml /changelog/rss/waf.xml 301
+/changelog/rss/zero-trust-warp.xml /changelog/rss/cloudflare-one-client.xml 301
+
 ## area changelog feeds
 
 /fundamentals/reference/changelog/performance/index.xml /changelog/rss/application-performance.xml 301
@@ -131,27 +260,169 @@
 /aegis/analytics/ /smart-shield/configuration/dedicated-egress-ips/ips-utilization/ 301
 
 # agents
+/agents/communication-channels/ /agents/agent-class/communication-channels/ 301
+/agents/communication-channels/chat/ /agents/agent-class/communication-channels/chat/ 301
+/agents/communication-channels/chat/autonomous-responses/ /agents/agent-class/communication-channels/chat/autonomous-responses/ 301
+/agents/communication-channels/chat/chat-agents/ /agents/agent-class/communication-channels/chat/chat-agents/ 301
+/agents/communication-channels/chat/client-sdk/ /agents/agent-class/communication-channels/chat/client-sdk/ 301
+/agents/communication-channels/email/ /agents/agent-class/communication-channels/email/ 301
+/agents/communication-channels/slack/ /agents/agent-class/communication-channels/slack/ 301
+/agents/communication-channels/voice/ /agents/agent-class/communication-channels/voice/ 301
+/agents/communication-channels/webhooks/ /agents/agent-class/communication-channels/webhooks/ 301
+/agents/communication-channels/webhooks/push-notifications/ /agents/agent-class/communication-channels/webhooks/push-notifications/ 301
+/agents/runtime/agents-api/ /agents/agent-class/ 301
+/agents/runtime/communication/ /agents/agent-class/ 301
+/agents/runtime/communication/chat-sdk/ /agents/agent-class/communication-channels/chat-sdk/ 301
+/agents/runtime/communication/http-sse/ /agents/runtime/routing/http-sse/ 301
+/agents/runtime/communication/protocol-messages/ /agents/agent-class/protocol-messages/ 301
+/agents/runtime/communication/readonly-connections/ /agents/agent-class/readonly-connections/ 301
+/agents/runtime/communication/routing/ /agents/agent-class/routing/ 301
+/agents/runtime/communication/websockets/ /agents/agent-class/websockets/ 301
+/agents/runtime/execution/ /agents/skills/ 301
+/agents/runtime/execution/agent-skills/ /agents/skills/execution/ 301
+/agents/runtime/execution/agent-tools/ /agents/agent-class/agent-tools/ 301
+/agents/runtime/execution/durable-execution/ /agents/agent-class/durable-execution/ 301
+/agents/runtime/execution/queue-tasks/ /agents/agent-class/queue-tasks/ 301
+/agents/runtime/execution/retries/ /agents/agent-class/retries/ 301
+/agents/runtime/execution/run-workflows/ /agents/agent-class/run-workflows/ 301
+/agents/runtime/execution/schedule-tasks/ /agents/agent-class/schedule-tasks/ 301
+/agents/runtime/execution/sub-agents/ /agents/agent-class/sub-agents/ 301
+/agents/runtime/lifecycle/agent-class/ /agents/agent-class/internals/ 301
+/agents/runtime/lifecycle/callable-methods/ /agents/agent-class/callable-methods/ 301
+/agents/runtime/lifecycle/state/ /agents/agent-class/state/ 301
+/agents/runtime/lifecycle/sessions/ /agents/runtime/capabilities/sessions/ 301
+/agents/agent-class/http-sse/ /agents/runtime/routing/http-sse/ 301
+/agents/runtime/operations/ /agents/runtime/ 301
+/agents/runtime/operations/configuration/ /agents/runtime/routing/ 301
+/agents/runtime/operations/cross-domain-authentication/ /agents/runtime/routing/authentication/ 301
+/agents/runtime/operations/observability/ /agents/runtime/observability/ 301
+/agents/runtime/operations/observability/diagnostics-channels/ /agents/runtime/observability/diagnostics-channels/ 301
+/agents/runtime/operations/observability/tracing/ /agents/runtime/observability/tracing/ 301
+/agents/runtime/operations/using-ai-models/ /agents/models/ 301
+/agents/agent-class/using-ai-models/ /agents/models/ 301
+/agents/api-reference/think/ /agents/harnesses/think/ 301
+/agents/think/ /agents/harnesses/think/ 301
 /agents/build/prompts/ /workers/get-started/prompting/ 301
-/agents/examples/browse-the-web/ /agents/api-reference/browse-the-web/ 301
-/agents/examples/manage-and-sync-state/ /agents/api-reference/store-and-sync-state/ 301
-/agents/examples/rag/ /agents/api-reference/rag/ 301
-/agents/examples/run-workflows/ /agents/api-reference/run-workflows/ 301
-/agents/examples/schedule-tasks/ /agents/api-reference/schedule-tasks/ 301
-/agents/examples/using-ai-models/ /agents/api-reference/using-ai-models/ 301
-/agents/examples/websockets/ /agents/api-reference/websockets/ 301
-/agents/examples/sdk/ /agents/api-reference/agents-api/ 301
-/agents/examples/build-mcp-server/ /agents/guides/remote-mcp-server/ 301
-/agents/api-reference/build-mcp-server/ /agents/guides/remote-mcp-server/ 301
-/agents/api-reference/sdk/ /agents/api-reference/ 301
-/agents/guides/build-mcp-server/ /agents/guides/remote-mcp-server/ 301
+/agents/getting-started/build-a-chat-agent/ /agents/examples/chat-agent/ 301
+/agents/examples/browse-the-web/ /agents/tools/browser/ 301
+/agents/examples/browser-agent/ /agents/tools/browser/ 301
+/agents/examples/manage-and-sync-state/ /agents/agent-class/state/ 301
+/agents/examples/rag/ /agents/tools/ai-search/ 301
+/agents/tools/rag/ /agents/tools/ai-search/ 301
+/agents/examples/run-workflows/ /agents/agent-class/run-workflows/ 301
+/agents/examples/schedule-tasks/ /agents/agent-class/schedule-tasks/ 301
+/agents/examples/using-ai-models/ /agents/models/ 301
+/agents/examples/websockets/ /agents/agent-class/websockets/ 301
+/agents/examples/sdk/ /agents/agent-class/ 301
+/agents/examples/build-mcp-server/ /agents/model-context-protocol/guides/remote-mcp-server/ 301
+/agents/api-reference/build-mcp-server/ /agents/model-context-protocol/guides/remote-mcp-server/ 301
+/agents/api-reference/sdk/ /agents/agent-class/ 301
+/agents/guides/build-mcp-server/ /agents/model-context-protocol/guides/remote-mcp-server/ 301
 /agents/capabilities/mcp-server/ /agents/model-context-protocol/ 301
-/agents/model-context-protocol/mcp-agent-api/ /agents/api-reference/mcp-agent-api/ 301
-/agents/model-context-protocol/mcp-client-api/ /agents/api-reference/mcp-client-api/ 301
-/agents/model-context-protocol/mcp-handler-api/ /agents/api-reference/mcp-handler-api/ 301
-/agents/api-reference/calling-agents/ /agents/api-reference/routing/ 301
+/agents/model-context-protocol/mcp-agent-api/ /agents/model-context-protocol/apis/agent-api/ 301
+/agents/model-context-protocol/mcp-client-api/ /agents/model-context-protocol/apis/client-api/ 301
+/agents/model-context-protocol/mcp-handler-api/ /agents/model-context-protocol/apis/handler-api/ 301
+/agents/api-reference/calling-agents/ /agents/agent-class/routing/ 301
+/agents/community-mcp-server/ /agents/model-context-protocol/cloudflare/servers-for-cloudflare/community-mcp-server/ 301
+/agents/patterns/ /agents/concepts/agentic-patterns/ 301
+/agents/concepts/patterns/ /agents/concepts/agentic-patterns/ 301
+/agents/concepts/anthropic-agent-patterns/ /agents/concepts/agentic-patterns/ 301
+/agents/concepts/human-in-the-loop/ /agents/concepts/agentic-patterns/human-in-the-loop/ 301
+/agents/concepts/long-running-agents/ /agents/concepts/agentic-patterns/long-running-agents/ 301
+/agents/api-reference/agents-api/ /agents/agent-class/ 301
+/agents/api-reference/ /agents/runtime/ 301
+/agents/api-reference/chat-sdk/ /agents/agent-class/communication-channels/chat-sdk/ 301
+/agents/runtime/execution/chat-sdk/ /agents/agent-class/communication-channels/chat-sdk/ 301
+/agents/api-reference/agent-tools/ /agents/agent-class/agent-tools/ 301
+/agents/api-reference/browse-the-web/ /agents/tools/browser/ 301
+/agents/api-reference/callable-methods/ /agents/agent-class/callable-methods/ 301
+/agents/api-reference/chat-agents/ /agents/agent-class/communication-channels/chat/chat-agents/ 301
+/agents/api-reference/client-sdk/ /agents/agent-class/communication-channels/chat/client-sdk/ 301
+/agents/api-reference/codemode/ /agents/tools/codemode/api-reference/ 301
+/agents/api-reference/configuration/ /agents/runtime/routing/ 301
+/agents/api-reference/durable-execution/ /agents/agent-class/durable-execution/ 301
+/agents/api-reference/email/ /agents/agent-class/communication-channels/email/ 301
+/agents/api-reference/get-current-agent/ /agents/runtime/lifecycle/get-current-agent/ 301
+/agents/api-reference/http-sse/ /agents/runtime/routing/http-sse/ 301
+/agents/api-reference/mcp-agent-api/ /agents/model-context-protocol/apis/agent-api/ 301
+/agents/api-reference/mcp-client-api/ /agents/model-context-protocol/apis/client-api/ 301
+/agents/api-reference/mcp-handler-api/ /agents/model-context-protocol/apis/handler-api/ 301
+/agents/api-reference/observability/ /agents/runtime/observability/ 301
+/agents/api-reference/protocol-messages/ /agents/agent-class/protocol-messages/ 301
+/agents/api-reference/queue-tasks/ /agents/agent-class/queue-tasks/ 301
+/agents/api-reference/rag/ /agents/tools/ai-search/ 301
+/agents/api-reference/readonly-connections/ /agents/agent-class/readonly-connections/ 301
+/agents/api-reference/retries/ /agents/agent-class/retries/ 301
+/agents/api-reference/routing/ /agents/agent-class/routing/ 301
+/agents/api-reference/run-workflows/ /agents/agent-class/run-workflows/ 301
+/agents/api-reference/schedule-tasks/ /agents/agent-class/schedule-tasks/ 301
+/agents/api-reference/sessions/ /agents/runtime/capabilities/sessions/ 301
+/agents/api-reference/store-and-sync-state/ /agents/agent-class/state/ 301
+/agents/api-reference/sub-agents/ /agents/agent-class/sub-agents/ 301
+/agents/api-reference/using-ai-models/ /agents/models/ 301
+/agents/api-reference/voice/ /agents/agent-class/communication-channels/voice/ 301
+/agents/api-reference/websockets/ /agents/agent-class/websockets/ 301
+/agents/guides/anthropic-agent-patterns/ /agents/concepts/agentic-patterns/ 301
+/agents/guides/autonomous-responses/ /agents/agent-class/communication-channels/chat/autonomous-responses/ 301
+/agents/guides/build-a-voice-agent/ /agents/examples/voice-agent/ 301
+/agents/guides/build-mcp-client/ /agents/model-context-protocol/guides/build-mcp-client/ 301
+/agents/guides/chatgpt-app/ /agents/examples/chatgpt-app/ 301
+/agents/communication-channels/chat/chatgpt-app/ /agents/examples/chatgpt-app/ 301
+/agents/guides/connect-mcp-client/ /agents/model-context-protocol/guides/connect-mcp-client/ 301
+/agents/guides/cross-domain-authentication/ /agents/runtime/routing/authentication/ 301
+/agents/guides/human-in-the-loop/ /agents/concepts/agentic-patterns/human-in-the-loop/ 301
+/agents/guides/oauth-mcp-client/ /agents/model-context-protocol/guides/oauth-mcp-client/ 301
+/agents/guides/push-notifications/ /agents/agent-class/communication-channels/webhooks/push-notifications/ 301
+/agents/guides/remote-mcp-server/ /agents/model-context-protocol/guides/remote-mcp-server/ 301
+/agents/guides/securing-mcp-server/ /agents/model-context-protocol/guides/securing-mcp-server/ 301
+/agents/guides/slack-agent/ /agents/examples/slack-agent/ 301
+/agents/guides/test-remote-mcp-server/ /agents/model-context-protocol/guides/test-remote-mcp-server/ 301
+/agents/guides/webhooks/ /agents/agent-class/communication-channels/webhooks/ 301
+/agents/model-context-protocol/authorization/ /agents/model-context-protocol/protocol/authorization/ 301
+/agents/model-context-protocol/protocol/codemode/ /agents/tools/codemode/ 301
+/agents/model-context-protocol/codemode/ /agents/model-context-protocol/guides/build-codemode-mcp-server/ 301
+/agents/model-context-protocol/guides/build-codemode-openapi-mcp-server/ /agents/model-context-protocol/guides/build-codemode-mcp-server/ 301
+/agents/model-context-protocol/governance/ /agents/model-context-protocol/protocol/governance/ 301
+/agents/model-context-protocol/mcp-portal/ /agents/model-context-protocol/cloudflare/mcp-portal/ 301
+/agents/model-context-protocol/mcp-servers-for-cloudflare/ /agents/model-context-protocol/cloudflare/servers-for-cloudflare/ 301
+/agents/model-context-protocol/mcp-servers-for-cloudflare/community-mcp-server/ /agents/model-context-protocol/cloudflare/servers-for-cloudflare/community-mcp-server/ 301
+/agents/model-context-protocol/tools/ /agents/model-context-protocol/protocol/tools/ 301
+/agents/model-context-protocol/transport/ /agents/model-context-protocol/protocol/transport/ 301
+/agents/agentic-payments/ /agents/tools/payments/ 301
+/agents/agentic-payments/x402/ /agents/tools/payments/x402/ 301
+/agents/agentic-payments/x402/charge-for-http-content/ /agents/tools/payments/x402/charge-for-http-content/ 301
+/agents/agentic-payments/x402/charge-for-mcp-tools/ /agents/tools/payments/x402/charge-for-mcp-tools/ 301
+/agents/agentic-payments/x402/pay-from-agents-sdk/ /agents/tools/payments/x402/pay-from-agents-sdk/ 301
+/agents/agentic-payments/x402/pay-with-tool-plugins/ /agents/tools/payments/x402/pay-with-tool-plugins/ 301
+/agents/agentic-payments/mpp/ /agents/tools/payments/mpp/ 301
+/agents/guides/ /agents/model-context-protocol/guides/ 301
+/agents/concepts/agent-class/ /agents/agent-class/internals/ 301
+/agents/concepts/memory/ /agents/concepts/context/ 301
+/agents/concepts/conversation-state-and-memory/ /agents/concepts/sessions/ 301
+/agents/getting-started/prompting/ /workers/get-started/prompting/ 301
+/agents/platform/prompting/ /workers/get-started/prompting/ 301
+/agents/platform/prompt.txt/ /workers/prompt.txt 301
+/agents/channels/chat/ /agents/agent-class/communication-channels/chat/ 301
+/agents/channels/chat/chat-agents/ /agents/agent-class/communication-channels/chat/chat-agents/ 301
+/agents/channels/chat/client-sdk/ /agents/agent-class/communication-channels/chat/client-sdk/ 301
+/agents/channels/chat/autonomous-responses/ /agents/agent-class/communication-channels/chat/autonomous-responses/ 301
+/agents/channels/chat/chatgpt-app/ /agents/examples/chatgpt-app/ 301
+/agents/channels/voice/ /agents/agent-class/communication-channels/voice/ 301
+/agents/channels/voice/build-a-voice-agent/ /agents/examples/voice-agent/ 301
+/agents/channels/email/ /agents/agent-class/communication-channels/email/ 301
+/agents/channels/slack/ /agents/agent-class/communication-channels/slack/ 301
+/agents/channels/slack/slack-agent/ /agents/examples/slack-agent/ 301
+/agents/channels/webhooks/ /agents/agent-class/communication-channels/webhooks/ 301
+/agents/channels/webhooks/push-notifications/ /agents/agent-class/communication-channels/webhooks/push-notifications/ 301
+/agents/communication-channels/voice/build-a-voice-agent/ /agents/examples/voice-agent/ 301
+/agents/communication-channels/slack/slack-agent/ /agents/examples/slack-agent/ 301
+/agents/tools/browser/browse-the-web/ /agents/tools/browser/ 301
+/agents/harnesses/container/ /agents/harnesses/claude-code/ 301
+/agents/tools/sandbox/codemode/ /agents/tools/codemode/ 301
+/agents/tools/payments/mpp/charge-for-http-content/ /agents/tools/payments/mpp-charge-for-http-content/ 301
+/agents/tools/payments/mpp/protect-an-origin/ /agents/tools/payments/mpp-charge-for-http-content/ 301
+/agents/agentic-payments/mpp/charge-for-http-content/ /agents/tools/payments/mpp-charge-for-http-content/ 301
 
-# ai
-/ai/ /use-cases/ai/ 301
 # ai-audit
 /ai-audit/features/detect-ai-crawlers/ /ai-crawl-control/features/analyze-ai-crawlers/ 301
 /ai-audit/features/enforce-robots-txt/ /ai-crawl-control/features/analyze-ai-crawlers/ 301
@@ -163,10 +434,15 @@
 /ai-crawl-control/features/pay-per-crawl/use-pay-per-crawl-as-site-owner/monitor-metrics/ /ai-crawl-control/features/pay-per-crawl/use-pay-per-crawl-as-site-owner/monitor-activity/ 301
 
 # AI Gateway
+/ai-gateway/features/auto-router/ /ai-gateway/features/routing/auto-router/ 301
+/ai-gateway/features/dynamic-routing/ /ai-gateway/features/routing/dynamic-routing/ 301
+/ai-gateway/features/dynamic-routing/json-configuration/ /ai-gateway/features/routing/dynamic-routing/json-configuration/ 301
+/ai-gateway/features/dynamic-routing/usage/ /ai-gateway/features/routing/dynamic-routing/usage/ 301
 /ai-gateway/get-started/configuring-settings/ /ai-gateway/get-started/ 301
 /ai-gateway/get-started/connecting-applications/ /ai-gateway/get-started/ 301
 /ai-gateway/get-started/creating-gateway/ /ai-gateway/get-started/ 301
 /ai-gateway/pricing/ /ai-gateway/reference/pricing/ 301
+/ai-gateway/observability/ai-spend/ /ai-gateway/observability/user-insights/ 301
 /ai-gateway/observability/evaluations/ /ai-gateway/evaluations/ 301
 /ai-gateway/observability/evaluations/set-up-evaluations/ /ai-gateway/evaluations/set-up-evaluations/ 301
 /ai-gateway/integration/vercel-ai-sdk/ /ai-gateway/integrations/vercel-ai-sdk/ 301
@@ -182,6 +458,10 @@
 /ai-gateway/configuration/custom-metadata/ /ai-gateway/observability/custom-metadata/ 301
 /ai-gateway/universal/ /ai-gateway/usage/universal/ 301
 /ai-gateway/chat-completion/ /ai-gateway/usage/chat-completion/ 301
+/ai-gateway/legacy-models/ /ai/models/ 301
+/ai-gateway/supported-models/ /ai/models/ 301
+/ai-gateway/integrations/worker-binding-methods/ /ai-gateway/usage/worker-binding-methods/ 301
+/ai-gateway/tutorials/deploy-aig-worker/ /ai-gateway/integrations/aig-workers-ai-binding/ 301
 
 # analytics
 /analytics/migration-guides/zone-analytics/ /analytics/graphql-api/migration-guides/zone-analytics/ 301
@@ -213,9 +493,13 @@
 /analytics/graphql-api/tutorials/build-your-own-analytics/ /analytics/graphql-api/tutorials/ 301
 /analytics/graphql-api/tutorials/export-graphql-to-csv/ /analytics/graphql-api/tutorials/ 301
 /analytics/analytics-integrations/google-cloud/ /analytics/analytics-integrations/ 301
-/analytics/dashboards/ /log-explorer/custom-dashboards/ 301
+/analytics/dashboards/ /analytics/custom-dashboards/ 301
 /analytics/analytics-integrations/looker/ /analytics/analytics-integrations/ 301
 /analytics/network-analytics/reference/network-analytics-v1/ /analytics/graphql-api/migration-guides/network-analytics-v2/ 301
+/changelog/post/2026-12-17-jwt-discovery/ /changelog/post/2026-12-18-jwt-discovery/ 301
+
+# web analytics permalink for beacon endpoint error message
+/web-analytics/faq/405-error/ /web-analytics/faq/#why-am-i-getting-a-405-method-not-allowed-error-from-cdn-cgirum 301
 
 # api-shield
 /api-shield/security/sequential-abuse-detection/ /api-shield/security/sequence-analytics/ 301
@@ -227,19 +511,55 @@
 /api-shield/security/sequence-mitigation/configure/ /api-shield/security/sequence-mitigation/api/ 301
 /api-shield/frequently-asked-questions/ /api-shield/ 301
 /autorag/usage/recipes/ /ai-search/how-to/ 301
-/autorag/configuration/metadata-filtering/ /ai-search/configuration/metadata/ 301
+/autorag/configuration/metadata-filtering/ /ai-search/configuration/retrieval/metadata/ 301
 /ai-search/tutorial/ /ai-search/how-to/ 301
-/ai-search/tutorial/brower-rendering-autorag-tutorial/ /ai-search/how-to/brower-rendering-autorag-tutorial/ 301
+/ai-search/tutorial/brower-rendering-autorag-tutorial/ /ai-search/how-to/ 301
 /ai-search/autorag-api/ /api/resources/ai_search/ 301
+/ai-search/usage/workers-binding/ /ai-search/api/search/workers-binding/ 301
+/ai-search/usage/workers-binding-legacy/ /ai-search/api/migration/workers-binding-legacy/ 301
+/ai-search/api/workers-binding-legacy/ /ai-search/api/migration/workers-binding-legacy/ 301
+/ai-search/usage/rest-api/ /ai-search/api/search/rest-api/ 301
+/ai-search/usage/public-endpoint/ /ai-search/api/search/public-endpoint/ 301
+/ai-search/usage/mcp/ /ai-search/api/search/mcp/ 301
+/ai-search/usage/ /ai-search/api/search/ 301
+/ai-search/instances-api/workers-binding/ /ai-search/api/instances/workers-binding/ 301
+/ai-search/instances-api/rest-api/ /ai-search/api/instances/rest-api/ 301
+/ai-search/instances-api/ /ai-search/api/instances/ 301
+/ai-search/how-to/migrate-from-autorag-api/ /ai-search/api/migration/rest-api/ 301
+/ai-search/autorag-filter-format/ /ai-search/api/migration/autorag-filter-format/ 301
+/ai-search/how-to/multitenancy/ /ai-search/how-to/per-tenant-search/ 301
+/ai-search/configuration/path-filtering/ /ai-search/configuration/indexing/path-filtering/ 301
+/ai-search/configuration/chunking/ /ai-search/configuration/indexing/chunking/ 301
+/ai-search/configuration/indexing/ /ai-search/configuration/indexing/syncing/ 301
+/ai-search/configuration/keyword-search/ /ai-search/configuration/indexing/keyword-search/ 301
+/ai-search/configuration/service-api-token/ /ai-search/configuration/indexing/service-api-token/ 301
+/ai-search/configuration/retrieval-configuration/ /ai-search/configuration/retrieval/result-controls/ 301
+/ai-search/configuration/retrieval/retrieval-configuration/ /ai-search/configuration/retrieval/result-controls/ 301
+/ai-search/configuration/retrieval/result-filtering/ /ai-search/configuration/retrieval/result-controls/ 301
+/ai-search/configuration/hybrid-search/ /ai-search/configuration/indexing/hybrid-search/ 301
+/ai-search/configuration/metadata/ /ai-search/configuration/indexing/metadata/ 301
+/ai-search/configuration/retrieval/metadata/ /ai-search/configuration/indexing/metadata/ 301
+/ai-search/configuration/boosting/ /ai-search/configuration/retrieval/boosting/ 301
+/ai-search/configuration/reranking/ /ai-search/configuration/retrieval/reranking/ 301
+/ai-search/configuration/query-rewriting/ /ai-search/configuration/retrieval/query-rewriting/ 301
+/ai-search/configuration/system-prompt/ /ai-search/configuration/retrieval/system-prompt/ 301
+/ai-search/configuration/cache/ /ai-search/configuration/retrieval/cache/ 301
+/ai-search/configuration/public-endpoint/ /ai-search/configuration/retrieval/public-endpoint/ 301
+/ai-search/configuration/embed-search-snippets/ /ai-search/configuration/retrieval/public-endpoint/embed-search-snippets/ 301
+/ai-search/configuration/retrieval/embed-search-snippets/ /ai-search/configuration/retrieval/public-endpoint/embed-search-snippets/ 301
+/ai-search/wrangler-commands/ /ai-search/cli-commands/ 301
+/ai-search/get-started/wrangler/ /ai-search/get-started/cli/ 301
 
 # bots
+/bots/attribution-business-insights/ /bots/business-insights/ 301
 /bots/about/plans/ /bots/plans/ 301
 /bots/about/plans/biz-and-ent/ /bots/plans/biz-and-ent/ 301
 /bots/about/plans/bm-subscription/ /bots/plans/bm-subscription/ 301
 /support/firewall/tools/cloudflare-bot-products-faqs/ /bots/troubleshooting/ 301
 /support/other-languages/deutsch/cloudflare-bot/ /bots/troubleshooting/ 301
-/bots/reference/verified-bot-categories/ /bots/concepts/bot/verified-bots/#categories 301
-/bots/reference/verified-bot-policy/ /bots/concepts/bot/verified-bots/policy/ 301
+/bots/reference/verified-bot-categories/ /bots/concepts/bot/verified-bots/#legacy-categories 301
+/bots/reference/verified-bot-policy/ /bots/concepts/bot/verified-bots/ 301
+/bots/concepts/bot/signed-agents/ /bots/concepts/bot/verified-bots/ 301
 /bots/concepts/challenge-solve-rate/ /cloudflare-challenges/reference/challenge-solve-rate/ 301
 /bots/concepts/detection-ids/ /bots/additional-configurations/detection-ids/ 301
 /bots/concepts/ja3-ja4-fingerprint/ /bots/additional-configurations/ja3-ja4-fingerprint/ 301
@@ -256,27 +576,37 @@
 /bots/get-started/pro/ /bots/get-started/super-bot-fight-mode/ 301
 /bots/additional-configurations/javascript-detections/ /cloudflare-challenges/challenge-types/javascript-detections/ 301
 /bots/troubleshooting/frequently-asked-questions/ /bots/ 301
-/bots/concepts/bot/verified-bots/categories/ /bots/concepts/bot/verified-bots/#categories 301
+/bots/concepts/bot/verified-bots/categories/ /bots/concepts/bot/verified-bots/#legacy-categories 301
 /bots/concepts/bot/verified-bots/ip-validation/ /bots/reference/bot-verification/ip-validation/ 301
 /bots/concepts/bot/verified-bots/web-bot-auth/ /bots/reference/bot-verification/web-bot-auth/ 301
 /bots/concepts/bot/verified-bots/overview/ /bots/concepts/bot/verified-bots/ 301
+/bots/concepts/bot/verified-bots/policy/ /bots/concepts/bot/verified-bots/ 301
 /bots/frequently-asked-questions/ /bots/ 301
-/browser-rendering/get-started/browser-rendering-with-DO/ /browser-rendering/workers-bindings/browser-rendering-with-do/ 301
-/browser-rendering/get-started/reuse-sessions/ /browser-rendering/workers-bindings/reuse-sessions/ 301
-/browser-rendering/get-started/screenshots/ /browser-rendering/workers-bindings/screenshots/ 301
-/browser-rendering/workers-binding-api/ /browser-rendering/workers-bindings/ 301
-/browser-rendering/workers-binding-api/screenshots/ /browser-rendering/workers-bindings/screenshots/ 301
-/browser-rendering/workers-binding-api/browser-rendering-with-do/ /browser-rendering/workers-bindings/browser-rendering-with-do/ 301
-/browser-rendering/workers-binding-api/reuse-sessions/ /browser-rendering/workers-bindings/reuse-sessions/ 301
-/browser-rendering/platform/ /browser-rendering/ 301
-/browser-rendering/platform/puppeteer/ /browser-rendering/puppeteer/ 301
-/browser-rendering/platform/playwright/ /browser-rendering/playwright/ 301
-/browser-rendering/platform/playwright-mcp/ /browser-rendering/playwright/playwright-mcp/ 301
-/browser-rendering/platform/wrangler/ /browser-rendering/reference/wrangler/ 301
-/browser-rendering/platform/limits/ /browser-rendering/limits/ 301
-/browser-rendering/platform/pricing/ /browser-rendering/pricing/ 301
-/browser-rendering/platform/browser-close-reasons/ /browser-rendering/reference/browser-close-reasons/ 301
-/browser-rendering/platform/stagehand/ /browser-rendering/stagehand/ 301
+
+/browser-rendering/get-started/browser-rendering-with-DO/ /browser-run/how-to/browser-run-with-do/ 301
+/browser-rendering/get-started/reuse-sessions/ /browser-run/features/reuse-sessions/ 301
+/browser-rendering/get-started/screenshots/ /browser-run/how-to/deploy-worker/ 301
+/browser-rendering/workers-binding-api/ /browser-run/get-started/#browser-sessions 301
+/browser-rendering/workers-binding-api/screenshots/ /browser-run/how-to/deploy-worker/ 301
+/browser-rendering/workers-binding-api/browser-rendering-with-do/ /browser-run/how-to/browser-run-with-do/ 301
+/browser-rendering/workers-binding-api/reuse-sessions/ /browser-run/features/reuse-sessions/ 301
+/browser-rendering/platform/ /browser-run/ 301
+/browser-rendering/platform/puppeteer/ /browser-run/puppeteer/ 301
+/browser-rendering/platform/playwright/ /browser-run/playwright/ 301
+/browser-rendering/platform/playwright-mcp/ /browser-run/playwright/playwright-mcp/ 301
+/browser-rendering/platform/wrangler/ /browser-run/reference/configuration/ 301
+/browser-rendering/platform/limits/ /browser-run/limits/ 301
+/browser-rendering/platform/pricing/ /browser-run/pricing/ 301
+/browser-rendering/platform/browser-close-reasons/ /browser-run/reference/browser-close-reasons/ 301
+/browser-rendering/platform/stagehand/ /browser-run/stagehand/ 301
+/browser-rendering/workers-bindings/reuse-sessions/ /browser-run/features/reuse-sessions/ 301
+/browser-rendering/workers-bindings/browser-rendering-with-do/ /browser-run/how-to/browser-run-with-do/ 301
+/browser-rendering/workers-bindings/screenshots/ /browser-run/how-to/deploy-worker/ 301
+/browser-rendering/workers-bindings/ /browser-run/get-started/#browser-sessions 301
+/browser-rendering/how-to/browser-rendering-with-do/ /browser-run/how-to/browser-run-with-do/ 301
+/browser-run/how-to/ai/ /browser-run/quick-actions/json-endpoint/ 301
+/browser-run/reference/wrangler-commands/ /browser-run/reference/cli-commands/ 301
+/browser-run/reference/wrangler/ /browser-run/reference/configuration/ 301
 
 # byoip
 /byoip/about/dynamic-advertisement/ /byoip/concepts/dynamic-advertisement/ 301
@@ -338,27 +668,54 @@
 
 # Cloudflare Calls
 /calls/turn/overview/ /realtime/turn/ 301
-/realtime/limits/ /realtime/sfu/limits/ 302
-/realtime/sessions-tracks/ /realtime/sfu/sessions-tracks/ 302
+/realtime/sfu/introduction/ /realtime/sfu/concepts/architecture/ 301
+/realtime/sfu/calls-vs-sfus/ /realtime/sfu/concepts/architecture/#managed-sfu-infrastructure 301
+/realtime/sfu/example-architecture/ /realtime/sfu/concepts/architecture/ 301
+/realtime/sfu/sessions-tracks/ /realtime/sfu/concepts/sessions-tracks/ 301
+/realtime/sfu/https-api/ /realtime/sfu/api/ 301
+/realtime/sfu/datachannels/ /realtime/sfu/features/datachannels/ 301
+/realtime/sfu/simulcast/ /realtime/sfu/features/simulcast/ 301
+/realtime/sfu/media-transport-adapters/ /realtime/sfu/features/media-transport-adapters/ 301
+/realtime/sfu/media-transport-adapters/websocket-adapter/ /realtime/sfu/features/media-transport-adapters/websocket-adapter/ 301
+/realtime/sfu/demos/ /realtime/sfu/examples/ 301
+/realtime/sfu/pricing/ /realtime/sfu/platform/pricing/ 301
+/realtime/sfu/limits/ /realtime/sfu/platform/limits/ 301
+/realtime/sfu/changelog/ /realtime/sfu/platform/changelog/ 301
+/realtime/limits/ /realtime/sfu/platform/limits/ 302
+/realtime/sessions-tracks/ /realtime/sfu/concepts/sessions-tracks/ 302
 /realtime/get-started/ /realtime/sfu/get-started/ 302
-/realtime/calls-vs-sfus/ /realtime/sfu/calls-vs-sfus/ 302
-/realtime/https-api/ /realtime/sfu/https-api/ 302
-/realtime/datachannels/ /realtime/sfu/datachannels/ 302
-/realtime/simulcast/ /realtime/sfu/simulcast/ 302
-/realtime/demos/ /realtime/sfu/demos/ 302
-/realtime/example-architecture/ /realtime/sfu/example-architecture/ 302
-/realtime/pricing/ /realtime/sfu/pricing/ 302
-/realtime/changelog/ /realtime/sfu/changelog/ 302
+/realtime/calls-vs-sfus/ /realtime/sfu/concepts/architecture/ 302
+/realtime/https-api/ /realtime/sfu/api/ 302
+/realtime/datachannels/ /realtime/sfu/features/datachannels/ 302
+/realtime/simulcast/ /realtime/sfu/features/simulcast/ 302
+/realtime/demos/ /realtime/sfu/examples/ 302
+/realtime/example-architecture/ /realtime/sfu/concepts/architecture/ 302
+/realtime/pricing/ /realtime/sfu/platform/pricing/ 302
+/realtime/changelog/ /realtime/sfu/platform/changelog/ 302
 /realtime/realtimekit/get-started/ /realtime/realtimekit/quickstart/ 302
 /realtime/realtimekit/core/ai/ /realtime/realtimekit/ai/ 302
-/realtime/realtimekit/core/remote-participant/ /realtime/realtimekit/core/remote-participants/ 302
-/realtime/realtimekit/ui-kit/meeting-lifecycle/ /realtime/realtimekit/ui-kit/state-management/ 302
-/realtime/realtimekit/core/video-background/ /realtime/realtimekit/core/video-effects/ 302
+/realtime/realtimekit/core/remote-participant/ /realtime/realtimekit/humans/core/remote-participants/ 302
+/realtime/realtimekit/ui-kit/meeting-lifecycle/ /realtime/realtimekit/humans/ui-kit/state-management/ 302
+/realtime/realtimekit/core/video-background/ /realtime/realtimekit/humans/core/video-effects/ 302
 /realtime/realtimekit/voice-meetings/ /realtime/realtimekit/audio-calls/ 302
-/realtime/realtimekit/core/manage-other-participants-in-a-session/ /realtime/realtimekit/core/manage-participants-in-a-session/ 302
+/realtime/realtimekit/core/manage-other-participants-in-a-session/ /realtime/realtimekit/humans/core/manage-participants-in-a-session/ 302
+/realtime/realtimekit/core/api-reference/rtkparticipantmap/ /realtime/realtimekit/humans/core/api-reference/rtkparticipants/ 301
+/realtime/realtimekit/sdk-selection/ /realtime/realtimekit/humans/sdk-selection/ 301
 /realtime/realtimekit/getting-started/ /realtime/realtimekit/quickstart/ 302
+/realtime/realtimekit/pricing/ /realtime/realtimekit/platform/pricing/ 301
+/realtime/realtimekit/limits/ /realtime/realtimekit/platform/limits/ 301
+/realtime/realtimekit/data-retention/ /realtime/realtimekit/platform/data-retention/ 301
+/realtime/realtimekit/network-allowlist/ /realtime/realtimekit/platform/network-allowlist/ 301
+/realtime/realtimekit/legal/ /realtime/realtimekit/platform/legal/ 301
+/realtime/realtimekit/legal/3rdparty/ /realtime/realtimekit/platform/legal/3rdparty/ 301
+/realtime/realtimekit/collaborative-stores/ /realtime/realtimekit/collaboration/meeting-key-value-store/ 301
+/realtime/realtimekit/broadcast-apis/ /realtime/realtimekit/collaboration/message-broadcast/ 301
+/realtime/realtimekit/collaborative-stores/broadcast/ /realtime/realtimekit/collaboration/message-broadcast/ 301
 /realtime/introduction/ /realtime/realtimekit/introduction/ 302
+/realtime/agents/ /realtime/ 301
+/realtime/agents/getting-started/ /realtime/ 301
 /realtime/concepts/ /realtime/realtimekit/concepts/ 302
+/realtime/static/calls-api-2024-05-21.yaml /realtime/static/realtime-api-2024-05-21.yaml 301
 
 # Cloudflare Challenges
 /cloudflare-challenges/frequently-asked-questions/ /cloudflare-challenges/ 301
@@ -366,7 +723,7 @@
 /support/about-cloudflare/enterprise-documentation/understanding-and-configuring-an-icp-number/ /china-network/concepts/icp/ 301
 /china-network/concepts/china-express/ /china-network/concepts/global-acceleration/ 301
 # cloudflare for platforms
-/cloudflare-for-platforms/cloudflare-for-saas/start/advanced-settings/regional-services-for-saas/ /data-localization/regional-services/get-started/ 301
+/cloudflare-for-platforms/cloudflare-for-saas/start/advanced-settings/regional-services-for-saas/ /data-localization/regional-services/regional-hostnames/ 301
 /support/third-party-software/e-commerce/using-cloudflare-with-bigcommerce/ /cloudflare-for-platforms/cloudflare-for-saas/saas-customers/provider-guides/bigcommerce/ 301
 /support/third-party-software/e-commerce/using-cloudflare-with-shopify/ /cloudflare-for-platforms/cloudflare-for-saas/saas-customers/provider-guides/shopify/ 301
 /support/third-party-software/content-management-system-cms/using-cloudflare-with-wp-engine/ /cloudflare-for-platforms/cloudflare-for-saas/saas-customers/provider-guides/wpengine/ 301
@@ -396,16 +753,127 @@
 /network-interconnect/express-cni/create-interconnects/ /network-interconnect/ 301
 /network-interconnect/express-cni/ /network-interconnect/ 301
 /network-interconnect/pni-and-peering/ /network-interconnect/ 301
-/network-interconnect/static/cni-locations-04-08-2025.pdf /network-interconnect/static/cni-locations-30-10-2025.pdf 301
+/network-interconnect/static/cni-locations-04-08-2025.pdf /network-interconnect/locations/ 301
+/network-interconnect/static/cni-locations-05-may-2026.pdf /network-interconnect/locations/ 301
+/network-interconnect/static/cni-locations-30-10-2025.pdf /network-interconnect/locations/ 301
+/network-interconnect/static/cni-locations-31-mar-2026.pdf /network-interconnect/locations/ 301
 
 # Constellation
 /constellation/ /workers-ai/ 301
 # Containers
-/containers/image-management/ /containers/platform-details/image-management/ 301
-/containers/scaling-and-routing/ /containers/platform-details/scaling-and-routing/ 301
-/containers/architecture/ /containers/platform-details/architecture/ 301
-/containers/durable-object-methods/ /containers/platform-details/durable-object-methods/ 301
-/containers/platform-details/ /containers/platform-details/architecture/ 301
+/containers/beta-info/ /containers/faq/ 301
+# Containers API
+/containers/api/container-class/ /containers/api/durable-object-container/ 301
+/containers/container-package/ /containers/api/durable-object-container/ 301
+/containers/durable-object-methods/ /containers/api/durable-object-container/ 301
+/containers/container-class/ /containers/api/durable-object-container/ 301
+/containers/reference/container-class/ /containers/api/durable-object-container/ 301
+/containers/reference/durable-object-methods/ /containers/api/durable-object-container/ 301
+/durable-objects/api/container/ /containers/api/durable-object-container/ 301
+# Containers IA rework: loose pages folded into core sections
+/containers/local-dev/ /containers/guides/local-dev/ 301
+/containers/deploy/ /containers/guides/deploy/ 301
+/containers/execute-commands/ /containers/guides/execute-commands/ 301
+/containers/ssh/ /containers/guides/ssh/ 301
+/containers/pricing/ /containers/platform/pricing/ 301
+/containers/image-management/ /containers/guides/image-management/ 301
+/containers/scaling-and-routing/ /containers/configuration/scaling-and-routing/ 301
+/containers/architecture/ /containers/concepts/architecture/ 301
+# Containers IA rework: platform-details/ dissolved into core sections
+/containers/platform-details/architecture/ /containers/concepts/architecture/ 301
+/containers/platform-details/placement/ /containers/concepts/placement/ 301
+/containers/platform-details/outbound-traffic/ /containers/configuration/outbound-traffic/ 301
+/containers/platform-details/workers-connections/ /containers/configuration/workers-connections/ 301
+/containers/platform-details/environment-variables/ /containers/configuration/environment-variables/ 301
+/containers/platform-details/rollouts/ /containers/configuration/rollouts/ 301
+/containers/platform-details/scaling-and-routing/ /containers/configuration/scaling-and-routing/ 301
+/containers/platform-details/limits/ /containers/platform/limits/ 301
+/containers/platform-details/image-management/ /containers/guides/image-management/ 301
+/containers/platform-details/durable-object-methods/ /containers/api/durable-object-container/ 301
+/containers/platform-details/ /containers/concepts/architecture/ 301
+# Containers IA rework: Configuration section + Local Development to Guides + Wrangler pages to Reference
+/containers/guides/outbound-traffic/ /containers/configuration/outbound-traffic/ 301
+/containers/reference/local-dev/ /containers/guides/local-dev/ 301
+/containers/reference/environment-variables/ /containers/configuration/environment-variables/ 301
+/containers/reference/scaling-and-routing/ /containers/configuration/scaling-and-routing/ 301
+/containers/reference/rollouts/ /containers/configuration/rollouts/ 301
+/containers/concepts/workers-connections/ /containers/configuration/workers-connections/ 301
+/containers/wrangler-configuration/ /containers/reference/wrangler-configuration/ 301
+/containers/wrangler-commands/ /workers/wrangler/commands/containers/ 301
+/containers/reference/wrangler-commands/ /workers/wrangler/commands/containers/ 301
+# Cloudflare Tunnel IA rework
+/tunnel/setup/ /tunnel/get-started/ 301
+/tunnel/routing/ /tunnel/concepts/routing/ 301
+/tunnel/monitoring/ /tunnel/observability/ 301
+/tunnel/changelog/ /tunnel/platform/changelog/ 301
+/tunnel/downloads/system-requirements/ /tunnel/platform/system-requirements/ 301
+/tunnel/downloads/update-cloudflared/ /tunnel/guides/update-cloudflared/ 301
+/tunnel/deployment-guides/ /tunnel/guides/ 301
+/tunnel/deployment-guides/ansible/ /tunnel/guides/ansible/ 301
+/tunnel/deployment-guides/aws/ /tunnel/guides/aws/ 301
+/tunnel/deployment-guides/azure/ /tunnel/guides/azure/ 301
+/tunnel/deployment-guides/google-cloud-platform/ /tunnel/guides/google-cloud-platform/ 301
+/tunnel/deployment-guides/kubernetes/ /tunnel/guides/kubernetes/ 301
+/tunnel/deployment-guides/terraform/ /tunnel/guides/terraform/ 301
+/tunnel/advanced/ /tunnel/reference/ 301
+/tunnel/advanced/granular-permissions/ /tunnel/guides/granular-permissions/ 301
+/tunnel/advanced/origin-parameters/ /tunnel/reference/origin-parameters/ 301
+/tunnel/advanced/run-parameters/ /tunnel/reference/run-parameters/ 301
+/tunnel/advanced/tunnel-tokens/ /tunnel/reference/tunnel-tokens/ 301
+/tunnel/advanced/local-management/ /tunnel/features/locally-managed-tunnels/ 301
+/tunnel/advanced/local-management/create-local-tunnel/ /tunnel/features/locally-managed-tunnels/create-local-tunnel/ 301
+/tunnel/advanced/local-management/configuration-file/ /tunnel/features/locally-managed-tunnels/configuration-file/ 301
+/tunnel/advanced/local-management/local-tunnel-terms/ /tunnel/features/locally-managed-tunnels/local-tunnel-terms/ 301
+/tunnel/advanced/local-management/tunnel-permissions/ /tunnel/features/locally-managed-tunnels/tunnel-permissions/ 301
+/tunnel/advanced/local-management/tunnel-useful-commands/ /tunnel/reference/useful-commands/ 301
+/tunnel/features/locally-managed-tunnels/tunnel-useful-commands/ /tunnel/reference/useful-commands/ 301
+/tunnel/advanced/local-management/as-a-service/ /tunnel/features/locally-managed-tunnels/as-a-service/ 301
+/tunnel/advanced/local-management/as-a-service/linux/ /tunnel/features/locally-managed-tunnels/as-a-service/linux/ 301
+/tunnel/advanced/local-management/as-a-service/macos/ /tunnel/features/locally-managed-tunnels/as-a-service/macos/ 301
+/tunnel/advanced/local-management/as-a-service/windows/ /tunnel/features/locally-managed-tunnels/as-a-service/windows/ 301
+# Cloudflare Mesh obsolete paths
+/cloudflare-one/networks/connectors/cloudflare-mesh/client-devices/ /cloudflare-one/networks/connectors/cloudflare-mesh/guides/connect-client-devices/ 301
+/cloudflare-one/networks/connectors/cloudflare-mesh/containers/ /cloudflare-one/networks/connectors/cloudflare-mesh/guides/run-mesh-in-containers/ 301
+/cloudflare-one/networks/connectors/cloudflare-mesh/routes/ /cloudflare-one/networks/connectors/cloudflare-mesh/features/routes/ 301
+/cloudflare-one/networks/connectors/cloudflare-mesh/high-availability/ /cloudflare-one/networks/connectors/cloudflare-mesh/features/high-availability/ 301
+/cloudflare-one/networks/connectors/cloudflare-mesh/tips/ /cloudflare-one/networks/connectors/cloudflare-mesh/best-practices/ 301
+# Workers VPC IA rework
+/workers-vpc/reference/limits/ /workers-vpc/platform/limits/ 301
+/workers-vpc/reference/pricing/ /workers-vpc/platform/pricing/ 301
+/workers-vpc/reference/wrangler-commands/ /workers-vpc/reference/cli-commands/ 301
+# Sandbox
+/sandbox/platform/beta-info/ /sandbox/sdk/platform/ 301
+/sandbox/guides/openai-agents-sdk/ /sandbox/sdk/tutorials/openai-agents/ 301
+/sandbox/guides/openai-agents-api/ /sandbox/coding-agents/openai-agents-api/ 301
+/sandbox/guides/production-deployment/ /sandbox/sdk/guides/preview-urls-custom-domain/ 301
+/sandbox/guides/2026-deprecation/ /sandbox/sdk/migrate/ 301
+/sandbox/sdk/guides/2026-deprecation/ /sandbox/sdk/migrate/ 301
+/sandbox/1-0-preview/migrate/ /sandbox/sdk/migrate/ 301
+/changelog/post/2026-08-07-sandbox-sdk-1-0-preview/ /changelog/post/2026-09-30-sandbox-sdk-1-0/ 301
+/sandbox/tutorials/ /sandbox/sdk/tutorials/ 301
+/sandbox/concepts/architecture/ /sandbox/sdk/concepts/architecture/ 301
+/sandbox/concepts/backup-restore/ /sandbox/sdk/concepts/backup-restore/ 301
+/sandbox/concepts/containers/ /sandbox/sdk/concepts/containers/ 301
+/sandbox/concepts/preview-urls/ /sandbox/sdk/concepts/preview-urls/ 301
+/sandbox/concepts/sandboxes/ /sandbox/sdk/concepts/sandboxes/ 301
+/sandbox/concepts/sessions/ /sandbox/sdk/concepts/sessions/ 301
+/sandbox/concepts/terminal/ /sandbox/sdk/concepts/terminal/ 301
+/sandbox/tutorials/ai-code-executor/ /sandbox/sdk/tutorials/ai-code-executor/ 301
+/sandbox/tutorials/analyze-data-with-ai/ /sandbox/sdk/tutorials/analyze-data-with-ai/ 301
+/sandbox/tutorials/automated-testing-pipeline/ /sandbox/sdk/tutorials/automated-testing-pipeline/ 301
+/sandbox/tutorials/claude-code/ /sandbox/get-started/build-a-coding-agent-runner/ 301
+/sandbox/sdk/tutorials/claude-code/ /sandbox/get-started/build-a-coding-agent-runner/ 301
+/sandbox/tutorials/claude-managed-agents/ /sandbox/coding-agents/claude-managed-agents/ 301
+/sandbox/sdk/tutorials/claude-managed-agents/ /sandbox/coding-agents/claude-managed-agents/ 301
+/sandbox/tutorials/code-review-bot/ /sandbox/sdk/tutorials/code-review-bot/ 301
+/sandbox/tutorials/cursor-cloud-agents/ /sandbox/coding-agents/cursor/ 301
+/sandbox/sdk/tutorials/cursor-cloud-agents/ /sandbox/coding-agents/cursor/ 301
+/sandbox/tutorials/devin-outposts/ /sandbox/coding-agents/devin/ 301
+/sandbox/sdk/tutorials/devin-outposts/ /sandbox/coding-agents/devin/ 301
+/sandbox/tutorials/openai-agents/ /sandbox/sdk/tutorials/openai-agents/ 301
+/sandbox/tutorials/openai-agents-api/ /sandbox/coding-agents/openai-agents-api/ 301
+/sandbox/tutorials/persistent-storage/ /sandbox/sdk/tutorials/persistent-storage/ 301
+/sandbox/tutorials/workers-ai-code-interpreter/ /sandbox/sdk/tutorials/workers-ai-code-interpreter/ 301
 # D1
 /d1/client-api/ /d1/worker-api/ 301
 /d1/build-with-d1/d1-client-api/ /d1/worker-api/ 301
@@ -429,7 +897,8 @@
 /d1/learning/data-location/ /d1/configuration/data-location/ 301
 /d1/migrations/ /d1/reference/migrations/ 301
 /d1/platform/wrangler-commands/ /workers/wrangler/commands/#d1 301
-/d1/platform/community-projects/ /d1/reference/community-projects/ 301
+/d1/platform/community-projects/ /d1/ 301
+/d1/reference/community-projects/ /d1/ 301
 /d1/platform/client-api/ /d1/worker-api/ 301
 /d1/platform/data-security/ /d1/reference/data-security/ 301
 /d1/platform/environments/ /d1/configuration/environments/ 301
@@ -439,7 +908,10 @@
 /d1/reference/client-api/ /d1/worker-api/ 301
 /d1/reference/environments/ /d1/configuration/environments/ 301
 /d1/reference/metrics-analytics/ /d1/observability/metrics-analytics/ 301
-/d1/reference/wrangler-commands/ /d1/wrangler-commands/ 301
+/d1/reference/wrangler-commands/ /d1/cli-commands/ 301
+/d1/wrangler-commands/ /d1/cli-commands/ 301
+/d1/tutorials/import-to-d1-with-rest-api/ /d1/best-practices/import-export-data/#import-using-the-rest-api 301
+/d1/examples/d1-and-remix/ /d1/examples/ 301
 /d1/how-to/ /d1/best-practices/ 301
 /d1/how-to/query-databases/ /d1/best-practices/query-d1/ 301
 /d1/how-to/using-indexes/ /d1/best-practices/use-indexes/ 301
@@ -456,8 +928,10 @@
 /d1/configuration/remote-development/ /d1/best-practices/remote-development/ 301
 /d1/reference/database-commands/ /d1/sql-api/sql-statements/ 301
 /d1/reference/sql-statements/ /d1/sql-api/sql-statements/ 301
+/changelog/post/2026-08-07-us-jurisdiction/ /changelog/post/2026-10-02-us-jurisdiction/ 301
 
 # Data Localization Suite
+/data-localization/regional-services/get-started/ /data-localization/regional-services/regional-hostnames/ 301
 /data-localization/key-management/ /data-localization/geo-key-manager/ 301
 /data-localization/key-management/geo-key-manager/ /data-localization/geo-key-manager/ 301
 /data-localization/key-management/keyless-ssl/ /ssl/keyless-ssl/ 301
@@ -479,6 +953,7 @@
 /ddos-protection/tcp-protection/rule-settings/ /ddos-protection/advanced-ddos-systems/rule-settings/ 301
 /ddos-protection/dns-protection/ /ddos-protection/advanced-ddos-systems/overview/advanced-dns-protection/ 301
 /ddos-protection/tcp-protection/api/ /ddos-protection/advanced-ddos-systems/api/ 301
+/ddos-protection/advanced-ddos-systems/overview/programmable-flow-protection/ /ddos-protection/advanced-ddos-systems/programmable-flow-protection/ 301
 /ddos-protection/managed-rulesets/http/configure-api/ /ddos-protection/managed-rulesets/http/http-overrides/configure-api/ 301
 /ddos-protection/managed-rulesets/http/configure-dashboard/ /ddos-protection/managed-rulesets/http/http-overrides/configure-dashboard/ 301
 /ddos-protection/managed-rulesets/http/link-configure-terraform/ /ddos-protection/managed-rulesets/http/http-overrides/link-configure-terraform/ 301
@@ -505,6 +980,10 @@
 /dns/foundation-dns/graphql-analytics/ /dns/additional-options/analytics/ 301
 /dns/manage-dns-records/how-to/dns-load-balancing/ /dns/manage-dns-records/how-to/round-robin-dns/ 301
 /dns/manage-dns-records/how-to/create-root-domain/ /dns/manage-dns-records/how-to/create-zone-apex/ 301
+/dns/manage-dns-records/how-to/private-network-routing/ /dns/private-origins/private-network-routing/ 301
+/dns/manage-dns-records/how-to/private-origins/ /dns/private-origins/ 301
+/dns/manage-dns-records/how-to/private-origins/private-network-routing/ /dns/private-origins/private-network-routing/ 301
+/dns/manage-dns-records/how-to/private-origins/private-origin-via-cloudflare-wan/ /dns/private-origins/set-up-via-cloudflare-wan/ 301
 /dns/manage-dns-records/reference/proxied-dns-records/ /dns/proxy-status/ 301
 /dns/manage-dns-records/troubleshooting/acme-challenge-txt-record/ /dns/manage-dns-records/troubleshooting/unexpected-dns-records/#acme_challenge-txt-records 301
 /dns/reference/troubleshooting/ /dns/reference/recommended-third-party-tools/ 301
@@ -530,6 +1009,7 @@
 /support/dns/troubleshooting/why-was-my-domain-deleted-from-cloudflare/ /dns/zone-setups/troubleshooting/domain-deleted/ 301
 
 # Durable Objects
+/durable-objects/reference/durable-object-gradual-deployments/ /workers/versions-and-deployments/gradual-deployments/#gradual-deployments-for-durable-objects 301
 /durable-objects/api/hibernatable-websockets-api/ /durable-objects/best-practices/websockets/ 301
 /durable-objects/api/alarms-in-durable-objects/ /durable-objects/api/alarms/ 301
 /durable-objects/api/websockets/ /durable-objects/best-practices/websockets/ 301
@@ -568,10 +1048,53 @@
 /durable-objects/what-are-durable-objects/ /durable-objects/concepts/what-are-durable-objects/ 301
 /durable-objects/observability/graphql-analytics/ /durable-objects/observability/metrics-and-analytics/ 301
 
-# email-routing
-/email-routing/enable-email-routing/ /email-routing/get-started/enable-email-routing/ 301
-/email-routing/get-started/email-addresses/ /email-routing/setup/email-routing-addresses/ 301
-/email-routing/known-limitations/ /email-routing/postmaster/ 301
+# Email Service information architecture
+/email-service/local-development/ /email-service/observability/local-development/ 301
+/email-service/local-development/sending/ /email-service/observability/local-development/sending/ 301
+/email-service/local-development/routing/ /email-service/observability/local-development/routing/ 301
+/email-service/platform/email-routing-rest-api/ /email-service/api/email-routing-rest-api/ 301
+/email-service/platform/email-sending-rest-api/ /email-service/api/email-sending-rest-api/ 301
+/email-service/platform/event-subscriptions/ /email-service/reference/event-subscriptions/ 301
+
+# Email Routing -> Email Service (product merged)
+# Top-level
+/email-routing/ /email-service/ 301
+/email-routing/api-reference/ /email-service/api/ 301
+/email-routing/graphql-example/ /email-service/observability/metrics-analytics/ 301
+/email-routing/limits/ /email-service/platform/limits/ 301
+/email-routing/postmaster/ /email-service/reference/postmaster/ 301
+
+# Get started
+/email-routing/get-started/ /email-service/get-started/ 301
+/email-routing/get-started/enable-email-routing/ /email-service/get-started/route-emails/ 301
+/email-routing/get-started/test-email-routing/ /email-service/get-started/route-emails/#test-your-routing-rule 301
+/email-routing/get-started/audit-logs/ /email-service/observability/audit-logs/ 301
+/email-routing/get-started/email-routing-analytics/ /email-service/observability/metrics-analytics/ 301
+
+# Setup -> Configuration
+/email-routing/setup/ /email-service/configuration/ 301
+/email-routing/setup/email-routing-addresses/ /email-service/configuration/email-routing-addresses/ 301
+/email-routing/setup/email-routing-dns-records/ /email-service/configuration/domains/ 301
+/email-routing/setup/disable-email-routing/ /email-service/configuration/domains/#remove-a-domain-from-email-routing 301
+/email-routing/setup/mta-sts/ /email-service/configuration/mta-sts/ 301
+/email-routing/setup/subdomains/ /email-service/configuration/subdomains/ 301
+
+# Email Workers
+/email-routing/email-workers/ /email-service/api/route-emails/email-handler/ 301
+/email-routing/email-workers/enable-email-workers/ /email-service/get-started/route-emails/ 301
+/email-routing/email-workers/edit-email-workers/ /email-service/api/route-emails/email-handler/ 301
+/email-routing/email-workers/reply-email-workers/ /email-service/api/route-emails/email-handler/#reply-to-emails 301
+/email-routing/email-workers/send-email-workers/ /email-service/api/send-emails/workers-api/ 301
+/email-routing/email-workers/runtime-api/ /email-service/api/route-emails/email-handler/ 301
+/email-routing/email-workers/local-development/ /email-service/observability/local-development/routing/ 301
+
+# Troubleshooting
+/email-routing/troubleshooting/ /email-service/reference/troubleshooting/ 301
+/email-routing/troubleshooting/email-routing-dns-records/ /email-service/configuration/domains/ 301
+/email-routing/troubleshooting/email-routing-spf-records/ /email-service/reference/troubleshooting/#multiple-spf-records 301
+
+# Changelog (entries moved to email-service product folder)
+/changelog/product/email-routing/ /changelog/product/email-service/ 301
 # firewall
 /firewall/api/cf-lists/ /waf/tools/lists/lists-api/ 301
 /firewall/api/cf-lists/endpoints/ /waf/tools/lists/lists-api/endpoints/ 301
@@ -618,6 +1141,7 @@
 /fundamentals/reference/developer-spotlight/ /resources/ 301
 /fundamentals/reference/the-internet/ https://www.cloudflare.com/learning/network-layer/how-does-the-internet-work/ 301
 /fundamentals/reference/http-request-headers/ /fundamentals/reference/http-headers/ 301
+/fundamentals/reference/policies-compliances/incident-management-policy/ /support/ 301
 /fundamentals/security/browser-integrity-check/ /waf/tools/browser-integrity-check/ 301
 /fundamentals/signed-exchanges/ /speed/optimization/ 301
 /fundamentals/signed-exchanges/amp-real-ulr/reference/ /speed/optimization/ 301
@@ -628,7 +1152,7 @@
 /support/account-management-billing/account-management/adding-multiple-sites-to-cloudflare-via-automation/ /fundamentals/manage-domains/add-multiple-sites-automation/ 301
 /support/account-management-billing/account-privacy-and-security/securing-user-access-with-two-factor-authentication-2fa/ /fundamentals/user-profiles/2fa/ 301
 /support/account-management-billing/account-privacy-and-security/multi-factor-email-authentication/ /fundamentals/user-profiles/multi-factor-email-authentication/ 301
-/support/account-management-billing/billing-cloudflare-plans/troubleshooting-failed-payments/ /billing/troubleshoot-failed-payments/ 301
+/support/account-management-billing/billing-cloudflare-plans/troubleshooting-failed-payments/ /billing/troubleshoot/troubleshoot-failed-payments/ 301
 /support/account-management-billing/common-account-questions/login-and-account-issues/ /fundamentals/user-profiles/change-password-or-email/ 301
 /support/other-languages/deutsch/mehrere-websites-automatisch-in-cloudflare-aufnehmen-/ /fundamentals/manage-domains/add-multiple-sites-automation/ 301
 /support/firewall/settings/ /waf/tools/ 301
@@ -646,18 +1170,18 @@
 /fundamentals/glossary/ /fundamentals/reference/glossary/ 301
 /fundamentals/account-and-billing/login/ /fundamentals/user-profiles/login/ 301
 /fundamentals/account-and-billing/account-maintenance/delete-account/ /fundamentals/user-profiles/delete-account/ 301
-/fundamentals/account-and-billing/account-maintenance/updating-billing-info/ /billing/update-billing-info/ 301
-/fundamentals/account-and-billing/account-maintenance/understand-invoices/ /billing/invoices/ 301
-/fundamentals/account-and-billing/account-maintenance/cancel-subscription/ /billing/cancel-subscription/ 301
-/fundamentals/account-and-billing/account-maintenance/change-plan/ /billing/change-plan/ 301
+/fundamentals/account-and-billing/account-maintenance/updating-billing-info/ /billing/get-started/update-billing-info/ 301
+/fundamentals/account-and-billing/account-maintenance/understand-invoices/ /billing/manage/invoices/ 301
+/fundamentals/account-and-billing/account-maintenance/cancel-subscription/ /billing/manage/cancel-subscription/ 301
+/fundamentals/account-and-billing/account-maintenance/change-plan/ /billing/manage/change-plan/ 301
 /fundamentals/account-and-billing/account-maintenance/change-password-or-email/ /fundamentals/user-profiles/change-password-or-email/ 301
 /fundamentals/account-and-billing/account-maintenance/ /fundamentals/account/ 301
 /fundamentals/account-and-billing/members/scope/ /fundamentals/manage-members/scope/ 301
 /fundamentals/account-and-billing/members/manage/ /fundamentals/manage-members/manage/ 301
-/fundamentals/account-and-billing/non-contract-products/ /billing/preview-services/ 301
+/fundamentals/account-and-billing/non-contract-products/ /billing/understand/preview-services/ 301
 /fundamentals/account-and-billing/account-setup/create-account/ /fundamentals/account/create-account/ 301
 /fundamentals/account-and-billing/account-setup/verify-email-address/ /fundamentals/user-profiles/verify-email-address/ 301
-/fundamentals/account-and-billing/account-setup/create-billing-profile/ /billing/create-billing-profile/ 301
+/fundamentals/account-and-billing/account-setup/create-billing-profile/ /billing/get-started/create-billing-profile/ 301
 /fundamentals/account-and-billing/account-setup/customize-account/language-preference/ /fundamentals/user-profiles/customize-account/#language 301
 /fundamentals/account-and-billing/account-setup/customize-account/account-name/ /fundamentals/account/create-account/#account-name 301
 /fundamentals/account-and-billing/account-setup/customize-account/communication-preference/ /fundamentals/user-profiles/customize-account/#notifications 301
@@ -718,12 +1242,12 @@
 /fundamentals/get-started/setup/allow-cloudflare-ip-addresses/ /fundamentals/concepts/cloudflare-ip-addresses/ 301
 /fundamentals/account-and-billing/ /fundamentals/account/ 301
 /fundamentals/account-and-billing/account-billing/ /fundamentals/account/ 301
-/fundamentals/account-and-billing/account-billing/change-plan/ /billing/change-plan/ 301
-/fundamentals/account-and-billing/account-billing/troubleshooting-failed-payments/ /billing/troubleshoot-failed-payments/ 301
-/fundamentals/account-and-billing/account-billing/cancel-subscription/ /billing/cancel-subscription/ 301
+/fundamentals/account-and-billing/account-billing/change-plan/ /billing/manage/change-plan/ 301
+/fundamentals/account-and-billing/account-billing/troubleshooting-failed-payments/ /billing/troubleshoot/troubleshoot-failed-payments/ 301
+/fundamentals/account-and-billing/account-billing/cancel-subscription/ /billing/manage/cancel-subscription/ 301
 /fundamentals/account-and-billing/account-billing/change-password-or-email/ /fundamentals/user-profiles/change-password-or-email/ 301
-/fundamentals/account-and-billing/account-billing/understand-invoices/ /billing/invoices/ 301
-/fundamentals/account-and-billing/account-billing/updating-billing-info/ /billing/update-billing-info/ 301
+/fundamentals/account-and-billing/account-billing/understand-invoices/ /billing/manage/invoices/ 301
+/fundamentals/account-and-billing/account-billing/updating-billing-info/ /billing/get-started/update-billing-info/ 301
 /fundamentals/account-and-billing/account-security/ /fundamentals/account/account-security/ 301
 /fundamentals/account-and-billing/account-security/2fa/ /fundamentals/user-profiles/2fa/ 301
 /fundamentals/account-and-billing/account-security/login-and-account-issues/ /fundamentals/user-profiles/change-password-or-email/ 301
@@ -731,28 +1255,29 @@
 /fundamentals/account-and-billing/account-security/review-audit-logs/ /fundamentals/account/account-security/review-audit-logs/ 301
 /fundamentals/account-and-billing/account-security/securing-a-compromised-account/ /fundamentals/account/account-security/secure-a-compromised-account/ 301
 /fundamentals/account-and-billing/account-security/zone-holds/ /fundamentals/account/account-security/zone-holds/ 301
-/fundamentals/account-and-billing/preview-services/ /billing/preview-services/ 301
+/fundamentals/account-and-billing/preview-services/ /billing/understand/preview-services/ 301
 /fundamentals/basic-tasks/manage-subdomains/ /fundamentals/manage-domains/manage-subdomains/ 301
 /fundamentals/setup/account-setup/ /fundamentals/account/ 301
 /fundamentals/setup/account-setup/add-site/ /fundamentals/manage-domains/add-site/ 301
 /fundamentals/setup/account-setup/create-account/ /fundamentals/account/create-account/ 301
-/fundamentals/setup/account-setup/create-billing-profile/ /billing/create-billing-profile/ 301
+/fundamentals/setup/account-setup/create-billing-profile/ /billing/get-started/create-billing-profile/ 301
 /fundamentals/setup/account-setup/verify-email-address/ /fundamentals/user-profiles/verify-email-address/ 301
 /fundamentals/setup/allow-cloudflare-ip-addresses/ /fundamentals/concepts/cloudflare-ip-addresses/ 301
 /fundamentals/basic-tasks/login/ /fundamentals/user-profiles/login/ 301
 /fundamentals/concepts/redirects/ /fundamentals/reference/redirects/ 301
+/fundamentals/reference/redirects-for-ai-training/ /ai-crawl-control/reference/redirects-for-ai-training/ 301
 /fundamentals/reference/changelog/ /fundamentals/reference/ 302
 /fundamentals/basic-tasks/optimize-speed-external-link/ /fundamentals/performance/optimize-speed-external-link/ 301
 /fundamentals/basic-tasks/prevent-ddos-attacks-external/ /fundamentals/security/prevent-ddos-attacks-external/ 301
 /fundamentals/basic-tasks/pci-scans/ /fundamentals/security/pci-scans/ 301
-/fundamentals/basic-tasks/trace-request/ /rules/trace-request/ 301
-/fundamentals/basic-tasks/trace-request/how-to/ /rules/trace-request/how-to/ 301
-/fundamentals/basic-tasks/trace-request/limitations/ /rules/trace-request/limitations/ 301
-/fundamentals/basic-tasks/trace-request/changelog/ /rules/trace-request/changelog/ 301
-/fundamentals/security/trace-request/ /rules/trace-request/ 301
-/fundamentals/security/trace-request/how-to/ /rules/trace-request/how-to/ 301
-/fundamentals/security/trace-request/limitations/ /rules/trace-request/limitations/ 301
-/fundamentals/security/trace-request/changelog/ /rules/trace-request/changelog/ 301
+/fundamentals/basic-tasks/trace-request/ /rules/simulator/ 301
+/fundamentals/basic-tasks/trace-request/how-to/ /rules/simulator/how-to/ 301
+/fundamentals/basic-tasks/trace-request/limitations/ /rules/simulator/limitations/ 301
+/fundamentals/basic-tasks/trace-request/changelog/ /rules/simulator/changelog/ 301
+/fundamentals/security/trace-request/ /rules/simulator/ 301
+/fundamentals/security/trace-request/how-to/ /rules/simulator/how-to/ 301
+/fundamentals/security/trace-request/limitations/ /rules/simulator/limitations/ 301
+/fundamentals/security/trace-request/changelog/ /rules/simulator/changelog/ 301
 /fundamentals/concepts/what-is-cloudflare/ https://www.cloudflare.com/learning/what-is-cloudflare/ 301
 /fundamentals/concepts/the-internet/ https://www.cloudflare.com/learning/network-layer/how-does-the-internet-work/ 301
 /fundamentals/concepts/free-plan/ /billing/ 301
@@ -762,25 +1287,25 @@
 /fundamentals/security/cloudflare-challenges/challenge-solve-issues/ /cloudflare-challenges/troubleshooting/challenge-solve-issues/ 301
 /fundamentals/security/cloudflare-challenges/ /cloudflare-challenges/ 301
 /fundamentals/subscriptions-and-billing/free-plan/ /billing/ 301
-/fundamentals/subscriptions-and-billing/create-billing-profile/ /billing/create-billing-profile/ 301
-/fundamentals/subscriptions-and-billing/unpaid-invoices-or-balances/ /billing/pay-invoices-overdue-balances/ 301
-/fundamentals/subscriptions-and-billing/troubleshooting-failed-payments/ /billing/troubleshoot-failed-payments/ 301
-/fundamentals/subscriptions-and-billing/understand-invoices/ /billing/invoices/ 301
-/fundamentals/subscriptions-and-billing/update-billing-info/ /billing/update-billing-info/ 301
+/fundamentals/subscriptions-and-billing/create-billing-profile/ /billing/get-started/create-billing-profile/ 301
+/fundamentals/subscriptions-and-billing/unpaid-invoices-or-balances/ /billing/manage/pay-invoices-overdue-balances/ 301
+/fundamentals/subscriptions-and-billing/troubleshooting-failed-payments/ /billing/troubleshoot/troubleshoot-failed-payments/ 301
+/fundamentals/subscriptions-and-billing/understand-invoices/ /billing/manage/invoices/ 301
+/fundamentals/subscriptions-and-billing/update-billing-info/ /billing/get-started/update-billing-info/ 301
 /fundamentals/changelog/ /changelog/product/fundamentals/ 301
 /fundamentals/reference-architecture/ /reference-architecture/ 301
-/fundamentals/subscriptions-and-billing/cancel-subscription/ /billing/cancel-subscription/ 301
-/fundamentals/subscriptions-and-billing/change-plan/ /billing/change-plan/ 301
-/fundamentals/subscriptions-and-billing/preview-services/ /billing/preview-services/ 301
+/fundamentals/subscriptions-and-billing/cancel-subscription/ /billing/manage/cancel-subscription/ 301
+/fundamentals/subscriptions-and-billing/change-plan/ /billing/manage/change-plan/ 301
+/fundamentals/subscriptions-and-billing/preview-services/ /billing/understand/preview-services/ 301
 /fundamentals/subscriptions-and-billing/change-password-or-email/ /fundamentals/user-profiles/change-password-or-email/ 301
 /fundamentals/subscriptions-and-billing/change-super-admin/ /fundamentals/account/change-super-admin/ 301
 /fundamentals/subscriptions-and-billing/delete-account/ /fundamentals/user-profiles/delete-account/ 301
 /fundamentals/subscriptions-and-billing/ /fundamentals/account/ 301
 /fundamentals/api/building-custom-dashboards/ /fundamentals/api/ 301
-/fundamentals/trace-request/ /rules/trace-request/ 301
-/fundamentals/trace-request/how-to/ /rules/trace-request/how-to/ 301
-/fundamentals/trace-request/limitations/ /rules/trace-request/limitations/ 301
-/fundamentals/trace-request/changelog/ /rules/trace-request/changelog/ 301
+/fundamentals/trace-request/ /rules/simulator/ 301
+/fundamentals/trace-request/how-to/ /rules/simulator/how-to/ 301
+/fundamentals/trace-request/limitations/ /rules/simulator/limitations/ 301
+/fundamentals/trace-request/changelog/ /rules/simulator/changelog/ 301
 /fundamentals/setup/use-cloudflare-without-changing-nameservers/ /fundamentals/manage-domains/add-site/ 301
 /fundamentals/setup/interact-with-cloudflare/ /fundamentals/account/create-account/ 301
 /fundamentals/setup/find-account-and-zone-ids/ /fundamentals/account/find-account-and-zone-ids/ 301
@@ -813,52 +1338,99 @@
 
 # google tag
 /google-tag-first-party-mode/ /google-tag-gateway/ 301
-# images
-/images/cloudflare-images/upload-images/supported-formats/ /images/upload-images/ 301
-/image-resizing/ /images/manage-images/create-variants/ 301
-/image-resizing/url-format/ /images/transform-images/ 301
+# images — legacy redirects (updated destinations)
+/images/optimization/transformations/overview/ /images/optimization/transformations/url/ 301
+/images/cloudflare-images/upload-images/supported-formats/ /images/get-started/limits/ 301
+/image-resizing/ /images/optimization/features/ 301
+/image-resizing/url-format/ /images/optimization/features/ 301
 /images/about/ /images/ 301
 /images/images/ /images/ 301
-/images/keys/ /images/manage-images/serve-images/serve-private-images/ 301
-/images/resizing-with-workers/ /images/transform-images/transform-via-workers/ 301
-/images/url-format/ /images/transform-images/ 301
-/images/variants/ /images/manage-images/enable-flexible-variants/ 301
-/images/worker/ /images/transform-images/transform-via-workers/ 301
-/support/troubleshooting/general-troubleshooting/troubleshoot-common-cf-polished-statuses/ /images/polish/cf-polished-statuses/ 301
+/images/keys/ /images/optimization/hosted-images/serve-private-images/ 301
+/images/resizing-with-workers/ /images/optimization/transformations/transform-via-workers/ 301
+/images/url-format/ /images/optimization/features/ 301
+/images/variants/ /images/optimization/hosted-images/enable-flexible-variants/ 301
+/images/worker/ /images/optimization/transformations/transform-via-workers/ 301
+/support/troubleshooting/general-troubleshooting/troubleshoot-common-cf-polished-statuses/ /images/polish/troubleshooting-polish/ 301
 /images/cloudflare-images/ /images/ 301
-/images/cloudflare-images/api-request/ /images/get-started/ 301
+/images/cloudflare-images/api-request/ /images/storage/upload-images/methods/#upload-using-api 301
 /images/cloudflare-images/images-analytics/ /images/ 301
-/images/cloudflare-images/make-an-image-private/ /images/manage-images/serve-images/serve-private-images/ 301
-/images/cloudflare-images/serve-images/ /images/manage-images/serve-images/ 301
-/images/cloudflare-images/serve-images/adaptive-images-format/ /images/manage-images/serve-images/serve-uploaded-images/ 301
-/images/cloudflare-images/serve-images/browser-ttl/ /images/manage-images/browser-ttl/ 301
-/images/cloudflare-images/sourcing-kit/ /images/upload-images/sourcing-kit/ 301
-/images/cloudflare-images/sourcing-kit/credentials/ /images/upload-images/sourcing-kit/credentials/ 301
-/images/cloudflare-images/sourcing-kit/edit/ /images/upload-images/sourcing-kit/edit/ 301
-/images/cloudflare-images/sourcing-kit/enable/ /images/upload-images/sourcing-kit/enable/ 301
-/images/cloudflare-images/transform/ /images/transform-images/ 301
-/images/cloudflare-images/transform/blur-images/ /images/manage-images/blur-variants/ 301
-/images/cloudflare-images/transform/delete-images/ /images/manage-images/delete-images/ 301
-/images/cloudflare-images/transform/export-image/ /images/manage-images/export-images/ 301
-/images/cloudflare-images/transform/flexible-variants/ /images/manage-images/enable-flexible-variants/ 301
-/images/cloudflare-images/transform/resize-images/ /images/manage-images/create-variants/ 301
+/images/cloudflare-images/make-an-image-private/ /images/optimization/hosted-images/serve-private-images/ 301
+/images/cloudflare-images/serve-images/ /images/optimization/hosted-images/serve-uploaded-images/ 301
+/images/cloudflare-images/serve-images/adaptive-images-format/ /images/optimization/hosted-images/serve-uploaded-images/ 301
+/images/cloudflare-images/serve-images/browser-ttl/ /images/optimization/hosted-images/browser-ttl/ 301
+/images/cloudflare-images/sourcing-kit/ /images/storage/upload-images/import-from-s3/ 301
+/images/cloudflare-images/sourcing-kit/credentials/ /images/storage/upload-images/import-from-s3/credentials/ 301
+/images/cloudflare-images/sourcing-kit/edit/ /images/storage/upload-images/import-from-s3/edit/ 301
+/images/cloudflare-images/sourcing-kit/enable/ /images/storage/upload-images/import-from-s3/enable/ 301
+/images/cloudflare-images/transform/ /images/optimization/transformations/url/ 301
+/images/cloudflare-images/transform/blur-images/ /images/optimization/hosted-images/blur-variants/ 301
+/images/cloudflare-images/transform/delete-images/ /images/storage/manage-images/delete-images/ 301
+/images/cloudflare-images/transform/export-image/ /images/storage/manage-images/export-images/ 301
+/images/cloudflare-images/transform/flexible-variants/ /images/optimization/hosted-images/enable-flexible-variants/ 301
+/images/cloudflare-images/transform/resize-images/ /images/optimization/hosted-images/create-variants/ 301
 /images/cloudflare-images/tutorials/ /images/ 301
 /images/cloudflare-images/tutorials/integrate-cloudflare-images/ /images/ 301
-/images/cloudflare-images/upload-images/ /images/upload-images/ 301
-/images/cloudflare-images/upload-images/custom-id/ /images/upload-images/upload-custom-path/ 301
-/images/cloudflare-images/upload-images/dashboard-upload/ /images/upload-images/upload-dashboard/ 301
-/images/cloudflare-images/upload-images/direct-creator-upload/ /images/upload-images/direct-creator-upload/ 301
+/images/cloudflare-images/upload-images/ /images/storage/upload-images/methods/ 301
+/images/cloudflare-images/upload-images/custom-id/ /images/storage/upload-images/upload-custom-path/ 301
+/images/cloudflare-images/upload-images/dashboard-upload/ /images/storage/upload-images/methods/ 301
+/images/cloudflare-images/upload-images/direct-creator-upload/ /images/storage/upload-images/direct-creator-upload/ 301
 /images/cloudflare-images/upload-images/images-batch/ /api/resources/images/subresources/v2/methods/list/ 301
-/images/cloudflare-images/upload-images/upload-via-url/ /images/upload-images/upload-url/ 301
+/images/cloudflare-images/upload-images/upload-via-url/ /images/storage/upload-images/upload-url/ 301
 /images/faq/ /images/ 301
-/images/image-resizing/ /images/manage-images/create-variants/ 301
-/images/image-resizing/format-limitations/ /images/transform-images/ 301
-/images/image-resizing/url-format/ /images/transform-images/ 301
-/images/image-resizing/resize-with-workers/ /images/transform-images/transform-via-workers/ 301
-/images/image-resizing/responsive-images/ /images/manage-images/create-variants/ 301
+/images/image-resizing/ /images/optimization/features/ 301
+/images/image-resizing/format-limitations/ /images/get-started/limits/ 301
+/images/image-resizing/url-format/ /images/optimization/features/ 301
+/images/image-resizing/resize-with-workers/ /images/optimization/transformations/transform-via-workers/ 301
+/images/image-resizing/responsive-images/ /images/optimization/make-responsive-images/ 301
 /images/security/ /images/reference/security/ 301
 /images/troubleshooting/ /images/reference/troubleshooting/ 301
 /images/platform/pricing/ /images/pricing/ 301
+# images — new IA redirects
+/images/get-started/ /images/get-started/introduction/ 301
+/images/transform-images/ /images/optimization/transformations/url/ 301
+/images/transform-images/transform-via-url/ /images/optimization/transformations/url/ 301
+/images/transform-images/transform-via-workers/ /images/optimization/transformations/transform-via-workers/ 301
+/images/transform-images/bindings/ /images/optimization/binding/ 301
+/images/optimization/transformations/bindings/ /images/optimization/binding/ 301
+/images/transform-images/control-origin-access/ /images/optimization/transformations/control-origin-access/ 301
+/images/transform-images/draw-overlays/ /images/optimization/draw-overlays/ 301
+/images/optimization/transformations/draw-overlays/ /images/optimization/draw-overlays/ 301
+/images/transform-images/integrate-with-frameworks/ /images/optimization/transformations/integrate-with-frameworks/ 301
+/images/transform-images/make-responsive-images/ /images/optimization/make-responsive-images/ 301
+/images/transform-images/preserve-content-credentials/ /images/optimization/preserve-content-credentials/ 301
+/images/optimization/transformations/preserve-content-credentials/ /images/optimization/preserve-content-credentials/ 301
+/images/optimization/hosted-images/preserve-content-credentials/ /images/optimization/preserve-content-credentials/ 301
+/images/transform-images/serve-images-custom-paths/ /images/optimization/transformations/rewrite-rules/ 301
+/images/transform-images/sources/ /images/optimization/transformations/sources/ 301
+/images/manage-images/ /images/storage/manage-images/ 301
+/images/manage-images/serve-images/ /images/optimization/hosted-images/serve-uploaded-images/ 301
+/images/manage-images/serve-images/serve-uploaded-images/ /images/optimization/hosted-images/serve-uploaded-images/ 301
+/images/manage-images/serve-images/serve-from-custom-domains/ /images/optimization/hosted-images/serve-from-custom-domains/ 301
+/images/manage-images/serve-images/serve-private-images/ /images/optimization/hosted-images/serve-private-images/ 301
+/images/manage-images/create-variants/ /images/optimization/hosted-images/create-variants/ 301
+/images/manage-images/delete-variants/ /images/optimization/hosted-images/delete-variants/ 301
+/images/manage-images/enable-flexible-variants/ /images/optimization/hosted-images/enable-flexible-variants/ 301
+/images/manage-images/blur-variants/ /images/optimization/hosted-images/blur-variants/ 301
+/images/manage-images/browser-ttl/ /images/optimization/hosted-images/browser-ttl/ 301
+/images/manage-images/delete-images/ /images/storage/manage-images/delete-images/ 301
+/images/manage-images/edit-images/ /images/storage/manage-images/edit-images/ 301
+/images/manage-images/export-images/ /images/storage/manage-images/export-images/ 301
+/images/manage-images/configure-webhooks/ /images/storage/upload-images/configure-webhooks/ 301
+/images/upload-images/ /images/storage/upload-images/methods/ 301
+/images/upload-images/direct-creator-upload/ /images/storage/upload-images/direct-creator-upload/ 301
+/images/upload-images/images-batch/ /images/storage/upload-images/images-batch/ 301
+/images/upload-images/upload-custom-path/ /images/storage/upload-images/upload-custom-path/ 301
+/images/upload-images/upload-dashboard/ /images/storage/upload-images/methods/ 301
+/images/upload-images/upload-file-worker/ /images/storage/upload-images/upload-file-worker/ 301
+/images/upload-images/upload-url/ /images/storage/upload-images/upload-url/ 301
+/images/upload-images/sourcing-kit/ /images/storage/upload-images/import-from-s3/ 301
+/images/upload-images/sourcing-kit/credentials/ /images/storage/upload-images/import-from-s3/credentials/ 301
+/images/upload-images/sourcing-kit/edit/ /images/storage/upload-images/import-from-s3/edit/ 301
+/images/upload-images/sourcing-kit/enable/ /images/storage/upload-images/import-from-s3/enable/ 301
+/images/storage/upload-images/sourcing-kit/ /images/storage/upload-images/import-from-s3/ 301
+/images/storage/upload-images/sourcing-kit/credentials/ /images/storage/upload-images/import-from-s3/credentials/ 301
+/images/storage/upload-images/sourcing-kit/edit/ /images/storage/upload-images/import-from-s3/edit/ 301
+/images/storage/upload-images/sourcing-kit/enable/ /images/storage/upload-images/import-from-s3/enable/ 301
 
 # learning-paths
 /learning-paths/modules/cybersafe/cybersafe-account-creation/ /learning-paths/cybersafe/account-creation/ 301
@@ -991,7 +1563,7 @@
 /learning-paths/get-started-free/other-features/redirects/ /fundamentals/reference/redirects/ 301
 /learning-paths/get-started-free/other-features/analytics/ /analytics/account-and-zone-analytics/ 301
 /learning-paths/get-started-free/other-features/account-profile/ /fundamentals/account/ 301
-/learning-paths/get-started-free/other-features/email-routing/ /email-routing/ 301
+/learning-paths/get-started-free/other-features/email-routing/ /email-service/ 301
 /learning-paths/get-started-free/other-features/resources/ /fundamentals/#additional-resources 301
 /learning-paths/get-started-free/other-features/product-lines/ /directory/ 301
 
@@ -1036,7 +1608,7 @@
 
 # Non-slashed version is being used in the Cloudflare dashboard
 /logs/reference/logpush-api-configuration/examples/example-logpush-curl/ /logs/logpush/examples/example-logpush-curl/ 301
-/logs/log-explorer/ /log-explorer/log-search/ 301
+/logs/log-explorer/ /observability/logs/log-explorer/log-search/ 301
 /logs/reference/glossary/ /logs/glossary/ 301
 /logs/about/ /logs/logpush/ 301
 /logs/tutorials/ /logs/logpush/ 301
@@ -1063,8 +1635,14 @@
 /magic-firewall/reference/magic-firewall-functions/ /cloudflare-network-firewall/reference/network-firewall-functions/ 301
 # CF1 changelog page
 /cloudflare-one/changelog/magic-firewall/ /cloudflare-one/changelog/cloudflare-network-firewall/ 301
+# CF1 MSP page moved under tiered-policies
+/cloudflare-one/traffic-policies/managed-service-providers/ /cloudflare-one/traffic-controls/tiered-policies/tenant-api/ 301
+# CF1 package protection renamed to package registry security
+/cloudflare-one/traffic-policies/http-policies/package-protection/ /cloudflare-one/traffic-controls/http-policies/package-registry-security/ 301
 # CF1 packet filtering overview rename
-/cloudflare-one/traffic-policies/packet-filtering/magic-firewall-overview/ /cloudflare-one/traffic-policies/packet-filtering/network-firewall-overview/ 301
+/cloudflare-one/traffic-policies/packet-filtering/magic-firewall-overview/ /cloudflare-one/traffic-controls/packet-filtering/network-firewall-overview/ 301
+# CF1 Audit SSH retired
+/cloudflare-one/traffic-policies/network-policies/ssh-logging/ /cloudflare-one/networks/connectors/cloudflare-tunnel/use-cases/ssh/ssh-infrastructure-access/ 301
 # cross-product magic-firewall slug renames
 /learning-paths/data-center-protection/enable-magic-firewall/ /learning-paths/data-center-protection/enable-network-firewall/ 301
 /analytics/graphql-api/tutorials/querying-magic-firewall-samples/ /analytics/graphql-api/tutorials/querying-network-firewall-samples/ 301
@@ -1096,26 +1674,28 @@
 /magic-transit/how-to/bgp-peering/ /magic-transit/how-to/configure-routes/ 301
 /magic-transit/how-to/run-endpoint-health-checks/ /magic-transit/network-health/run-endpoint-health-checks/ 301
 /magic-transit/how-to/check-tunnel-health-dashboard/ /magic-transit/network-health/check-tunnel-health-dashboard/ 301
-/magic-transit/how-to/configure-magic-tunnel-alerts/ /magic-transit/network-health/configure-magic-tunnel-health-alerts/ 301
+/magic-transit/how-to/configure-magic-tunnel-alerts/ /magic-transit/network-health/configure-tunnel-health-alerts/ 301
 /magic-transit/how-to/tunnel-health-checks/ /magic-transit/network-health/update-tunnel-health-checks-frequency/ 301
 /magic-transit/how-to/configure-tunnels/ /magic-transit/how-to/configure-tunnel-endpoints/ 301
 /magic-transit/network-health/update-tunnel-health-checks/ /magic-transit/network-health/update-tunnel-health-checks-frequency/ 301
-/magic-transit/network-health/configure-magic-tunnel-alerts/ /magic-transit/network-health/configure-magic-tunnel-health-alerts/ 301
+/magic-transit/network-health/configure-magic-tunnel-alerts/ /magic-transit/network-health/configure-tunnel-health-alerts/ 301
 /magic-transit/reference/tunnels/ /magic-transit/reference/gre-ipsec-tunnels/ 301
-/magic-transit/reference/magic-tunnels/ /magic-transit/reference/how-cloudflare-calculates-magic-tunnel-health-alerts/301 301
+/magic-transit/reference/magic-tunnels/ /magic-transit/reference/how-cloudflare-calculates-tunnel-health-alerts/ 301
+/magic-transit/network-health/configure-magic-tunnel-health-alerts/ /magic-transit/network-health/configure-tunnel-health-alerts/ 301
+/magic-transit/reference/how-cloudflare-calculates-magic-tunnel-health-alerts/ /magic-transit/reference/how-cloudflare-calculates-tunnel-health-alerts/ 301
 
 # magic-wan → cloudflare-wan
 /magic-wan/tutorials/ipsec/ /cloudflare-wan/reference/gre-ipsec-tunnels/#ipsec-tunnels 301
-/magic-wan/how-to/configure-tunnels/ /cloudflare-wan/configuration/manually/how-to/configure-tunnel-endpoints/ 301
+/magic-wan/how-to/configure-tunnels/ /cloudflare-wan/configuration/how-to/configure-tunnel-endpoints/ 301
 /magic-wan/about/ /cloudflare-wan/get-started/ 301
 /magic-wan/about/traffic-steering/ /cloudflare-wan/reference/traffic-steering/ 301
 /magic-wan/how-to/ipsec/ /cloudflare-wan/reference/gre-ipsec-tunnels/#ipsec-tunnels 301
-/magic-wan/partners/aruba-edgeconnect/ /cloudflare-wan/configuration/manually/third-party/aruba-edgeconnect/ 301
-/magic-wan/tutorials/viptela/ /cloudflare-wan/configuration/manually/third-party/viptela/ 301
-/magic-wan/tutorials/pfsense/ /cloudflare-wan/configuration/manually/third-party/pfsense/ 301
-/magic-wan/tutorials/sophos-firewall/ /cloudflare-wan/configuration/manually/third-party/sophos-firewall/ 301
+/magic-wan/partners/aruba-edgeconnect/ /cloudflare-wan/configuration/third-party/aruba-edgeconnect/ 301
+/magic-wan/tutorials/viptela/ /cloudflare-wan/configuration/third-party/viptela/ 301
+/magic-wan/tutorials/pfsense/ /cloudflare-wan/configuration/third-party/pfsense/ 301
+/magic-wan/tutorials/sophos-firewall/ /cloudflare-wan/configuration/third-party/sophos-firewall/ 301
 /magic-wan/how-to/run-tunnel-health-checks/ /cloudflare-wan/configuration/common-settings/update-tunnel-health-checks-frequency/ 301
-/magic-wan/get-started/configure-tunnels/ /cloudflare-wan/configuration/manually/how-to/configure-tunnel-endpoints/ 301
+/magic-wan/get-started/configure-tunnels/ /cloudflare-wan/configuration/how-to/configure-tunnel-endpoints/ 301
 /magic-wan/configuration/connector/configure-connector/ /cloudflare-wan/configuration/appliance/configure-hardware-appliance/ 301
 /magic-wan/configuration/connector/device-information/ /cloudflare-wan/configuration/appliance/reference/ 301
 /magic-wan/configuration/manually/how-to/configure-magic-tunnel-alerts/ /cloudflare-wan/configuration/common-settings/configure-tunnel-health-alerts/ 301
@@ -1123,9 +1703,9 @@
 /magic-wan/configuration/manually/how-to/view-analytics/ /cloudflare-wan/analytics/ 301
 /magic-wan/configuration/common-settings/view-analytics/ /cloudflare-wan/analytics/ 301
 /magic-wan/prerequisites/ /cloudflare-wan/get-started/ 301
-/magic-wan/configuration/manually/how-to/configure-static-routes/ /cloudflare-wan/configuration/manually/how-to/configure-routes/ 301
-/magic-wan/configuration/manually/how-to/bgp-peering/ /cloudflare-wan/configuration/manually/how-to/configure-routes/ 301
-/magic-wan/configuration/manually/how-to/configure-tunnels/ /cloudflare-wan/configuration/manually/how-to/configure-tunnel-endpoints/ 301
+/magic-wan/configuration/manually/how-to/configure-static-routes/ /cloudflare-wan/configuration/how-to/configure-routes/ 301
+/magic-wan/configuration/manually/how-to/bgp-peering/ /cloudflare-wan/configuration/how-to/configure-routes/ 301
+/magic-wan/configuration/manually/how-to/configure-tunnels/ /cloudflare-wan/configuration/how-to/configure-tunnel-endpoints/ 301
 /magic-wan/configuration/common-settings/tunnel-health-checks/ /cloudflare-wan/configuration/common-settings/update-tunnel-health-checks-frequency/ 301
 /magic-wan/configuration/common-settings/configure-magic-tunnel-alerts/ /cloudflare-wan/configuration/common-settings/configure-tunnel-health-alerts/ 301
 /magic-wan/reference/tunnels/ /cloudflare-wan/reference/gre-ipsec-tunnels/ 301
@@ -1134,7 +1714,7 @@
 /magic-wan/configuration/common-settings/enable-magic-roles/ /cloudflare-wan/configuration/common-settings/enable-roles/ 301
 /magic-wan/configuration/common-settings/configure-magic-tunnel-health-alerts/ /cloudflare-wan/configuration/common-settings/configure-tunnel-health-alerts/ 301
 /magic-wan/reference/how-cloudflare-calculates-magic-tunnel-health-alerts/ /cloudflare-wan/reference/how-cloudflare-calculates-tunnel-health-alerts/ 301
-/magic-wan/configuration/magic-cloud-networking/ /cloudflare-wan/configuration/multi-cloud-networking/ 301
+/magic-wan/configuration/magic-cloud-networking/ /cloudflare-wan/reference/cloud-networking/ 301
 # wan-tunnels slug renames (old path + old slug → new path + new slug)
 /cloudflare-one/networks/connectors/wan-tunnels/configuration/common-settings/enable-magic-roles/ /cloudflare-one/networks/connectors/cloudflare-wan/configuration/common-settings/enable-roles/ 301
 /cloudflare-one/networks/connectors/wan-tunnels/configuration/common-settings/configure-magic-tunnel-health-alerts/ /cloudflare-one/networks/connectors/cloudflare-wan/configuration/common-settings/configure-tunnel-health-alerts/ 301
@@ -1174,6 +1754,11 @@
 /pages/how-to/deploy-a-jekyll-site/ /pages/framework-guides/deploy-a-jekyll-site/ 301
 /pages/how-to/deploy-a-nextjs-site/ /workers/framework-guides/web-apps/nextjs 301
 /pages/framework-guides/deploy-a-svelte-site/ /pages/framework-guides/deploy-a-svelte-kit-site/ 301
+/pages/framework-guides/astro/ /pages/framework-guides/deploy-an-astro-site/ 301
+/pages/framework-guides/react/ /pages/framework-guides/deploy-a-react-site/ 301
+/pages/framework-guides/svelte/ /pages/framework-guides/deploy-a-svelte-kit-site/ 301
+/pages/framework-guides/vue/ /pages/framework-guides/deploy-a-vue-site/ 301
+/pages/framework-guides/deploy-a-vite3-project/ /pages/framework-guides/ 301
 /pages/how-to/deploy-anything/ /pages/framework-guides/deploy-anything/ 301
 /pages/how-to/deploy-a-react-application/ /pages/framework-guides/deploy-a-react-site/ 301
 /pages/framework-guides/deploy-a-react-application/ /pages/framework-guides/deploy-a-react-site/ 301
@@ -1184,7 +1769,10 @@
 /pages/framework-guides/deploy-a-solid-site/ /pages/framework-guides/deploy-a-solid-start-site/ 301
 /pages/framework-guides/pages/framework-guides/deploy-a-svelte-site/ /pages/framework-guides/deploy-a-svelte-kit-site/ 301
 /pages/how-to/deploy-a-zola-site/ /pages/framework-guides/deploy-a-zola-site/ 301
-/pages/how-to/elderjs/ /pages/framework-guides/deploy-an-elderjs-site/ 301
+/pages/how-to/elderjs/ /workers/framework-guides/web-apps/sveltekit/ 301
+/pages/framework-guides/deploy-a-brunch-site/ /workers/vite-plugin/ 301
+/pages/framework-guides/deploy-a-gridsome-site/ /workers/framework-guides/web-apps/vue/ 301
+/pages/framework-guides/deploy-an-elderjs-site/ /workers/framework-guides/web-apps/sveltekit/ 301
 /pages/configuration/language-support-and-tools/ /pages/configuration/build-image/ 301
 /pages/platform/github-integration/ /pages/configuration/git-integration/ 301
 /pages/platform/direct-uploads/ /pages/get-started/direct-upload/ 301
@@ -1192,6 +1780,9 @@
 /pages/platform/functions/billing/ /pages/functions/pricing/ 301
 /pages/platform/functions/pricing/ /pages/functions/pricing/ 301
 /pages/tutorials/build-an-api-with-workers/ /pages/tutorials/build-an-api-with-pages-functions/ 301
+/pages/tutorials/build-a-blog-using-nuxt-and-sanity/ /workers/framework-guides/web-apps/more-web-frameworks/nuxt/ 301
+/pages/tutorials/add-a-react-form-with-formspree/ /workers/framework-guides/web-apps/react/ 301
+/pages/tutorials/use-r2-as-static-asset-storage-for-pages/ /workers/tutorials/upload-assets-with-r2/ 301
 /pages/platform/functions/ /pages/functions/ 301
 /pages/platform/functions/get-started/ /pages/functions/get-started/ 301
 /pages/platform/functions/routing/ /pages/functions/routing/ 301
@@ -1220,6 +1811,8 @@
 /pages/platform/functions/debugging-and-logging/ /pages/functions/debugging-and-logging/ 301
 /pages/platform/functions/module-support/ /pages/functions/module-support/ 301
 /pages/platform/functions/smart-placement/ /pages/functions/smart-placement/ 301
+/pages/migrations/migrating-from-firebase/ /workers/static-assets/migration-guides/firebase-to-workers/ 301
+/pages/migrations/migrating-jekyll-from-github-pages/ /workers/static-assets/migration-guides/github-pages-to-workers/ 301
 /pages/platform/api/ /pages/configuration/api/ 301
 /pages/platform/branch-build-controls/ /pages/configuration/branch-build-controls/ 301
 /pages/platform/build-caching/ /pages/configuration/build-caching/ 301
@@ -1235,6 +1828,11 @@
 /pages/platform/redirects/ /pages/configuration/redirects/ 301
 /pages/platform/rollbacks/ /pages/configuration/rollbacks/ 301
 /pages/platform/serving-pages/ /pages/configuration/serving-pages/ 301
+/pages/migrations/migrating-from-vercel/ /workers/static-assets/migration-guides/vercel-to-workers/ 301
+/pages/migrations/migrating-from-netlify/ /workers/static-assets/migration-guides/netlify-to-workers/ 301
+/pages/migrations/migrating-from-workers/ /workers/static-assets/migration-guides/ 301
+/pages/migrations/ /workers/static-assets/migration-guides/ 301
+/pages/how-to/refactor-a-worker-to-pages-functions/ /workers/static-assets/binding/ 301
 
 # partners
 /partners/ /fundamentals/reference/partners/ 301
@@ -1242,22 +1840,24 @@
 /partners/email-security/ /email-security/partners/ 301
 
 # page-shield
-/page-shield/use-dashboard/monitor-connections/ /page-shield/detection/monitor-connections-scripts/ 301
-/page-shield/use-dashboard/monitor-scripts/ /page-shield/detection/monitor-connections-scripts/ 301
-/support/firewall/tools/troubleshooting-page-shield/ /page-shield/troubleshooting/ 301
-/page-shield/reference/alerts/ /page-shield/alerts/alert-types/ 301
-/page-shield/detection/configure-alerts/ /page-shield/alerts/configure/ 301
-/page-shield/changelog/ /page-shield/release-notes/ 301
-/page-shield/changelog/index.xml /page-shield/release-notes/index.xml 301
+/page-shield/use-dashboard/monitor-connections/ /client-side-security/detection/monitor-connections-scripts/ 301
+/page-shield/use-dashboard/monitor-scripts/ /client-side-security/detection/monitor-connections-scripts/ 301
+/support/firewall/tools/troubleshooting-page-shield/ /client-side-security/troubleshooting/ 301
+/page-shield/reference/alerts/ /client-side-security/alerts/alert-types/ 301
+/page-shield/detection/configure-alerts/ /client-side-security/alerts/configure/ 301
+/page-shield/changelog/ /client-side-security/release-notes/ 301
+/page-shield/changelog/index.xml /client-side-security/release-notes/index.xml 301
+/page-shield/reference/page-shield-api/ /client-side-security/reference/api/ 301
 
 # pipelines
-/pipelines/concepts/how-pipelines-work/ /pipelines/ 301
-/pipelines/platform/wrangler-commands/ /pipelines/reference/wrangler-commands/ 301
+/pipelines/concepts/how-pipelines-work/ /basin-pipelines/ 301
+/pipelines/platform/wrangler-commands/ /basin-pipelines/reference/wrangler-commands/ 301
+/pipelines/ /basin-pipelines/ 301
 # queues
 /queues/configuration/ /queues/configuration/configure-queues/ 301
 /queues/javascript-apis/ /queues/configuration/javascript-apis/ 301
 /queues/pricing/ /queues/platform/pricing/ 301
-/queues/examples/web-crawler-with-browser-rendering/ /queues/tutorials/web-crawler-with-browser-rendering/ 301
+/queues/examples/web-crawler-with-browser-rendering/ /queues/tutorials/web-crawler-with-browser-run/ 301
 /queues/platform/javascript-apis/ /queues/configuration/javascript-apis/ 301
 /queues/platform/configuration/ /queues/configuration/configure-queues/ 301
 /queues/changelog/ /queues/platform/changelog/ 301
@@ -1277,6 +1877,7 @@
 /queues/reference/local-development/ /queues/configuration/local-development/ 301
 /queues/reference/metrics/ /queues/observability/metrics/ 301
 /queues/examples/publish-to-a-queue-over-http/ /queues/examples/publish-to-a-queue-via-http/ 301
+/queues/tutorials/web-crawler-with-browser-rendering/ /queues/tutorials/web-crawler-with-browser-run/ 301
 
 # reference architectures & design guides
 /reference-architecture/sase-reference-architecture/ /reference-architecture/architectures/sase/ 301
@@ -1332,19 +1933,20 @@
 /ruleset-engine/rules-language/fields/http-request-header/ /ruleset-engine/rules-language/fields/reference/ 301
 /ruleset-engine/rules-language/fields/http-request-body/ /ruleset-engine/rules-language/fields/reference/ 301
 /ruleset-engine/rules-language/fields/http-request-response/ /ruleset-engine/rules-language/fields/reference/ 301
+/ruleset-engine/rules-language/fields/reference/cf.tls_ciphers_sha1/ /ruleset-engine/rules-language/fields/reference/cf.tls_client_ciphers_sha1/ 301
 /ruleset-engine/rules-language/fields/magic-firewall/ /cloudflare-network-firewall/reference/network-firewall-fields/ 301
 # security center
 /security-center/indicator-feeds/getting-started/ /security-center/indicator-feeds/ 301
 /security-center/indicator-feeds/get-started/ /security-center/indicator-feeds/ 301
 
 # spectrum
-/spectrum/changelog/ /spectrum/ 301
-/spectrum/changelog/index.xml /changelog/rss/index.xml 301
+/spectrum/changelog/index.xml /changelog/rss/spectrum.xml 301
 /spectrum/getting-started/ /spectrum/get-started/ 301
 /spectrum/getting-started/byoip/ /spectrum/about/byoip/ 301
 /spectrum/getting-started/getting-started/ /spectrum/get-started/ 301
 /spectrum/getting-started/proxy-protocol/ /spectrum/how-to/enable-proxy-protocol/ 301
 /spectrum/how-to/cname-origins/ /spectrum/get-started/#create-a-spectrum-application-using-a-cname-record 301
+/spectrum/how-to/route-tcp-traffic-to-a-worker/ /spectrum/how-to/route-traffic-to-a-worker/ 301
 # speed
 /fundamentals/speed/ /speed/ 301
 /fundamentals/network/ /fundamentals/ 301
@@ -1449,7 +2051,8 @@
 /stream/viewing-videos/using-the-player-api/ /stream/viewing-videos/using-the-stream-player/using-the-player-api/ 301
 /stream/platform/changelog/ /stream/changelog/ 301
 /stream/platform/changelog/index.xml /stream/changelog/index.xml 301
-/stream/platform/webrtc-beta/ /stream/webrtc-beta/ 301
+/stream/platform/webrtc-beta/ /stream/webrtc/ 301
+/stream/webrtc-beta/ /stream/webrtc/ 301
 /stream/reference/faq/ /stream/faq/ 301
 /stream/platform/ /stream/changelog/ 301
 /stream/reference/ /stream/faq/ 301
@@ -1465,20 +2068,38 @@
 /docs-guide/manage-content/redirects/process/ /style-guide/how-we-docs/redirects/ 301
 /docs-guide/manage-content/metadata/ /style-guide/how-we-docs/metadata/ 301
 /docs-guide/manage-content/metadata/process/ /style-guide/how-we-docs/metadata/ 301
-/style-guide/components/asides/ /style-guide/formatting/notes-and-other-notation-types/ 301
-/style-guide/components/checkbox/ /style-guide/formatting/structure/lists/ 301
-/style-guide/components/code/ /style-guide/formatting/code-block-guidelines/ 301
-/style-guide/components/compatibility-flag/ /style-guide/formatting/notes-and-other-notation-types/ 301
+/style-guide/components/asides/ /style-guide/style-and-grammar/formatting/notes-and-other-notation-types/ 301
+/style-guide/components/checkbox/ /style-guide/style-and-grammar/formatting/structure/lists/ 301
+/style-guide/components/code/ /style-guide/style-and-grammar/formatting/code-block-guidelines/ 301
+/style-guide/components/compatibility-flag/ /style-guide/style-and-grammar/formatting/notes-and-other-notation-types/ 301
 /style-guide/components/flex/ /style-guide/how-we-docs/image-maintenance/ 301
-/style-guide/components/footnotes/ /style-guide/formatting/footnotes/ 301
-/style-guide/components/last-reviewed/ /style-guide/frontmatter/custom-properties/#reviewed 301
-/style-guide/components/mermaid/ /style-guide/documentation-content-strategy/component-attributes/diagrams/#mermaid-diagrams 301
-/style-guide/components/workers-templates/ /style-guide/components/index/ 301
+/style-guide/components/footnotes/ /style-guide/style-and-grammar/formatting/footnotes/ 301
+/style-guide/components/github-code/ /style-guide/build-the-page/components/ 301
+/style-guide/components/last-reviewed/ /style-guide/build-the-page/frontmatter/custom-properties/#reviewed 301
+/style-guide/components/mermaid/ /style-guide/documentation-content-strategy/component-attributes/images-and-diagrams/#mermaid-diagrams 301
+/style-guide/components/workers-templates/ /style-guide/build-the-page/components/ 301
+/style-guide/documentation-content-strategy/content-types/reference-architecture-diagram/ /style-guide/documentation-content-strategy/content-types/reference-architecture/#reference-architecture-diagrams 301
+/style-guide/documentation-content-strategy/content-types/solution-guide/ /style-guide/documentation-content-strategy/content-types/how-to/ 301
+/style-guide/documentation-content-strategy/content-types/implementation-guide/ /style-guide/documentation-content-strategy/content-types/how-to/ 301
+/style-guide/documentation-content-strategy/content-types/select-content-type/ /style-guide/documentation-content-strategy/content-types/ 301
+/style-guide/documentation-content-strategy/component-attributes/context/ /style-guide/documentation-content-strategy/component-attributes/introductions/ 301
+/style-guide/documentation-content-strategy/component-attributes/introduction/ /style-guide/documentation-content-strategy/component-attributes/introductions/ 301
+/style-guide/documentation-content-strategy/component-attributes/intended-audience/ /style-guide/documentation-content-strategy/component-attributes/introductions/ 301
+/style-guide/documentation-content-strategy/component-attributes/screenshots/ /style-guide/documentation-content-strategy/component-attributes/images-and-diagrams/ 301
+/style-guide/documentation-content-strategy/component-attributes/diagrams/ /style-guide/documentation-content-strategy/component-attributes/images-and-diagrams/ 301
+/style-guide/documentation-content-strategy/component-attributes/reference-diagram/ /style-guide/documentation-content-strategy/component-attributes/images-and-diagrams/ 301
+/style-guide/documentation-content-strategy/component-attributes/tables/ /style-guide/style-and-grammar/formatting/structure/tables/ 301
+/style-guide/documentation-content-strategy/component-attributes/links/ /style-guide/style-and-grammar/formatting/structure/links/ 301
+/style-guide/documentation-content-strategy/writing-guidelines/ /style-guide/style-and-grammar/voice-and-tone/ 301
+/style-guide/documentation-content-strategy/accessibility/ /style-guide/style-and-grammar/accessibility/ 301
+/style-guide/how-we-docs/reviews/ /style-guide/contributions/#content-reviews 301
+/style-guide/ai-tooling/ /docs-for-agents/ 301
 
 # support
 /support/about-cloudflare/getting-started/troubleshooting-faq-for-new-cloudflare-customers/ /fundamentals/reference/troubleshooting/ 301
-/support/account-management-billing/billing-cloudflare-add-on-services/ /billing/usage-based-billing/ 301
+/support/account-management-billing/billing-cloudflare-add-on-services/ /billing/understand/usage-based-billing/ 301
 /support/cloudflare-client-api/ /fundamentals/api/ 301
+/support/customer-incident-management-policy/ /support/ 301
 /support/firewall/learn-more/understanding-cloudflare-tor-support-and-onion-routing/ /network/onion-routing/ 301
 /support/firewall/managed-rules-web-application-firewall-waf/migrating-from-waf-managed-rules-to-waf-managed-rulesets/ /waf/reference/legacy/old-waf-managed-rules/upgrade/ 301
 /support/firewall/tools/understanding-cloudflare-zone-lockdown/ /waf/tools/zone-lockdown/ 301
@@ -1568,8 +2189,8 @@
 /support/about-cloudflare/enterprise-documentation/customer-incident-management-policy/ /support/customer-incident-management-policy/ 301
 /support/about-cloudflare/cloudflare-status/ /support/cloudflare-status/ 301
 /support/account-management-billing/billing-cloudflare-plans/ /support/troubleshooting/general-troubleshooting/cannot-locate-dashboard-account/ 301
-/support/account-management-billing/billing-cloudflare-plans/understanding-cloudflare-sales-tax/ /billing/sales-tax/ 301
-/support/account-management-billing/billing-cloudflare-plans/cloudflare-billing-policy/ /billing/billing-policy/ 301
+/support/account-management-billing/billing-cloudflare-plans/understanding-cloudflare-sales-tax/ /billing/understand/sales-tax/ 301
+/support/account-management-billing/billing-cloudflare-plans/cloudflare-billing-policy/ /billing/understand/billing-policy/ 301
 /support/partners/ /support/ 301
 /support/partners/reduce-data-transfer-egress-costs-between-azure-and-cloudflare/ /support/third-party-software/others/reduce-data-transfer-egress-costs-between-azure-and-cloudflare/ 301
 /support/more-dashboard-apps/cloudflare-stream/ /support/ 301
@@ -1580,9 +2201,9 @@
 /support/more-dashboard-apps/cloudflare-custom-pages/configuring-custom-pages-error-and-challenge/ /rules/custom-errors/ 301
 /support/more-dashboard-apps/cloudflare-custom-pages/ /rules/custom-errors/ 301
 /support/more-dashboard-apps/ /support/ 301
-/support/account-management-billing/cloudflare-billing-policy/ /billing/billing-policy/ 301
-/support/account-management-billing/billing-add-on-service/ /billing/usage-based-billing/ 301
-/support/account-management-billing/understanding-cloudflare-sales-tax/ /billing/sales-tax/ 301
+/support/account-management-billing/cloudflare-billing-policy/ /billing/understand/billing-policy/ 301
+/support/account-management-billing/billing-add-on-service/ /billing/understand/usage-based-billing/ 301
+/support/account-management-billing/understanding-cloudflare-sales-tax/ /billing/understand/sales-tax/ 301
 /support/account-management-billing/ /support/troubleshooting/general-troubleshooting/cannot-locate-dashboard-account/ 301
 /support/account-management-billing/cannot-locate-dashboard-account/ /support/troubleshooting/general-troubleshooting/cannot-locate-dashboard-account/ 301
 /support/third-party-software/content-management-system-cms/caching-static-html-with-wordpresswoocommerce/ /cache/how-to/cache-rules/ 301
@@ -1591,8 +2212,12 @@
 /support/third-party-software/content-management-system-cms/cloudflare-and-joomla-recommended-first-steps/ /cache/how-to/cache-rules/ 301
 /support/third-party-software/e-commerce/caching-static-html-with-magento-business-and-enterprise-only/ /cache/how-to/cache-rules/ 301
 /support/third-party-software/e-commerce/ /cloudflare-for-platforms/cloudflare-for-saas/saas-customers/provider-guides/ 301
+/support/troubleshooting/general-troubleshooting/Kcannot-locate-dashboard-account/ /support/troubleshooting/general-troubleshooting/cannot-locate-dashboard-account/ 301
+
 
 # r2
+/r2/reference/wrangler-commands/ /r2/reference/cli-commands/ 301
+/r2/get-started/local-development/ /r2/local-development/ 301
 /r2/platform/s3-compatibility/api/ /r2/api/s3/api/ 301
 /r2/platform/s3-compatibility/tokens/ /r2/api/tokens/ 301
 /r2/api/s3/tokens/ /r2/api/tokens/ 301
@@ -1617,7 +2242,8 @@
 /r2/platform/pricing/ /r2/pricing/ 301
 /r2/examples/aws-cli/ /r2/examples/aws/aws-cli/ 301
 /r2/examples/aws-sdk-go/ /r2/examples/aws/aws-sdk-go/ 301
-/r2/examples/aws-sdk-js/ /r2/examples/aws/aws-sdk-js/ 301
+/r2/examples/aws-sdk-js/ /r2/examples/aws/aws-sdk-js-v3/ 301
+/r2/examples/aws/aws-sdk-js/ /r2/examples/aws/aws-sdk-js-v3/ 301
 /r2/examples/aws-sdk-js-v3/ /r2/examples/aws/aws-sdk-js-v3/ 301
 /r2/examples/aws-sdk-php/ /r2/examples/aws/aws-sdk-php/ 301
 /r2/examples/aws-sdk-ruby/ /r2/examples/aws/aws-sdk-ruby/ 301
@@ -1635,15 +2261,57 @@
 /r2/examples/upload-logs-event-notifications/ /r2/tutorials/upload-logs-event-notifications/ 301
 /r2/examples/demo-worker/ /r2/api/workers/workers-api-usage/ 301
 /r2/objects/multipart-objects/ /r2/objects/upload-objects/ 301
-/r2/sql/platform/troubleshooting/ /r2-sql/troubleshooting/ 301
+/r2/sql/platform/troubleshooting/ /basin-sql/troubleshooting/ 301
+/r2/data-catalog/ /basin-catalog/ 301
+/r2-data-catalog/ /basin-catalog/ 301
 
 # r2 sql
-/r2-sql/platform/wrangler-commands/ /r2-sql/reference/wrangler-commands/ 301
+/r2-sql/platform/wrangler-commands/ /basin-sql/reference/wrangler-commands/ 301
+/r2-sql/sql-reference/limitations/ /basin-sql/reference/limitations-best-practices/ 301
+/r2-sql/ /basin-sql/ 301
+
+# Basin changelog product routes
+/changelog/product/pipelines/ /changelog/product/basin-pipelines/ 301
+/changelog/product/r2-data-catalog/ /changelog/product/basin-catalog/ 301
+/changelog/product/r2-sql/ /changelog/product/basin-sql/ 301
+/changelog/rss/pipelines.xml /changelog/rss/basin-pipelines.xml 301
+/changelog/rss/r2-data-catalog.xml /changelog/rss/basin-catalog.xml 301
+/changelog/rss/r2-sql.xml /changelog/rss/basin-sql.xml 301
 # time-services_redirects
 /time-services/nts/usage/ /time-services/nts/ 301
 # tenant
 /tenant/changelog/ /tenant/ 301
 /tenant/changelog/index.xml /changelog/rss/index.xml 301
+# terraform
+/terraform/additional-configurations/ /terraform/examples-by-product/ 301
+/terraform/additional-configurations/ddos-managed-rulesets/ /terraform/examples-by-product/security/ddos-managed-rulesets/ 301
+/terraform/additional-configurations/link-bulk-redirects/ /rules/url-forwarding/bulk-redirects/terraform-example/ 301
+/terraform/additional-configurations/link-cache-rules/ /cache/how-to/cache-rules/terraform-example/ 301
+/terraform/additional-configurations/link-configuration-rules/ /rules/configuration-rules/examples/define-single-configuration-terraform/ 301
+/terraform/additional-configurations/link-origin-rules/ /rules/origin-rules/examples/define-single-origin-terraform/ 301
+/terraform/additional-configurations/link-single-redirects/ /rules/url-forwarding/single-redirects/terraform-example/ 301
+/terraform/additional-configurations/link-snippets/ /rules/snippets/create-terraform/ 301
+/terraform/additional-configurations/link-workers/ /workers/platform/infrastructure-as-code/ 301
+/terraform/additional-configurations/rate-limiting-rules/ /terraform/examples-by-product/security/rate-limiting-rules/ 301
+/terraform/additional-configurations/transform-rules/ /terraform/examples-by-product/rules/transform-rules/ 301
+/terraform/additional-configurations/waf-custom-rules/ /terraform/examples-by-product/security/waf-custom-rules/ 301
+/terraform/additional-configurations/waf-managed-rulesets/ /terraform/examples-by-product/security/waf-managed-rulesets/ 301
+/terraform/advanced-topics/ /terraform/versioning-with-git/ 301
+/terraform/advanced-topics/best-practices/ /terraform/best-practices/ 301
+/terraform/advanced-topics/import-cloudflare-resources/ /terraform/configure-resources/bring-existing-configuration-into-terraform/ 301
+/terraform/advanced-topics/provider-customization/ /terraform/get-started/set-up-the-provider/ 301
+/terraform/advanced-topics/remote-backend/ /terraform/versioning-with-git/store-state-remotely/ 301
+/terraform/how-to/ /terraform/examples-by-product/ 301
+/terraform/how-to/create-partial-zone/ /terraform/examples-by-product/zones/create-partial-zone/ 301
+/terraform/how-to/create-secondary-zone/ /terraform/examples-by-product/zones/create-secondary-zone/ 301
+/terraform/installing/ /terraform/get-started/install-terraform/ 301
+/terraform/tutorial/ /terraform/configure-resources/start-from-scratch/ 301
+/terraform/tutorial/add-page-rules/ /terraform/configure-resources/start-from-scratch/add-page-rules/ 301
+/terraform/tutorial/configure-https-settings/ /terraform/configure-resources/start-from-scratch/configure-https-settings/ 301
+/terraform/tutorial/initialize-terraform/ /terraform/configure-resources/start-from-scratch/initialize-terraform/ 301
+/terraform/tutorial/revert-configuration/ /terraform/versioning-with-git/make-review-and-undo-a-change/ 301
+/terraform/tutorial/track-history/ /terraform/versioning-with-git/track-history/ 301
+/terraform/tutorial/use-load-balancing/ /terraform/configure-resources/start-from-scratch/use-load-balancing/ 301
 # turnstile
 /turnstile/get-started/domain-management/ /turnstile/additional-configuration/hostname-management/ 301
 /turnstile/get-started/migrating-from-recaptcha/ /turnstile/migration/recaptcha/ 301
@@ -1750,6 +2418,10 @@
 /waf/reference/migration-guides/waf-managed-rules-migration/ /waf/reference/legacy/old-waf-managed-rules/upgrade/ 301
 /waf/reference/migration-guides/firewall-rules-to-custom-rules/ /waf/reference/legacy/firewall-rules-upgrade/ 301
 /waf/managed-rules/handle-false-positives/ /waf/managed-rules/troubleshooting/ 301
+/waf/managed-rules/payload-logging/configure/ /waf/payload-logging/configuration/managed-rules/ 301
+/waf/managed-rules/payload-logging/configure-api/ /waf/payload-logging/configuration/api/ 301
+/waf/payload-logging/configure/ /waf/payload-logging/configuration/managed-rules/ 301
+/waf/payload-logging/configure-api/ /waf/payload-logging/configuration/api/ 301
 /changelog/post/2024-12-18-improved-vpn-managed-list/ /waf/change-log/historical-2024/#2024-12-18 301
 /changelog/post/2024-12-10-change-order-of-list-items-in-ip-lists/ /waf/change-log/historical-2024/#2024-12-10 301
 /changelog/post/2024-11-14-security-events-pagination/ /waf/change-log/historical-2024/#2024-11-14 301
@@ -1793,12 +2465,8 @@
 /workers/platform/routes/ /workers/configuration/routing/ 301
 /workers/about/tips/debugging/ /workers/observability/ 301
 /workers/testing/debugging-tools/ /workers/observability/dev-tools/ 301
-/workers/testing/local-development/ /workers/development-testing/#local-development 301
-/workers/local-development/ /workers/development-testing/#local-development 301
-/workers/local-development/bindings-per-env/ /workers/development-testing/bindings-per-env/ 301
-/workers/local-development/environment-variables/ /workers/development-testing/environment-variables/ 301
-/workers/local-development/local-data/ /workers/development-testing/local-data/ 301
-/workers/local-development/remote-data/ /workers/development-testing/#remote-bindings 301
+/workers/testing/local-development/ /workers/local-development/ 301
+/workers/local-development/remote-data/ /workers/local-development/#remote-bindings 301
 /workers/about/using-cache/ /workers/reference/how-the-cache-works/ 301
 /workers/learning/how-the-cache-works/ /workers/reference/how-the-cache-works/ 301
 /workers/api/ /api/resources/workers/subresources/scripts/methods/list/ 301
@@ -1885,7 +2553,7 @@
 /workers/tutorials/configure-your-cdn/ /workers/tutorials/upload-assets-with-r2/ 301
 /workers/tutorials/create-a-chatgpt-powered-search-plugin/ /workers/tutorials/ 301
 /workers/writing-workers/ /workers/get-started/guide/ 301
-/workers/writing-workers/debugging-tips/ /workers/development-testing/#local-development 301
+/workers/writing-workers/debugging-tips/ /workers/local-development/ 301
 /workers/writing-workers/resource-limits/ /workers/platform/limits/ 301
 /workers/runtime-apis/r2/ /r2/api/workers/workers-api-reference/ 301
 /workers/tutorials/deploy-a-react-app-with-create-react-app/ /pages/framework-guides/deploy-a-react-site/ 301
@@ -1901,7 +2569,7 @@
 /workers/learning/service-worker/ /workers/reference/migrate-to-module-workers/ 301
 /workers/learning/migrating-to-module-workers/ /workers/reference/migrate-to-module-workers/ 301
 /workers/learning/migrate-to-module-workers/ /workers/reference/migrate-to-module-workers/ 301
-/workers/tutorials/query-postgres-from-workers-using-database-connectors/ /workers/tutorials/postgres/ 301
+/workers/tutorials/query-postgres-from-workers-using-database-connectors/ /hyperdrive/examples/connect-to-postgres/ 301
 /workers/platform/headers/ /workers/runtime-apis/headers/ 301
 /workers/platform/nodejs-compatibility/ /workers/runtime-apis/nodejs/ 301
 /workers/learning/using-websockets/ /workers/examples/websockets/ 301
@@ -1913,12 +2581,12 @@
 /workers/runtime-apis/webassembly/rust/crates/ /workers/languages/rust/crates 301
 /workers/learning/debugging-workers/ /workers/observability/ 301
 /workers/observability/debug-workers/ /workers/observability/ 301
-/workers/learning/logging-workers/ /workers/observability/logging/ 301
-/workers/observability/log-from-workers/ /workers/observability/logging/ 301
-/workers/platform/logpush/ /workers/observability/logging/logpush/ 301
-/workers/observability/logpush/ /workers/observability/logging/logpush/ 301
-/workers/platform/tail-workers/ /workers/observability/logging/tail-workers/ 301
-/workers/observability/tail-workers/ /workers/observability/logging/tail-workers/ 301
+/workers/learning/logging-workers/ /workers/observability/logs/ 301
+/workers/observability/log-from-workers/ /workers/observability/logs/ 301
+/workers/platform/logpush/ /workers/observability/logs/logpush/ 301
+/workers/observability/logpush/ /workers/observability/logs/logpush/ 301
+/workers/platform/tail-workers/ /workers/observability/logs/tail-workers/ 301
+/workers/observability/tail-workers/ /workers/observability/logs/tail-workers/ 301
 /workers/learning/metrics-and-analytics/ /workers/observability/metrics-and-analytics/ 301
 /workers/learning/integrations/databases/ /workers/databases/connecting-to-databases/ 301
 /workers/learning/how-routing-works/ /workers/configuration/routing/ 301
@@ -1953,7 +2621,7 @@
 /workers/platform/sites/configuration/ /workers/configuration/sites/configuration/ 301
 /workers/platform/deploy-button/ /workers/platform/deploy-buttons/ 301
 /workers/configuration/deploy-button/ /workers/platform/deploy-buttons/ 301
-/workers/platform/deployments/ /workers/configuration/versions-and-deployments/ 301
+/workers/platform/deployments/ /workers/versions-and-deployments/ 301
 /workers/platform/environment-variables/ /workers/configuration/environment-variables/ 301
 /workers/platform/smart-placement/ /workers/configuration/placement/ 301
 /workers/configuration/smart-placement/ /workers/configuration/placement/ 301
@@ -1964,6 +2632,7 @@
 /workers/wrangler/workers-kv/ /kv/ 301
 /workers/databases/native-integrations/momento/ /workers/configuration/integrations/momento/ 301
 /workers/databases/connect-to-postgres/ /hyperdrive/examples/connect-to-postgres/ 301
+/workers/examples/grpc/ /workers/runtime-apis/grpc/ 301
 /workers/runtime-apis/websockets/use-websockets/ /workers/examples/websockets/ 301
 /workers/runtime-apis/websockets/websockets/ /workers/runtime-apis/websockets/ 301
 /workers/learning/continuous-integration/ /workers/ci-cd/ 301
@@ -1972,9 +2641,17 @@
 /workers/runtime-apis/kv/ /kv/api/ 301
 /workers/runtime-apis/mtls/ /workers/runtime-apis/bindings/mtls/ 301
 /workers/runtime-apis/service-bindings/ /workers/runtime-apis/bindings/service-bindings/ 301
-/workers/observability/local-development-and-testing/ /workers/development-testing/#local-development 301
+/workers/observability/local-development-and-testing/ /workers/local-development/ 301
 /workers/observability/sentry-integration/ /workers/observability/integrations/sentry 301
-/workers/configuration/deployments/ /workers/configuration/versions-and-deployments/ 301
+/workers/configuration/deployments/ /workers/versions-and-deployments/ 301
+/workers/configuration/previews/ /workers/versions-and-deployments/version-urls/ 301
+/workers/versions-and-deployments/preview-urls/ /workers/versions-and-deployments/version-urls/ 301
+/workers/configuration/versions-and-deployments/ /workers/versions-and-deployments/ 301
+/workers/configuration/compatibility-flags/new-module-registry/ /workers/configuration/compatibility-flags/#new-module-registry 301
+/workers/configuration/versions-and-deployments/gradual-deployments/ /workers/versions-and-deployments/gradual-deployments/ 301
+/workers/configuration/versions-and-deployments/version-overrides/ /workers/versions-and-deployments/version-overrides/ 301
+/workers/configuration/versions-and-deployments/rollbacks/ /workers/versions-and-deployments/rollbacks/ 301
+/workers/static-assets/routing/advanced/gradual-rollouts/ /workers/versions-and-deployments/gradual-deployments/version-affinity/ 301
 /workers/configuration/continuous-integration/ /workers/ci-cd/ 301
 /workers/wrangler/ci-cd/ /workers/ci-cd/external-cicd/ 301
 /workers/tutorials/hello-world-rust/ /workers/tutorials/ 301
@@ -2019,18 +2696,34 @@
 /workers/tutorials/store-data-with-fauna/ https://fauna.com/blog/the-future-of-fauna 301
 /workers/tutorials/live-cursors-with-nextjs-rpc-do/ /resources/ 301
 /workers/tutorials/automated-analytics-reporting/ /resources/ 301
+/workers/ai/ /workers-ai/ 301
+/cloudflare-agent/ /agent-lee/ 301
+/workers/development-testing/ /workers/local-development/ 301
+/workers/development-testing/bindings-per-env/ /workers/local-development/bindings-per-env/ 301
+/workers/development-testing/environment-variables/ /workers/local-development/environment-variables/ 301
+/workers/development-testing/local-data/ /workers/local-development/local-data/ 301
+/workers/development-testing/local-dev-tunnels/ /workers/local-development/local-dev-tunnels/ 301
+/workers/development-testing/local-explorer/ /workers/local-development/local-explorer/ 301
+/workers/development-testing/multi-workers/ /workers/local-development/multi-workers/ 301
+/workers/development-testing/vite-plugin/ /workers/vite-plugin/ 301
+/workers/development-testing/wrangler-vs-vite/ /workers/local-development/wrangler-vs-vite/ 301
+/workers/development-testing/remote-data/ /workers/local-development/#remote-bindings 301
+/workers/development-testing/testing/ /workers/testing/ 301
 
-# workers ai
-/workers-ai/models/llm/ /workers-ai/models/#text-generation 301
-/workers-ai/models/sentiment-analysis/ /workers-ai/models/#text-classification 301
-/workers-ai/models/embedding/ /workers-ai/models/#text-embeddings 301
-/workers-ai/models/text-embeddings/ /workers-ai/models/#text-embeddings 301
-/workers-ai/models/speech-recognition/ /workers-ai/models/#automatic-speech-recognition 301
-/workers-ai/models/translation/ /workers-ai/models/#translation 301
-/workers-ai/models/text-classification/ /workers-ai/models/#text-classification 301
-/workers-ai/models/image-classification/ /workers-ai/models/#image-classification 301
+# workers ai - model moved to unified catalog
+/workers-ai/models/jev/ /ai/models/typesafe/jev/ 301
+
+# workers ai - legacy task type URLs redirect to unified catalog
+/workers-ai/models/llm/ /ai/models/#text-generation 301
+/workers-ai/models/sentiment-analysis/ /ai/models/#text-classification 301
+/workers-ai/models/embedding/ /ai/models/#text-embeddings 301
+/workers-ai/models/text-embeddings/ /ai/models/#text-embeddings 301
+/workers-ai/models/speech-recognition/ /ai/models/#automatic-speech-recognition 301
+/workers-ai/models/translation/ /ai/models/#translation 301
+/workers-ai/models/text-classification/ /ai/models/#text-classification 301
+/workers-ai/models/image-classification/ /ai/models/#image-classification 301
 /workers-ai/models/openchat_3.5-awq/ /workers-ai/models/ 301
-/workers-ai/models/deepgram-nova-3/ /workers-ai/models/nova-3/ 301
+
 /workers-ai/platform/bindings/ /workers-ai/configuration/bindings/ 301
 /workers-ai/get-started/local-dev-setup/ /workers-ai/get-started/workers-wrangler/ 301
 /workers-ai/configuration/function-calling/ /workers-ai/features/function-calling/ 301
@@ -2075,6 +2768,7 @@
 # workflows
 /workflows/get-started/cli-quick-start/ /workflows/get-started/guide/ 301
 /workflows/reference/storage-options/ /workers/platform/storage-options/ 301
+/workflows/reference/wrangler-commands/ /workflows/reference/cli-commands/ 301
 /workflows/tutorials/ /workflows/examples 301
 # workers KV
 /kv/platform/environments/ /kv/reference/environments/ 301
@@ -2100,6 +2794,7 @@
 /vectorize/configuration/ /vectorize/best-practices/ 301
 /vectorize/examples/langchain/ https://js.langchain.com/v0.1/docs/integrations/vectorstores/cloudflare_vectorize/ 301
 /vectorize/examples/rag/ /reference-architecture/diagrams/ai/ai-rag/ 301
+/vectorize/reference/wrangler-commands/ /vectorize/reference/cli-commands/ 301
 
 # version management
 /version-management/reference/available-settings/ /version-management/reference/available-configurations/ 301
@@ -2148,6 +2843,7 @@
 /hyperdrive/examples/connect-to-mysql/aws-rds-aurora/ /hyperdrive/examples/connect-to-mysql/mysql-database-providers/aws-rds-aurora/ 301
 /hyperdrive/reference/supported-databases/ /hyperdrive/reference/supported-databases-and-features/ 301
 /hyperdrive/configuration/connect-to-postgres/ /hyperdrive/examples/connect-to-postgres/ 301
+/hyperdrive/reference/wrangler-commands/ /hyperdrive/reference/cli-commands/ 301
 
 # zaraz
 /zaraz/advanced/block-zaraz/ /zaraz/advanced/load-selectively/ 301
@@ -2198,7 +2894,7 @@
 /argo-tunnel/reference/arguments/ /cloudflare-one/connections/connect-networks/configure-tunnels/ 301
 /argo-tunnel/reference/service/ /cloudflare-one/connections/connect-networks/configure-tunnels/ 301
 /argo-tunnel/create-tunnel/ /cloudflare-one/connections/connect-networks/get-started/ 301
-/argo-tunnel/trycloudflare/ /cloudflare-one/connections/connect-networks/do-more-with-tunnels/trycloudflare/ 301
+/argo-tunnel/trycloudflare/ /tunnel/get-started/quick-tunnels/ 301
 /argo-tunnel/quickstart/ /cloudflare-one/connections/connect-networks/get-started/ 301
 /argo-tunnel/downloads/ /cloudflare-one/connections/connect-networks/downloads/ 301
 /argo-tunnel/faq/ /cloudflare-one/faq/cloudflare-tunnels-faq/ 301
@@ -2219,11 +2915,34 @@
 /email-security/reporting/search/detection-search/ /email-security/reporting/search/ 301
 /email-security/setup/api-deployment/ /email-security/setup/post-delivery-deployment/api/ 301
 
+/cloudflare-one/email-security/email-monitoring/download-report/ /cloudflare-one/email-security/monitoring/download-report/ 301
+/cloudflare-one/email-security/settings/configure-text-add-ons/ /cloudflare-one/email-security/settings/detection-settings/configure-text-add-ons/ 301
+/cloudflare-one/email-security/settings/invalid-submissions/ /cloudflare-one/email-security/submissions/invalid-submissions/ 301
+/cloudflare-one/email-security/settings/trusted-domains/ /cloudflare-one/email-security/policies/inbound/trusted-domains/ 301
+/cloudflare-one/email-security/settings/detection-settings/allow-policies/ /cloudflare-one/email-security/policies/inbound/allow-policies/ 301
+/cloudflare-one/email-security/settings/detection-settings/blocked-senders/ /cloudflare-one/email-security/policies/inbound/blocked-senders/ 301
+/cloudflare-one/email-security/settings/detection-settings/blocked-content/ /cloudflare-one/email-security/policies/inbound/blocked-content/ 301
+/cloudflare-one/email-security/settings/domain-management/ /cloudflare-one/email-security/settings/domains-and-directories/ 301
+/cloudflare-one/email-security/settings/detection-settings/trusted-domains/ /cloudflare-one/email-security/policies/inbound/trusted-domains/ 301
+/cloudflare-one/email-security/outbound-dlp/ /cloudflare-one/email-security/policies/outbound/outbound-dlp/ 301
+/cloudflare-one/email-security/settings/auto-moves/ /cloudflare-one/email-security/settings/detection-settings/auto-moves/ 301
+/cloudflare-one/email-security/directories/ /cloudflare-one/email-security/settings/domains-and-directories/directories/ 301
+/cloudflare-one/email-security/directories/manage-es-directories/ /cloudflare-one/email-security/settings/domains-and-directories/directories/manage-es-directories/ 301
+/cloudflare-one/email-security/directories/manage-integrated-directories/ /cloudflare-one/email-security/settings/domains-and-directories/directories/manage-integrated-directories/ 301
+/cloudflare-one/email-security/directories/manage-integrated-directories/manage-groups-directory/ /cloudflare-one/email-security/settings/domains-and-directories/directories/manage-integrated-directories/manage-groups-directory/ 301
+/cloudflare-one/email-security/directories/manage-integrated-directories/manage-users-directory/ /cloudflare-one/email-security/settings/domains-and-directories/directories/manage-integrated-directories/manage-users-directory/ 301
+/cloudflare-one/email-security/settings/domain-management/domain/ /cloudflare-one/email-security/settings/domains-and-directories/domains/ 301
+/cloudflare-one/email-security/settings/phish-submissions/ /cloudflare-one/email-security/settings/submission-settings/ 301
+/cloudflare-one/email-security/settings/phish-submissions/phishnet-365/ /cloudflare-one/email-security/settings/submission-settings/phishnet-365/ 301
+/cloudflare-one/email-security/settings/phish-submissions/phishnet-google-workspace/ /cloudflare-one/email-security/settings/submission-settings/phishnet-google-workspace/ 301
+/cloudflare-one/email-security/settings/phish-submissions/submission-addresses/ /cloudflare-one/email-security/settings/submission-settings/submission-addresses/ 301
+/cloudflare-one/email-security/monitoring/search-email/ /cloudflare-one/email-security/investigation/search-email/ 301
+
 # cloudflare-one
 /cloudflare-one/connections/connect-networks/install-and-setup/tunnel-guide/local/local-management/ingress/ /cloudflare-one/networks/connectors/cloudflare-tunnel/configure-tunnels/origin-parameters/ 301
 /cloudflare-one/email-security/setup/post-delivery-deployment/bcc-journaling/journaling-setup/manage-domains/ /cloudflare-one/email-security/setup/manage-domains/ 301
 /cloudflare-one/connections/connect-devices/warp/user-side-certificates/install-cloudflare-cert/ /cloudflare-one/team-and-resources/devices/user-side-certificates/ 301
-/cloudflare-one/connections/connect-networks/private-net/warp-connector/vpc-deployments/ /cloudflare-one/connections/connect-networks/private-net/warp-connector/tips/ 301
+/cloudflare-one/connections/connect-networks/private-net/warp-connector/vpc-deployments/ /cloudflare-one/networks/connectors/cloudflare-mesh/best-practices/ 301
 /cloudflare-one/connections/connect-networks/private-net/cloudflared/load-balancing/ /cloudflare-one/connections/connect-networks/configure-tunnels/tunnel-availability/ 301
 /cloudflare-one/connections/connect-networks/install-and-setup/tunnel-guide/remote/ /cloudflare-one/connections/connect-networks/get-started/create-remote-tunnel/ 301
 /cloudflare-one/connections/connect-apps/configuration/configuration-file/ingress/ /cloudflare-one/connections/connect-networks/configure-tunnels/local-management/configuration-file/ 301
@@ -2257,10 +2976,10 @@
 /cloudflare-one/applications/configure-apps/saas-apps/salesforce-saas/ /cloudflare-one/applications/configure-apps/saas-apps/salesforce-saas-saml/ 301
 /cloudflare-one/connections/connect-apps/routing-to-tunnel/kubernetes/ /cloudflare-one/connections/connect-networks/deploy-tunnels/deployment-guides/kubernetes/ 301
 /cloudflare-one/connections/connect-apps/configuration/ports-and-ips/ /cloudflare-one/connections/connect-networks/configure-tunnels/tunnel-with-firewall/ 301
-/cloudflare-one/team-and-resources/devices/agentless/pac-files/ /cloudflare-one/networks/resolvers-and-proxies/proxy-endpoints/ 301
-/cloudflare-one/connections/connect-devices/agentless/dns-over-https/ /cloudflare-one/networks/resolvers-and-proxies/dns/dns-over-https/ 301
+/cloudflare-one/team-and-resources/devices/agentless/pac-files/ /cloudflare-one/traffic-controls/proxy-endpoints/ 301
+/cloudflare-one/connections/connect-devices/agentless/dns-over-https/ /cloudflare-one/traffic-controls/resolver-endpoints/dns-over-https/ 301
 /cloudflare-one/policies/gateway/dns-policies/scheduled-dns-policies/ /cloudflare-one/policies/gateway/timed-policies/#scheduled-policies 301
-/cloudflare-one/connections/connect-devices/agentless/dns-over-tls/ /cloudflare-one/networks/resolvers-and-proxies/dns/dns-over-tls/ 301
+/cloudflare-one/connections/connect-devices/agentless/dns-over-tls/ /cloudflare-one/traffic-controls/resolver-endpoints/dns-over-tls/ 301
 /cloudflare-one/connections/connect-devices/warp/control-proxy/ /cloudflare-one/team-and-resources/devices/cloudflare-one-client/configure/settings/ 301
 /cloudflare-one/policies/filtering/dns-policies/dns-categories/ /cloudflare-one/policies/gateway/domain-categories/ 301
 /cloudflare-one/identity/devices/access-integrations/azure-ad/ /cloudflare-one/tutorials/azuread-conditional-access/ 301
@@ -2272,31 +2991,32 @@
 /cloudflare-one/connections/connect-networks/install-and-setup/ /cloudflare-one/connections/connect-networks/get-started/ 301
 /cloudflare-one/api-terraform/access-api-examples/azure-group/ /cloudflare-one/api-terraform/access-api-examples/entra-group/ 301
 /cloudflare-one/api-terraform/gateway-api-examples/dns-policy/ /cloudflare-one/policies/gateway/dns-policies/common-policies/ 301
-/cloudflare-one/insights/email-monitoring/email-security-logs/ /cloudflare-one/insights/logs/enable-logs/ 301
+/cloudflare-one/insights/email-monitoring/email-security-logs/ /cloudflare-one/insights/logs/logpush/email-security-logs/ 301
 /cloudflare-one/applications/configure-apps/self-hosted-apps/ /cloudflare-one/applications/configure-apps/self-hosted-public-app/ 301
 /cloudflare-one/connections/connect-apps/tunnel-monitoring/ /cloudflare-one/connections/connect-networks/monitor-tunnels/ 301
 /cloudflare-one/email-security/setup/partner-domain-tls/ /cloudflare-one/email-security/setup/pre-delivery-deployment/partner-domain-tls/ 301
 /cloudflare-one/identity/users/short-lived-certificates/ /cloudflare-one/connections/connect-networks/use-cases/ssh/ssh-infrastructure-access/ 301
 /cloudflare-one/connections/connect-networks/locations/ /cloudflare-one/connections/connect-devices/agentless/dns/locations/ 301
-/cloudflare-one/insights/email-monitoring/enable-logs/ /cloudflare-one/insights/logs/enable-logs/ 301
+/cloudflare-one/insights/email-monitoring/enable-logs/ /cloudflare-one/insights/logs/logpush/email-security-logs/ 301
 /cloudflare-one/applications/non-http/arbitrary-tcp/ /cloudflare-one/applications/non-http/cloudflared-authentication/arbitrary-tcp/ 301
 /cloudflare-one/identity/idp-integration/ping-saml/ /cloudflare-one/identity/idp-integration/pingfederate-saml/ 301
 /cloudflare-one/identity/idp-integration/saml-okta/ /cloudflare-one/identity/idp-integration/okta-saml/ 301
 /cloudflare-one/policies/zero-trust/common-configs/ /cloudflare-one/policies/access/ 301
 /cloudflare-one/applications/casb/troubleshooting/ /cloudflare-one/applications/casb/troubleshooting/troubleshoot-integrations/ 301
-/cloudflare-one/analytics/logs/activity-log/ /cloudflare-one/insights/logs/gateway-logs/ 301
-/cloudflare-one/identity/devices/os-version/ /cloudflare-one/identity/devices/warp-client-checks/os-version/ 301
+/cloudflare-one/analytics/logs/activity-log/ /cloudflare-one/insights/logs/dashboard-logs/gateway-logs/ 301
+/cloudflare-one/identity/devices/os-version/ /cloudflare-one/reusable-components/posture-checks/client-checks/os-version/ 301
 /cloudflare-one/insights/dex/fleet-status/ /cloudflare-one/insights/dex/monitoring/ 301
+/cloudflare-one/insights/dex/remote-captures/ /cloudflare-one/insights/dex/diagnostics/client-packet-capture/ 301
 /cloudflare-one/policies/zero-trust/cors/ /cloudflare-one/access-controls/applications/http-apps/authorization-cookie/cors/ 301
 /cloudflare-one/identity/users/groups/ /cloudflare-one/policies/access/groups/ 301
 /cloudflare-one/analytics/private-network-discovery/ /cloudflare-one/insights/analytics/shadow-it-discovery/#private-network-origins 301
 /cloudflare-one/api-terraform/gateway-api-examples/ /cloudflare-one/policies/gateway/ 301
-/cloudflare-one/email-security/phish-submissions/ /cloudflare-one/email-security/settings/phish-submissions/ 301
+/cloudflare-one/email-security/phish-submissions/ /cloudflare-one/email-security/settings/submission-settings/ 301
 /cloudflare-one/tutorials/google-workspace-saas/ /cloudflare-one/applications/configure-apps/saas-apps/google-workspace-saas/ 301
 /cloudflare-one/tutorials/block-football-users/ /cloudflare-one/policies/gateway/http-policies/common-policies/#check-user-identity 301
-/cloudflare-one/tutorials/review-gateway-block/ /cloudflare-one/analytics/logs/gateway-logs/ 301
+/cloudflare-one/tutorials/review-gateway-block/ /cloudflare-one/insights/logs/dashboard-logs/gateway-logs/ 301
 /cloudflare-one/tutorials/many-cfd-one-tunnel/ /cloudflare-one/connections/connect-networks/deployment-guides/kubernetes/ 301
-/cloudflare-one/tutorials/secure-dns-devices/ /cloudflare-one/traffic-policies/get-started/dns/ 301
+/cloudflare-one/tutorials/secure-dns-devices/ /cloudflare-one/traffic-controls/get-started/dns/ 301
 /cloudflare-one/tutorials/migrate-lb-tunnel/ /cloudflare-one/connections/connect-networks/ 301
 /cloudflare-one/tutorials/credentials-only/ /cloudflare-one/connections/connect-networks/get-started/ 301
 /cloudflare-one/tutorials/user-diagnostics/ /cloudflare-one/access-controls/access-settings/app-launcher/ 301
@@ -2318,13 +3038,15 @@
 /cloudflare-one/tutorials/ssh/ /cloudflare-one/connections/connect-networks/use-cases/ssh/ 301
 /support/traffic/argo-tunnel/ /cloudflare-one/connections/connect-networks/ 301
 /cloudflare-one/faq/tunnel/ /cloudflare-one/faq/cloudflare-tunnels-faq/ 301
-/magic-wan/tutorials/warp/ /cloudflare-wan/zero-trust/warp/ 301
+/magic-wan/tutorials/warp/ /cloudflare-wan/zero-trust/cloudflare-one-client/ 301
 /cloudflare-one/examples/ /cloudflare-one/api-terraform/ 301
 /warp-client/teams/ /cloudflare-one/team-and-resources/devices/cloudflare-one-client/ 301
 /cloudflare-one/integrations/identity-providers/azuread/ /cloudflare-one/integrations/identity-providers/entra-id/ 301
+/cloudflare-one/team-and-resources/devices/cloudflare-one-client/configure/settings/external-disconnect/ /cloudflare-one/team-and-resources/devices/cloudflare-one-client/configure/settings/emergency-disconnect/#set-up-external-emergency-disconnect 301
 
 # Cloudflare One nav revamp (statics)
 /cloudflare-one/access-controls/applications/http-apps/mcp-servers/mcp-portals/ /cloudflare-one/access-controls/ai-controls/mcp-portals/ 301
+/cloudflare-one/access-controls/ai-controls/saas-mcp/ /cloudflare-one/access-controls/ai-controls/secure-mcp-servers/ 301
 /cloudflare-one/connections/connect-devices/warp/user-side-certificates/ /cloudflare-one/team-and-resources/devices/user-side-certificates/ 301
 /cloudflare-one/team-and-resources/devices/warp/user-side-certificates/ /cloudflare-one/team-and-resources/devices/user-side-certificates/ 301
 /cloudflare-one/team-and-resources/devices/warp/set-up-warp/ /cloudflare-one/team-and-resources/devices/cloudflare-one-client/set-up/ 301
@@ -2345,41 +3067,45 @@
 
 # Specific redirects for old paths (must come before catch-all redirects)
 /cloudflare-one/applications/configure-apps/dash-sso-apps/ /fundamentals/manage-members/dashboard-sso/ 301
+/cloudflare-one/access-controls/applications/http-apps/dash-sso-apps/ /fundamentals/manage-members/dashboard-sso/ 301
 /cloudflare-one/applications/scan-apps/ /cloudflare-one/cloud-and-saas-findings/ 301
 /cloudflare-one/connections/connect-apps/configuration/arguments/ /cloudflare-one/networks/connectors/cloudflare-tunnel/configure-tunnels/run-parameters/ 301
 /cloudflare-one/connections/connect-devices/warp/exclude-traffic/ /cloudflare-one/team-and-resources/devices/cloudflare-one-client/configure/route-traffic/split-tunnels/ 301
 /cloudflare-one/connections/connect-devices/warp/user-side-certificates/install-cert-with-warp/ /cloudflare-one/team-and-resources/devices/user-side-certificates/automated-deployment/ 301
 /cloudflare-one/connections/connect-apps/configuration/config/ /cloudflare-one/networks/connectors/cloudflare-tunnel/configure-tunnels/run-parameters/ 301
 /cloudflare-one/connections/connect-devices/warp/install-cloudflare-cert/ /cloudflare-one/team-and-resources/devices/user-side-certificates/automated-deployment/ 301
-/cloudflare-one/traffic-policies/packet-filtering/add-rules/ /cloudflare-one/traffic-policies/packet-filtering/add-policies/ 301
-/cloudflare-one/traffic-policies/packet-filtering/create-rate-limiting-rules/ /cloudflare-one/traffic-policies/packet-filtering/create-rate-limiting-policies/ 301
+/cloudflare-one/traffic-policies/packet-filtering/add-rules/ /cloudflare-one/traffic-controls/packet-filtering/add-policies/ 301
+/cloudflare-one/traffic-policies/packet-filtering/create-rate-limiting-rules/ /cloudflare-one/traffic-controls/packet-filtering/create-rate-limiting-policies/ 301
 /cloudflare-one/connections/connect-networks/locations/configuring-a-location/ /cloudflare-one/team-and-resources/devices/agentless/dns/locations/ 301
 /cloudflare-one/identity/authorization-cookie/cors/ /cloudflare-one/access-controls/applications/http-apps/authorization-cookie/cors/ 301
 /cloudflare-one/identity/devices/access-integrations/mutual-tls-authentication/ /cloudflare-one/access-controls/service-credentials/mutual-tls-authentication/ 301
 /cloudflare-one/identity/devices/crowdstrike/ /cloudflare-one/integrations/service-providers/crowdstrike/ 301
 /cloudflare-one/identity/devices/microsoft/ /cloudflare-one/integrations/service-providers/microsoft/ 301
-/cloudflare-one/identity/devices/require-gateway/ /cloudflare-one/reusable-components/posture-checks/warp-client-checks/require-gateway/ 301
-/cloudflare-one/identity/devices/require-warp/ /cloudflare-one/reusable-components/posture-checks/warp-client-checks/require-warp/ 301
+/cloudflare-one/identity/devices/require-gateway/ /cloudflare-one/reusable-components/posture-checks/client-checks/require-gateway/ 301
+/cloudflare-one/identity/devices/require-warp/ /cloudflare-one/reusable-components/posture-checks/client-checks/require-warp/ 301
 /cloudflare-one/identity/devices/service-providers/custom/ /cloudflare-one/integrations/service-providers/custom/ 301
 /cloudflare-one/identity/devices/service-providers/ /cloudflare-one/integrations/service-providers/ 301
+/cloudflare-one/data-loss-prevention/troubleshooting/ /cloudflare-one/data-loss-prevention/troubleshoot-dlp/ 301
+/cloudflare-one/data-loss-prevention/saas-apps-dlp/ /cloudflare-one/cloud-and-saas-findings/casb-dlp/ 301
 /cloudflare-one/policies/data-loss-prevention/exact-data-match/ /cloudflare-one/data-loss-prevention/detection-entries/#exact-data-match 301
 /cloudflare-one/policies/filtering/configuring-block-page/ /cloudflare-one/reusable-components/custom-pages/gateway-block-page/ 301
-/cloudflare-one/policies/filtering/dns-policies/safesearch/ /cloudflare-one/traffic-policies/dns-policies/#safe-search 301
+/cloudflare-one/policies/filtering/dns-policies/safesearch/ /cloudflare-one/traffic-controls/dns-policies/#safe-search 301
 /cloudflare-one/policies/gateway/block-page/ /cloudflare-one/reusable-components/custom-pages/gateway-block-page/ 301
 /cloudflare-one/policies/lists/ /cloudflare-one/reusable-components/lists/ 301
 /cloudflare-one/technical-limitations/ /cloudflare-one/account-limits/ 301
-/cloudflare-one/tutorials/secure-dns-network/ /cloudflare-one/traffic-policies/get-started/dns/ 301
-/cloudflare-one/traffic-policies/initial-setup/ /cloudflare-one/traffic-policies/get-started/ 301
-/cloudflare-one/traffic-policies/initial-setup/dns/ /cloudflare-one/traffic-policies/get-started/dns/ 301
-/cloudflare-one/traffic-policies/initial-setup/http/ /cloudflare-one/traffic-policies/get-started/http/ 301
-/cloudflare-one/traffic-policies/initial-setup/network/ /cloudflare-one/traffic-policies/get-started/network/ 301
+/cloudflare-one/tutorials/secure-dns-network/ /cloudflare-one/traffic-controls/get-started/dns/ 301
+/cloudflare-one/traffic-policies/initial-setup/ /cloudflare-one/traffic-controls/get-started/ 301
+/cloudflare-one/traffic-policies/initial-setup/dns/ /cloudflare-one/traffic-controls/get-started/dns/ 301
+/cloudflare-one/traffic-policies/initial-setup/http/ /cloudflare-one/traffic-controls/get-started/http/ 301
+/cloudflare-one/traffic-policies/initial-setup/network/ /cloudflare-one/traffic-controls/get-started/network/ 301
 
 # More specific redirects from nav revamp (before catch-alls)
-/cloudflare-one/identity/devices/access-integrations/tanium/ /cloudflare-one/reusable-components/posture-checks/warp-client-checks/tanium/ 301
+/cloudflare-one/identity/devices/access-integrations/tanium/ /cloudflare-one/reusable-components/posture-checks/client-checks/tanium/ 301
 /cloudflare-one/identity/authorization-cookie/application-token/ /cloudflare-one/access-controls/applications/http-apps/authorization-cookie/application-token/ 301
 /cloudflare-one/identity/authorization-cookie/validating-json/ /cloudflare-one/access-controls/applications/http-apps/authorization-cookie/validating-json/ 301
 /cloudflare-one/identity/authorization-cookie/ /cloudflare-one/access-controls/applications/http-apps/authorization-cookie/ 301
 /cloudflare-one/applications/casb/manage-findings/ /cloudflare-one/cloud-and-saas-findings/manage-findings/ 301
+/cloudflare-one/integrations/cloud-and-saas/findings/ /cloudflare-one/cloud-and-saas-findings/manage-findings/ 301
 /cloudflare-one/applications/casb/casb-dlp/ /cloudflare-one/cloud-and-saas-findings/casb-dlp/ 301
 /cloudflare-one/applications/casb/ /cloudflare-one/cloud-and-saas-findings/ 301
 /cloudflare-one/applications/app-launcher/ /cloudflare-one/access-controls/access-settings/app-launcher/ 301
@@ -2394,28 +3120,79 @@
 /cloudflare-one/identity/mutual-tls-authentication/ /cloudflare-one/access-controls/service-credentials/mutual-tls-authentication/ 301
 /cloudflare-one/identity/service-tokens/ /cloudflare-one/access-controls/service-credentials/service-tokens/ 301
 /cloudflare-one/identity/one-time-pin/ /cloudflare-one/integrations/identity-providers/one-time-pin/ 301
-/cloudflare-one/traffic-policies/ids/ /cloudflare-one/traffic-policies/enable-ids/ 301
+/cloudflare-one/traffic-policies/ids/ /cloudflare-one/traffic-controls/enable-ids/ 301
 
 # Catch-all redirects (must come last)
-/cloudflare-one/identity/ /cloudflare-one/integrations/identity-providers/ 301
-/cloudflare-one/applications/ /cloudflare-one/access-controls/applications/http-apps/ 301
-/cloudflare-one/connections/ /cloudflare-one/ 301
+/cloudflare-one/faq/troubleshooting/ /cloudflare-one/troubleshooting/ 301
 
-# Email Security nav revamp (statics)
-/cloudflare-one/email-security/email-monitoring/download-report/ /cloudflare-one/email-security/monitoring/download-report/ 301
-/cloudflare-one/email-security/settings/configure-text-add-ons/ /cloudflare-one/email-security/settings/detection-settings/configure-text-add-ons/ 301
-/cloudflare-one/email-security/settings/invalid-submissions/ /cloudflare-one/email-security/submissions/invalid-submissions/ 301
-/cloudflare-one/email-security/settings/trusted-domains/ /cloudflare-one/email-security/settings/detection-settings/trusted-domains/ 301
-/cloudflare-one/email-security/monitoring/search-email/ /cloudflare-one/email-security/investigation/search-email/ 301
+# Zero Trust logs restructure (dashboard-logs + logpush)
+/cloudflare-one/insights/logs/audit-logs/ /cloudflare-one/insights/logs/dashboard-logs/access-authentication-logs/ 301
+/cloudflare-one/insights/logs/gateway-logs/ /cloudflare-one/insights/logs/dashboard-logs/gateway-logs/ 301
+/cloudflare-one/insights/logs/gateway-logs/manage-pii/ /cloudflare-one/insights/logs/dashboard-logs/gateway-logs/manage-pii/ 301
+/cloudflare-one/insights/logs/posture-logs/ /cloudflare-one/insights/logs/dashboard-logs/posture-logs/ 301
+/cloudflare-one/insights/logs/scim-logs/ /cloudflare-one/insights/logs/dashboard-logs/scim-logs/ 301
+/cloudflare-one/insights/logs/tunnel-audit-logs/ /cloudflare-one/insights/logs/dashboard-logs/tunnel-audit-logs/ 301
+/cloudflare-one/insights/logs/enable-logs/ /cloudflare-one/insights/logs/logpush/email-security-logs/ 301
+/cloudflare-one/insights/logs/use-logpush-with-ids/ /cloudflare-one/insights/logs/logpush/ids-logs/ 301
+/cloudflare-one/insights/logs/filter-views/ /cloudflare-one/insights/logs/logpush/network-firewall-log-filters/ 301
+/cloudflare-one/remote-browser-isolation/canvas-rendering/ /cloudflare-one/remote-browser-isolation/canvas-remoting/ 301
+/cloudflare-one/networks/resolvers-and-proxies/ /cloudflare-one/traffic-controls/ 301
+/cloudflare-one/networks/resolvers-and-proxies/dns/ /cloudflare-one/traffic-controls/resolver-endpoints/ 301
+/cloudflare-one/networks/resolvers-and-proxies/dns/locations/ /cloudflare-one/traffic-controls/resolver-endpoints/ 301
+/cloudflare-one/networks/resolvers-and-proxies/dns/locations/dns-resolver-ips/ /cloudflare-one/traffic-controls/resolver-endpoints/dns-resolver-ips/ 301
+/cloudflare-one/networks/resolvers-and-proxies/dns/dns-over-tls/ /cloudflare-one/traffic-controls/resolver-endpoints/dns-over-tls/ 301
+/cloudflare-one/networks/resolvers-and-proxies/dns/dns-over-https/ /cloudflare-one/traffic-controls/resolver-endpoints/dns-over-https/ 301
+/cloudflare-one/networks/resolvers-and-proxies/proxy-endpoints/ /cloudflare-one/traffic-controls/proxy-endpoints/ 301
+/cloudflare-one/networks/resolvers-and-proxies/proxy-endpoints/configure-pac-file-on-device/ /cloudflare-one/traffic-controls/proxy-endpoints/configure-pac-file-on-device/ 301
+/cloudflare-one/networks/resolvers-and-proxies/proxy-endpoints/best-practices/ /cloudflare-one/traffic-controls/proxy-endpoints/best-practices/ 301
+/cloudflare-one/traffic-policies/ /cloudflare-one/traffic-controls/ 301
 
+# Agent setup (Windsurf rebranded to Devin Desktop)
+/agent-setup/windsurf/ /agent-setup/devin/ 301
 
+# WAF
+/waf/detections/ai-security-for-apps/log-mode-vs-production-mode/ /waf/detections/ai-security-for-apps/get-started/#7-optional-log-prompts-for-matching-rules 301
+
+# Workers tutorials & demos reorganization
+/workers/best-practices/workers-best-practices/ /workers/best-practices/ 301
+/workers/local-development/vite-plugin/ /workers/vite-plugin/ 301
+/workers/framework-guides/ai-and-agents/ /workers/framework-guides/agent-harnesses/ 301
+/workers/framework-guides/ai-and-agents/agents-sdk/ /agents/ 301
+/workers/framework-guides/ai-and-agents/langchain/ /workers/languages/python/packages/langchain/ 301
+/workers/demos/chatgpt-app/ /agents/examples/chatgpt-app/ 301
+/workers/tutorials/postgres/ /hyperdrive/examples/connect-to-postgres/ 301
+/workers/tutorials/mysql/ /hyperdrive/examples/connect-to-mysql/ 301
+/workers/tutorials/using-prisma-postgres-with-workers/ /workers/databases/third-party-integrations/prisma-postgres/ 301
+/flagship/reference/wrangler-commands/ /flagship/reference/cli-commands/ 301
 
 # ============================================================================
 # DYNAMIC REDIRECTS
+# Rules simulator (renamed from Cloudflare Trace, DEE-4058)
+/rules/trace-request/ /rules/simulator/ 301
+/rules/trace-request/how-to/ /rules/simulator/how-to/ 301
+/rules/trace-request/limitations/ /rules/simulator/limitations/ 301
+/rules/trace-request/changelog/ /rules/simulator/changelog/ 301
+
+/cloudflare-one/traffic-policies/* /cloudflare-one/traffic-controls/:splat 301
+/agents/think/* /agents/harnesses/think/:splat 301
 # ============================================================================
 
+# Cloudflare OHTTP (formerly Privacy Gateway, OHTTP Gateway, OHTTP Relay)
+/privacy-gateway/* /ohttp/relay/:splat 301
+/ohttp-gateway/* /ohttp/gateway/:splat 301
+/ohttp-relay/* /ohttp/relay/:splat 301
+
+# Agent Skills legacy discovery path
+/.well-known/skills/* /.well-known/agent-skills/:splat 301
+
+/cloudflare-one/faq/troubleshooting/* /cloudflare-one/troubleshooting/ 301
 # Pub/Sub (removed product)
 /pub-sub/* / 301
+
+# Email Routing (merged into Email Service) — catch-all for any paths not
+# enumerated in the static section above
+/email-routing/* /email-service/ 301
+/changelog/product/email-routing/* /changelog/product/email-service/ 301
 
 # AI Gateway
 /ai-gateway/providers/* /ai-gateway/usage/providers/:splat 301
@@ -2428,7 +3205,15 @@
 /*/index.html.md /:splat/index.md 301
 /1.1.1.1/other-ways-to-use-1.1.1.1/* /1.1.1.1/additional-options/:splat 301
 /changelog-next/* /changelog/post/:splat 301
-/browser-rendering/quick-actions-rest-api/* /browser-rendering/rest-api/:splat 301
+/browser-rendering/rest-api/* /browser-run/quick-actions/:splat 301
+/browser-rendering/quick-actions-rest-api/* /browser-run/quick-actions/:splat 301
+/browser-rendering/* /browser-run/:splat 301
+/sandbox/1-0-preview/* /sandbox/ 301
+/sandbox/api/* /sandbox/sdk/api/:splat 301
+/sandbox/configuration/* /sandbox/sdk/configuration/:splat 301
+/sandbox/bridge/* /sandbox/sdk/bridge/:splat 301
+/sandbox/guides/* /sandbox/sdk/guides/:splat 301
+/sandbox/platform/* /sandbox/sdk/platform/:splat 301
 /*/sitemap.xml /sitemap-index.xml 301
 /api-security/* /api-shield/:splat 301
 /api-shield/products/* /api-shield/security/:splat 301
@@ -2472,6 +3257,7 @@
 
 # Cloudflare One / Zero Trust
 /access/configuring-identity-providers/* /cloudflare-one/integrations/identity-providers/:splat 301
+/cloudflare-one/email-security/directories/manage-ms-directories/* /cloudflare-one/email-security/settings/domains-and-directories/directories/manage-integrated-directories/:splat 301
 /cloudflare-one/connections/connect-networks/install-and-setup/tunnel-guide/local/as-a-service/* /cloudflare-one/connections/connect-networks/configure-tunnels/local-management/as-a-service/:splat 301
 /cloudflare-one/connections/connect-apps/install-and-setup/deployment-guides/* /cloudflare-one/connections/connect-networks/deployment-guides/:splat 301
 /cloudflare-one/connections/connect-networks/deploy-tunnels/deployment-guides/* /cloudflare-one/connections/connect-networks/deployment-guides/:splat 301
@@ -2486,7 +3272,6 @@
 /cloudflare-one/connections/connect-devices/warp/exclude-traffic/* /cloudflare-one/team-and-resources/devices/cloudflare-one-client/configure/route-traffic/:splat 301
 /cloudflare-one/connections/connect-devices/warp/user-side-certificates/* /cloudflare-one/connections/connect-devices/user-side-certificates/:splat 301
 /cloudflare-one/connections/connect-devices/warp/warp-settings/* /cloudflare-one/team-and-resources/devices/cloudflare-one-client/configure/settings/:splat 301
-/cloudflare-one/email-security/directories/manage-ms-directories/* /cloudflare-one/email-security/directories/manage-integrated-directories/:splat 301
 /cloudflare-one/examples/* /cloudflare-one/api-terraform/access-api-examples/:splat 301
 /cloudflare-one/faq/teams-* /cloudflare-one/faq/:splat 301
 /cloudflare-one/insights/risk-score/* /cloudflare-one/team-and-resources/users/risk-score/:splat 301
@@ -2514,7 +3299,7 @@
 /cloudflare-one/policies/access/* /cloudflare-one/access-controls/policies/:splat 301
 /cloudflare-one/policies/browser-isolation/* /cloudflare-one/remote-browser-isolation/:splat 301
 /cloudflare-one/policies/data-loss-prevention/* /cloudflare-one/data-loss-prevention/:splat 301
-/cloudflare-one/policies/gateway/* /cloudflare-one/traffic-policies/:splat 301
+/cloudflare-one/policies/gateway/* /cloudflare-one/traffic-controls/:splat 301
 /cloudflare-one/team-and-resources/devices/agentless/dns/* /cloudflare-one/networks/resolvers-and-proxies/dns/:splat 301
 /cloudflare-one/api-terraform/access-api-examples/* /api/resources/zero_trust/subresources/access/subresources/policies/ 301
 
@@ -2523,7 +3308,7 @@
 /cloudflare-one/email-security/detection-settings/* /cloudflare-one/email-security/settings/detection-settings/:splat 301
 /cloudflare-one/email-security/email-monitoring/* /cloudflare-one/email-security/monitoring/:splat 301
 /cloudflare-one/email-security/phish-guard/* /cloudflare-one/email-security/phishguard/:splat 301
-/cloudflare-one/insights/email-monitoring/phish-submissions/* /cloudflare-one/email-security/settings/phish-submissions/:splat 301
+/cloudflare-one/insights/email-monitoring/phish-submissions/* /cloudflare-one/email-security/settings/submission-settings/:splat 301
 
 # Learning paths
 /learning-paths/modules/get-started/onboarding/* /learning-paths/get-started-free/onboarding/:splat 301
@@ -2555,17 +3340,23 @@
 /network-interconnect/partners/* /network-interconnect/classic-cni/set-up/partners/:splat 301
 
 # Magic WAN → Cloudflare WAN
-/magic-wan/how-to/* /cloudflare-wan/configuration/manually/how-to/:splat 301
-/magic-wan/third-party/* /cloudflare-wan/configuration/manually/third-party/:splat 301
+/magic-wan/how-to/* /cloudflare-wan/configuration/how-to/:splat 301
+/magic-wan/third-party/* /cloudflare-wan/configuration/third-party/:splat 301
 /magic-wan/connector/* /cloudflare-wan/configuration/appliance/:splat 301
 /magic-wan/configuration/connector/dhcp/* /cloudflare-wan/configuration/appliance/network-options/dhcp/:splat 301
 
+# Page Shield/Client-side security
+/page-shield/policies/* /client-side-security/rules/:splat 301
+/page-shield/* /client-side-security/:splat 301
+
 # Rules
+
 /rules/bulk-redirects/* /rules/url-forwarding/bulk-redirects/:splat 301
 /rules/url-forwarding/dynamic-redirects/* /rules/url-forwarding/single-redirects/:splat 301
 /rules/custom-error-responses/* /rules/custom-errors/:splat 301
 # WAF
 /waf/managed-rulesets/* /waf/managed-rules/:splat 301
+/waf/managed-rules/payload-logging/* /waf/payload-logging/:splat 301
 /waf/custom-rulesets/* /waf/account/custom-rulesets/:splat 301
 /waf/detections/firewall-for-ai/* /waf/detections/ai-security-for-apps/:splat 301
 /waf/exposed-credentials-check/* /waf/managed-rules/check-for-exposed-credentials/:splat 301
@@ -2581,6 +3372,7 @@
 /workers/reference/apis/* /workers/runtime-apis/:splat 301
 /workers/templates/pages/* /workers/examples/:splat 301
 /workers/observability/logging/* /workers/observability/logs/:splat 301
+/workers/testing/test-harness/* /workers/testing/test-server/:splat 301
 # Workers AI
 /workers-ai/demos/* /workers-ai/guides/demos-architectures/:splat 301
 /workers-ai/tutorials/* /workers-ai/guides/tutorials/:splat 301
@@ -2593,6 +3385,10 @@
 # Calls
 /calls/* /realtime/:splat 301
 
+# RealtimeKit SDK docs moved under Human participant
+/realtime/realtimekit/ui-kit/* /realtime/realtimekit/humans/ui-kit/:splat 301
+/realtime/realtimekit/core/* /realtime/realtimekit/humans/core/:splat 301
+
 # Magic Firewall renamed to Cloudflare Network Firewall
 /magic-firewall/* /cloudflare-network-firewall/:splat 301
 
@@ -2601,6 +3397,8 @@
 /cloudflare-wan/configuration/connector/configure-hardware-connector/* /cloudflare-wan/configuration/appliance/configure-hardware-appliance/:splat 301
 /cloudflare-wan/configuration/appliance/configure-hardware-connector/* /cloudflare-wan/configuration/appliance/configure-hardware-appliance/:splat 301
 /cloudflare-wan/configuration/connector/* /cloudflare-wan/configuration/appliance/:splat 301
+/cloudflare-wan/configuration/manually/third-party/* /cloudflare-wan/configuration/third-party/:splat 301
+/cloudflare-wan/configuration/manually/how-to/* /cloudflare-wan/configuration/how-to/:splat 301
 /magic-wan/* /cloudflare-wan/:splat 301
 
 # WAN Tunnels → Cloudflare WAN (within Cloudflare One)
@@ -2608,15 +3406,20 @@
 /cloudflare-one/networks/connectors/wan-tunnels/configuration/appliances/* /cloudflare-one/networks/connectors/cloudflare-wan/configuration/appliance/:splat 301
 /cloudflare-one/networks/connectors/wan-tunnels/configuration/appliance/configure-hardware-connector/* /cloudflare-one/networks/connectors/cloudflare-wan/configuration/appliance/configure-hardware-appliance/:splat 301
 /cloudflare-one/networks/connectors/cloudflare-wan/configuration/appliance/configure-hardware-connector/* /cloudflare-one/networks/connectors/cloudflare-wan/configuration/appliance/configure-hardware-appliance/:splat 301
+/cloudflare-one/networks/connectors/cloudflare-wan/configuration/manually/third-party/* /cloudflare-one/networks/connectors/cloudflare-wan/configuration/third-party/:splat 301
+/cloudflare-one/networks/connectors/cloudflare-wan/configuration/manually/how-to/* /cloudflare-one/networks/connectors/cloudflare-wan/configuration/how-to/:splat 301
 /cloudflare-one/networks/connectors/wan-tunnels/* /cloudflare-one/networks/connectors/cloudflare-wan/:splat 301
 
 # Multi-Cloud Networking (formerly Magic Cloud Networking)
-/magic-cloud-networking/* /multi-cloud-networking/:splat 301
+/magic-cloud-networking/* /cloudflare-wan/reference/cloud-networking/ 301
+/multi-cloud-networking/* /cloudflare-wan/reference/cloud-networking/ 301
 
 # Network Flow (formerly Magic Network Monitoring)
 /magic-network-monitoring/* /network-flow/:splat 301
 
 # Cloudflare One Client (formerly WARP Client)
+# Splat redirect for renamed posture checks folder
+/cloudflare-one/reusable-components/posture-checks/warp-client-checks/* /cloudflare-one/reusable-components/posture-checks/client-checks/:splat 301
 # Splat redirects for renamed sub-folders (most specific first)
 /cloudflare-one/team-and-resources/devices/warp/configure-warp/warp-settings/* /cloudflare-one/team-and-resources/devices/cloudflare-one-client/configure/settings/:splat 301
 /cloudflare-one/team-and-resources/devices/warp/configure-warp/warp-modes/* /cloudflare-one/team-and-resources/devices/cloudflare-one-client/configure/modes/:splat 301
@@ -2625,8 +3428,33 @@
 # Main catch-all redirect (must be last)
 /cloudflare-one/team-and-resources/devices/warp/* /cloudflare-one/team-and-resources/devices/cloudflare-one-client/:splat 301
 
+# Agents x402 (moved under agentic-payments)
+/agents/x402/* /agents/tools/payments/x402/:splat 301
+
+# AI Gateway models (unified under /ai/models/)
+/ai-gateway/models/* /ai/models/:splat 301
+
 # Changelog (individual entry route moved to /post/)
+/changelog/product/cloudflare-challenges/* /changelog/product/bots/ 301
 /changelog/2024-* /changelog/post/2024-:splat 301
 /changelog/2025-* /changelog/post/2025-:splat 301
 /changelog/2026-* /changelog/post/2026-:splat 301
 
+# Security Insights (moved from Security Center to Security)
+/security-center/security-insights/* /security/security-insights/:splat 301
+
+# Bots: signed agents deprecated -> verified bots
+/bots/concepts/bot/signed-agents/* /bots/concepts/bot/verified-bots/ 301
+
+# R2 Data Catalog promoted to a top-level product (was nested under R2)
+/r2/data-catalog/* /basin-catalog/:splat 301
+/r2-data-catalog/* /basin-catalog/:splat 301
+
+# Basin product route migrations
+/pipelines/* /basin-pipelines/:splat 301
+/r2-sql/* /basin-sql/:splat 301
+
+/style-guide/formatting/* /style-guide/style-and-grammar/formatting/:splat 301
+/style-guide/grammar/* /style-guide/style-and-grammar/grammar/:splat 301
+/style-guide/frontmatter/* /style-guide/build-the-page/frontmatter/:splat 301
+/style-guide/components/* /style-guide/build-the-page/components/:splat 301

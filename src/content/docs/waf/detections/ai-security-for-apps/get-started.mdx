@@ -1,5 +1,8 @@
 ---
 pcx_content_type: get-started
+description: Enable AI Security for Apps to scan requests to AI-powered endpoints.
+products:
+  - waf
 title: Get started with AI Security for Apps
 tags:
   - AI
@@ -19,10 +22,10 @@ import {
 
 ## 1. Turn on AI Security for Apps
 
-<Tabs syncKey="dashNewNav"> <TabItem label="New dashboard" icon="rocket">
+<Tabs syncKey="dashNewNav"> <TabItem label="Dashboard" icon="rocket">
 
 :::note
-AI Security for Apps (formerly Firewall for AI) is only available in the new [application security dashboard](/security/).
+AI Security for Apps (formerly Firewall for AI) is only available in the [application security dashboard](/security/).
 :::
 
 <Steps>
@@ -41,71 +44,45 @@ AI Security for Apps (formerly Firewall for AI) is only available in the new [ap
 Enable the feature using a `PUT` request similar to the following:
 
 ```bash
-curl "https://api.cloudflare.com/client/v4/zones/$ZONE_ID/firewall-for-ai/settings" \
+curl "https://api.cloudflare.com/client/v4/zones/$ZONE_ID/ai-security/settings" \
 --request PUT \
 --header "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
---json '{ "pii_detection_enabled": true }'
+--json '{ "enabled": true }'
 ```
+
+</TabItem> <TabItem label="Terraform">
+
+<Render file="detections/ai-security-for-apps-enable-terraform" product="waf" />
 
 </TabItem> </Tabs>
 
-## 2. Save or add an LLM-related endpoint
+## 2. Review or add an LLM-related operation
 
 Once you have [onboarded your domain](/fundamentals/manage-domains/add-site/) to Cloudflare and some API traffic has already been [proxied by Cloudflare](/dns/proxy-status/), the Cloudflare dashboard will start showing [discovered endpoints](/api-shield/security/api-discovery/).
 
-Save the relevant endpoint receiving LLM-related traffic to [Endpoint Management](/api-shield/management-and-monitoring/endpoint-management/) once it has been discovered, or add the endpoint manually.
-
-<Tabs syncKey="dashNewNav"> <TabItem label="New dashboard" icon="rocket">
+In [Web Assets](/security/web-assets/manage-operations/), save the relevant discovered operation receiving LLM-related traffic to move it into the `full` state. If Cloudflare did not discover the operation, add it manually.
 
 <Steps>
 
-1. In the Cloudflare dashboard, go to the **Web assets** page.
+1. In the Cloudflare dashboard, go to the **Web Assets** page.
 
    <DashButton url="/?to=/:account/:zone/security/web-assets" />
 
 2. Go to the **Discovery** tab.
-3. Find the endpoint receiving requests with LLM prompts in the list and select **Save** next to the endpoint.
+3. Find the candidate operation receiving requests with LLM prompts and select **Save** to move it into the `full` state.
 
 </Steps>
-
-</TabItem> <TabItem label="Old dashboard">
-
-<Steps>
-
-1. Log in to the [Cloudflare dashboard](https://dash.cloudflare.com/login), and select your account and domain.
-2. Go to **Security** > **API Shield**.
-3. Go to the **Discovery** tab.
-4. Find the endpoint receiving requests with LLM prompts in the list and select **Save** next to the endpoint.
-
-</Steps>
-
-</TabItem> </Tabs>
 
 If you did not find the endpoint in the **Discovery** tab, you can add it manually:
 
-<Tabs syncKey="dashNewNav"> <TabItem label="New dashboard" icon="rocket">
-
 <Steps>
 
-1. Go to the **Endpoints** tab.
-2. Select **Add endpoints** > **Manually add**.
-3. Choose the method from the dropdown menu and add the path and hostname for the endpoint.
-4. Select **Add endpoints**.
+1. Go to the **Operations** tab.
+2. Select **Add operation** > **Manually add**.
+3. Choose the method and add the hostname pattern and path pattern for the operation.
+4. Select **Add operation**.
 
 </Steps>
-
-</TabItem> <TabItem label="Old dashboard">
-
-<Steps>
-
-1. Go to the **Endpoint Management** tab.
-2. Select **Add endpoints** > **Manually add**.
-3. Choose the method from the dropdown menu and add the path and hostname for the endpoint.
-4. Select **Add endpoints**.
-
-</Steps>
-
-</TabItem> </Tabs>
 
 In the context of this guide, consider an example endpoint with the following properties:
 
@@ -119,35 +96,28 @@ You must [label endpoints](/api-shield/management-and-monitoring/endpoint-labels
 
 Add the `cf-llm` label to the endpoint you added:
 
-<Tabs syncKey="dashNewNav"> <TabItem label="New dashboard" icon="rocket">
-
 <Steps>
 
-<Render
-	file="labels-add"
-	product="api-shield"
-	params={{ labelName: "cf-llm" }}
-/>
+1. In the Cloudflare dashboard, go to the **Web assets** page.
+
+   <DashButton url="/?to=/:account/:zone/security/web-assets" />
+
+2. In the **Endpoints** tab, choose the endpoint that you want to label.
+3. Select **Edit endpoint labels**.
+4. Add the <code>cf-llm</code> label to the endpoint.
+5. Select **Save labels**.
 
 </Steps>
-
-</TabItem> <TabItem label="Old dashboard">
-
-<Steps>
-
-<Render
-	file="labels-add-old-nav"
-	product="api-shield"
-	params={{ labelName: "cf-llm" }}
-/>
-
-</Steps>
-
-</TabItem> </Tabs>
 
 Once you add a label to the endpoint, Cloudflare will start labeling incoming traffic for the endpoint with the label you selected.
 
-## 4. (Optional) Generate API traffic
+## 4. (Optional) Configure custom prompt extraction
+
+AI Security for Apps extracts prompts from common JSON request structures. If your application stores prompts in another supported request field or location, configure field extraction before generating test traffic.
+
+Field extraction lets you define expressions that return prompt values from supported request fields or locations. For instructions, refer to [Configure field extraction](/security/web-assets/field-extraction/).
+
+## 5. (Optional) Generate API traffic
 
 You may need to issue some `POST` requests to the endpoint so that there is some labeled traffic to review in the following step.
 
@@ -161,9 +131,9 @@ curl "https://<YOUR_HOSTNAME>/v1/messages" \
 
 The PII category for this request would be `EMAIL_ADDRESS`.
 
-## 5. Review labeled traffic and detection behavior
+## 6. Review labeled traffic and detection behavior
 
-Use [Security Analytics](/waf/analytics/security-analytics/) in the new application security dashboard to validate that Cloudflare is correctly labeling traffic for the endpoint.
+Use [Security Analytics](/waf/analytics/security-analytics/) to validate that Cloudflare is correctly labeling traffic for the endpoint.
 
 <Steps>
 
@@ -190,9 +160,17 @@ Use [Security Analytics](/waf/analytics/security-analytics/) in the new applicat
 
 </Steps>
 
-Alternatively, you can also create a custom rule with a _Log_ action (only available on Enterprise plans) to check for potentially harmful traffic related to LLM prompts. This rule will generate [security events](/waf/analytics/security-events/) that will allow you to validate your AI Security for Apps configuration.
+## 7. (Optional) Log prompts for matching rules
 
-## 6. Mitigate harmful requests
+To store prompt content for matching requests, configure [payload logging](/waf/payload-logging/configuration/) at the account or zone level. Payload logging applies to any matching custom rule that uses a field with the `cf.llm.prompt` prefix.
+
+When AI Security for Apps extracts a prompt, payload logging stores the extracted prompt. If no prompt is extracted and analysis falls back to the full request body, payload logging stores the full request body.
+
+The stored content is encrypted with your public key. You need the corresponding private key to [view the payload content](/waf/payload-logging/view/).
+
+You can use the _Log_ action to validate your AI Security for Apps configuration without mitigating requests. The _Log_ action is only available on Enterprise plans.
+
+## 8. Mitigate harmful requests
 
 [Create a custom rule](/waf/custom-rules/create-dashboard/) that blocks requests where Cloudflare detected personally identifiable information (PII) in the incoming request (as part of an LLM prompt), returning a custom JSON body:
 

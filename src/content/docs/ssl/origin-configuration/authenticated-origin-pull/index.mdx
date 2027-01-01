@@ -1,40 +1,105 @@
 ---
 pcx_content_type: concept
+products:
+  - ssl
 title: Authenticated Origin Pulls (mTLS)
 sidebar:
   order: 4
 head: []
-description: Authenticated Origin Pulls helps ensure requests to your origin
-  server come from the Cloudflare network.
-
+description: Authenticated Origin Pulls helps ensure requests to your origin server come from the Cloudflare network.
+tags:
+  - mTLS
 ---
 
-import { FeatureTable, Render } from "~/components"
+import { Render } from "~/components";
 
 Authenticated Origin Pulls (AOP) helps ensure requests to your origin server come from the Cloudflare network, which provides an additional layer of security on top of [Full](/ssl/origin-configuration/ssl-modes/full/) or [Full (strict)](/ssl/origin-configuration/ssl-modes/full-strict/) encryption modes.
 
-This authentication becomes particularly important with the [Cloudflare Web Application Firewall (WAF)](/waf/). Together with the WAF, you can make sure that **all traffic** is evaluated before receiving a response from your origin server.
+:::caution[Check your encryption mode]
+Authenticated Origin Pulls does not apply when your [SSL/TLS encryption mode](/ssl/origin-configuration/ssl-modes/) is set to **Off** or **Flexible**.
+:::
+
+If your origin accepts unauthenticated public connections, anyone who discovers its IP address can send requests directly, bypassing Cloudflare and its protections. AOP lets your origin require a client certificate from Cloudflare.
+
+:::caution[Use your own certificate to identify your zone]
+For public HTTPS origins that rely on visitor IP headers for IP-based access restrictions or rate limiting, we recommend mutual TLS (mTLS) using zone-level or per-hostname AOP with [your own certificate](#when-to-use-your-own-certificate). Configure your origin to require and verify client certificates, and restrict which certificates it accepts to your zone or hostname. A dedicated leaf certificate alone is insufficient if your origin also accepts other certificates issued by the same certificate authority (CA). Follow the [certificate trust requirements](#when-to-use-your-own-certificate).
+
+Global AOP uses a certificate shared across Cloudflare accounts. When your origin validates it, it authenticates Cloudflare's network but does not identify your account or zone. Enabling AOP in Cloudflare alone does not enforce certificate validation at your origin.
+:::
+
+:::note[Not compatible with Cloudflare Tunnel]
+AOP is not compatible with origins connected through [Cloudflare Tunnel](/cloudflare-one/networks/connectors/cloudflare-tunnel/). Tunnel uses outbound-only connections from your origin, so there is no inbound listener for Cloudflare to present a client certificate to. If your origin is reachable through Cloudflare Tunnel, origin traffic is already authenticated using the tunnel's connector credentials, and AOP settings have no effect on that hostname.
+:::
 
 ## Availability
 
-<FeatureTable id="ssl.authenticated_origin_pulls" />
+|  | Free | Pro | Business | Enterprise |
+| - | - | - | - | - |
+| Availability | Yes | Yes | Yes | Yes |
 
-## Aspects to consider
+## Configuration levels
 
-Although Cloudflare provides you a certificate to easily [configure zone-level authenticated origin pulls](/ssl/origin-configuration/authenticated-origin-pull/set-up/zone-level/), this certificate is not exclusive to your account and only guarantees that a request is coming from the Cloudflare network. If you want more strict security, you should consider [additional security measures for your origin](/fundamentals/security/protect-your-origin-server/) and upload your own certificate when setting up Authenticated Origin Pulls.
+AOP has three configuration levels. Each uses its own certificate and enablement setting, and each requires configuration on your origin server. Refer to the specific setup guides for details.
 
-Using a custom certificate is possible with both [zone-level](/ssl/origin-configuration/authenticated-origin-pull/set-up/zone-level/) and [per-hostname](/ssl/origin-configuration/authenticated-origin-pull/set-up/per-hostname/) authenticated origin pulls and is required if you need your domain to be [FIPS](https://en.wikipedia.org/wiki/Federal_Information_Processing_Standards) compliant.
+- [Global](/ssl/origin-configuration/authenticated-origin-pull/set-up/global/): Uses a Cloudflare-provided certificate that is shared across all Cloudflare accounts. Applies to all proxied traffic on the zone. This is the simplest setup but only guarantees that a request is coming from the Cloudflare network.
+
+- [Zone-level](/ssl/origin-configuration/authenticated-origin-pull/set-up/zone-level/): Uses a certificate that you upload. Applies to all proxied traffic on the zone. To distinguish your zone's traffic, use a dedicated certificate and restrict origin trust as described in [When to use your own certificate](#when-to-use-your-own-certificate). Zone-level certificates take precedence over global certificates.
+
+- [Per-hostname](/ssl/origin-configuration/authenticated-origin-pull/set-up/per-hostname/): Uses a certificate that you upload, applied to specific hostnames. Per-hostname certificates take precedence over zone-level and global certificates for the specified hostname.
 
 :::note
 
 <Render file="aop-disablement-callout" product="ssl" />
 :::
 
-## Limitations
+## Known issue: AOP levels can affect each other
 
-Authenticated Origin Pulls does not apply when your [SSL/TLS encryption mode](/ssl/origin-configuration/ssl-modes/) is set to **Off** or **Flexible**.
+Global, zone-level, and per-hostname AOP are designed to work independently. However, global AOP (the [`tls_client_auth`](/api/resources/zones/subresources/settings/methods/edit/) zone setting) and zone-level and per-hostname AOP (the [`origin_tls_client_auth`](/api/resources/origin_tls_client_auth/subresources/settings/methods/update/) endpoints) are currently managed by separate systems that do not check each other's settings before they make changes.
+
+As a result, a change at one level can stop Cloudflare from presenting a client certificate that is configured at another level. When this happens, Cloudflare sends no client certificate to your origin, even though the dashboard can still show AOP as enabled. If your origin requires a client certificate, it rejects the connection, and visitors receive HTTP `520` or `525` errors.
+
+Known triggers:
+
+- Uploading a zone-level certificate while zone-level AOP is disabled and global AOP is enabled.
+- Enabling AOP in the dashboard, and then uploading a custom certificate.
+- Uploading a certificate to the [Custom Origin Trust Store](/ssl/origin-configuration/custom-origin-trust-store/).
+
+Deleting the certificate you uploaded does not restore certificate presentation.
+
+### Restore certificate presentation
+
+Treat this as a recovery step, and run it in a maintenance window if your origin requires a client certificate. Repeating an upload or deletion on a production zone to test the behavior can cause another interruption.
+
+If your origin stops receiving a client certificate after one of these changes:
+
+1. Turn global AOP off, and then turn it on again. Use the **Global** toggle on the **Authenticated Origin Pulls** tab, or the `tls_client_auth` zone setting.
+2. If your origin still does not receive a client certificate, re-enable zone-level AOP. This restores certificate presentation in some cases.
+3. Check your origin logs to confirm that Cloudflare presents the expected client certificate.
+
+### Reduce the risk of an outage
+
+Before you upload or change AOP certificates on a production zone:
+
+- Configure your origin to trust both the certificate it accepts today and the new certificate or CA.
+- If global AOP is enabled and you plan to use zone-level AOP, enable zone-level AOP first with the [Set Enablement for Zone](/api/resources/origin_tls_client_auth/subresources/settings/methods/update/) endpoint, and then upload your zone-level certificate.
+- After each change, confirm in your origin logs that Cloudflare presents the expected client certificate. A successful upload response or an `active` certificate status does not confirm this.
+- Try the change on a non-critical zone or a small number of hostnames first.
+- Do not stop trusting your previous certificate until Cloudflare has successfully presented the new certificate for a sustained period.
+
+These steps reduce the risk but do not remove it, and you should not rely on disabling or deleting an uploaded certificate to roll back.
+
+## When to use your own certificate
+
+Global AOP uses a Cloudflare-provided certificate shared across all accounts. Validating this certificate authenticates the Cloudflare network but does not identify your account or zone. To distinguish traffic for your zone or hostname, set up [zone-level](/ssl/origin-configuration/authenticated-origin-pull/set-up/zone-level/) or [per-hostname](/ssl/origin-configuration/authenticated-origin-pull/set-up/per-hostname/) AOP with a dedicated certificate, and enforce client certificate validation at your origin.
+
+Configure your origin to trust only a CA dedicated to that zone or hostname. If you use a shared CA, also validate the expected leaf certificate or an explicitly allowlisted certificate identity. Certificate chain validation alone can accept other certificates issued by that CA. Reject requests with missing, untrusted, or unexpected certificates.
+
+Using your own certificate is also required for [FIPS](https://en.wikipedia.org/wiki/Federal_Information_Processing_Standards) compliance. For broader origin protection guidance, refer to [Protect your origin server](/fundamentals/security/protect-your-origin-server/).
+
+## Post-quantum certificates
+
+Zone-level and per-hostname AOP support ML-DSA (FIPS 204) post-quantum client certificates. Refer to [Post-quantum signatures](/ssl/post-quantum-cryptography/pqc-to-origin/#post-quantum-signatures) for certificate generation and upload guidance.
 
 ## Related topics
 
-* [SSL/TLS Encryption Modes](/ssl/origin-configuration/ssl-modes/)
-* [Cloudflare Tunnel](/cloudflare-one/networks/connectors/cloudflare-tunnel/)
+- [SSL/TLS Encryption Modes](/ssl/origin-configuration/ssl-modes/)

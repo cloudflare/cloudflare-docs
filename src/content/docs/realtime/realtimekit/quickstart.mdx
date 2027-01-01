@@ -1,11 +1,14 @@
 ---
 pcx_content_type: navigation
 title: Quickstart
+description: Set up RealtimeKit in your application with API tokens, SDK installation, and your first meeting.
 sidebar:
   order: 2
+products:
+  - realtime
 ---
 
-import { Render } from "~/components";
+import { Render, YouTube } from "~/components";
 import RTKSDKSelector from "~/components/realtimekit/RTKSDKSelector/RTKSDKSelector.astro";
 import RTKCodeSnippet from "~/components/realtimekit/RTKCodeSnippet/RTKCodeSnippet.astro";
 
@@ -19,15 +22,7 @@ To integrate RealtimeKit in your application, you must have a [Cloudflare accoun
 
 _Optional:_ Alternatively, [create tokens programmatically via the API](/fundamentals/api/how-to/create-via-api/). Please ensure your access policy includes the **Realtime** permission.
 
-<iframe
-	style="width: 100%; height: auto; aspect-ratio: 16 / 9;"
-	src="https://www.youtube.com/embed/z4ZQIjN3I7k?si=iVO7F5wbhQXAqBB2"
-	title="YouTube video player"
-	frameborder="0"
-	allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-	referrerpolicy="strict-origin-when-cross-origin"
-	allowfullscreen
-></iframe>
+<YouTube id="z4ZQIjN3I7k" />
 
 ### Installation
 
@@ -218,18 +213,21 @@ http://localhost:5173?authToken=<auth_token>
 </RTKCodeSnippet>
 
 <RTKCodeSnippet id="web-angular">
-	Load the RTKComponentsModule into your app module. This is typically the app.module.ts file.
+	Load the RealtimeKitComponentsModule into your app module. This is typically the app.module.ts file.
 	This allows you to use the UI components in your component HTML files.
 
     ```ts
     import { NgModule } from '@angular/core';
     import { BrowserModule } from '@angular/platform-browser';
-    import { RTKComponentsModule } from '@cloudflare/realtimekit-angular';
+    import { RealtimeKitComponentsModule } from '@cloudflare/realtimekit-angular-ui';
     import { AppComponent } from './app.component';
+    import { ViewChild } from '@angular/core';
+    import RealtimeKitClient from '@cloudflare/realtimekit';
+    import { RtkMeeting } from '@cloudflare/realtimekit-angular-ui';
 
     @NgModule({
     declarations: [AppComponent],
-    imports: [BrowserModule, RTKComponentsModule],
+    imports: [BrowserModule, RealtimeKitComponentsModule],
     providers: [],
     bootstrap: [AppComponent],
     })

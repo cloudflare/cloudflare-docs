@@ -1,6 +1,9 @@
 ---
 title: Letter of Agency
 pcx_content_type: concept
+description: Letter of Agency requirements for onboarding IP prefixes to Cloudflare.
+products:
+  - byoip
 sidebar:
   order: 3
 head:
@@ -10,9 +13,9 @@ head:
 
 import { Render } from "~/components";
 
-A Letter of Agency (LOA) - sometimes referred to as a Letter of Authorization - is a document that authorizes Cloudflare to announce prefixes on behalf of another entity. The LOA is required by Cloudflare's transit providers so they can accept the routes Cloudflare advertises on behalf of another entity.
+A Letter of Agency (LOA), sometimes referred to as a Letter of Authorization, is a document that authorizes Cloudflare to announce your IP prefixes on your behalf. Cloudflare's transit providers — the upstream networks that Cloudflare peers with to exchange routing information — require an LOA before they will accept the routes Cloudflare advertises for you.
 
-The letter must contain both the prefixes you are authorizing Cloudflare to announce and which ASN they will be announced under. Cloudflare can announce a prefix under your ASN or you can use Cloudflare's ASN, which is AS13335.
+The LOA must specify the prefixes you are authorizing Cloudflare to announce and the autonomous system number (ASN) they will be announced under. You can use your own ASN or Cloudflare's ASN (AS13335).
 
 ## Requirements
 
@@ -24,12 +27,14 @@ The letter must contain both the prefixes you are authorizing Cloudflare to anno
 
 ## Auto-generated LOA
 
-If you are onboarding your own IPs via the [self-serve flow](/byoip/get-started/), you can set `delegate_loa_creation` (in the [Add Prefix API call](/api/resources/addressing/subresources/prefixes/methods/create/)) to `true` . This will allow Cloudflare to automatically generate the LOA, speeding up the process.
+If you onboard your prefix with the [self-serve flow](/byoip/get-started/), set `delegate_loa_creation` to `true` in the [Add Prefix](/api/resources/addressing/subresources/prefixes/methods/create/) request. This setting authorizes Cloudflare to generate the LOA on your behalf. Cloudflare generates the LOA after your prefix passes validation.
 
 Auto-generated LOAs rely on [RPKI-signed ROAs](/byoip/concepts/route-filtering-rpki/) and [ownership validation](/byoip/get-started/#validate-prefix-ownership) checks.
 
+If you cannot authorize Cloudflare to generate the LOA, use the manual onboarding process. Contact your account team, and send your LOA with the onboarding request.
+
 ## Template
 
-If you need to create an LOA document, you can use the template below.
+If you onboard your prefix manually, use the following template to create the LOA. Send the LOA to your account team with your onboarding request.
 
 <Render file="loa" product="byoip" />

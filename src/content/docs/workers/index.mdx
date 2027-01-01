@@ -1,12 +1,14 @@
 ---
 title: Cloudflare Workers
-
+description: Build and deploy serverless applications across Cloudflare's global network with Workers.
 pcx_content_type: overview
 sidebar:
   order: 1
 head:
   - tag: title
     content: Overview
+products:
+  - workers
 ---
 
 import { Description, RelatedProduct, LinkButton } from "~/components";
@@ -20,7 +22,7 @@ import { Description, RelatedProduct, LinkButton } from "~/components";
 With Cloudflare Workers, you can expect to:
 
 - Deliver fast performance with high reliability anywhere in the world
-- Build full-stack apps with your framework of choice, including [React](/workers/framework-guides/web-apps/react/), [Vue](/workers/framework-guides/web-apps/vue/), [Svelte](/workers/framework-guides/web-apps/sveltekit/), [Next](/workers/framework-guides/web-apps/nextjs/), [Astro](/workers/framework-guides/web-apps/astro/), [React Router](/workers/framework-guides/web-apps/react-router/), [and more](/workers/framework-guides/)
+- Build full-stack apps with your framework of choice, including [React](/workers/framework-guides/web-apps/react/), [Vue](/workers/framework-guides/web-apps/vue/), [Svelte](/workers/framework-guides/web-apps/sveltekit/), [Next](/workers/framework-guides/web-apps/nextjs/), [Astro](/workers/framework-guides/web-apps/astro/), [React Router](/workers/framework-guides/web-apps/react-router/), [fate](/workers/framework-guides/web-apps/fate/), [and more](/workers/framework-guides/)
 - Use your preferred language, including [JavaScript](/workers/languages/javascript/), [TypeScript](/workers/languages/typescript/), [Python](/workers/languages/python/), [Rust](/workers/languages/rust/), [and more](/workers/runtime-apis/webassembly/)
 - Gain deep visibility and insight with built-in [observability](/workers/observability/logs/)
 - Get started for free and grow with flexible [pricing](/workers/platform/pricing/), affordable at any scale
@@ -73,7 +75,7 @@ Get started with your first project:
 
 ## Integrate with Workers
 
-Connect to external services like databases, APIs, and storage via [Bindings](/workers/runtime-apis/bindings/), enabling functionality with just a few lines of code:
+Connect to Cloudflare services like databases, APIs, and storage via [Bindings](/workers/runtime-apis/bindings/), or authenticate directly to AWS, Google Cloud, Anthropic, OpenAI, and any other OpenID Connect (OIDC) workload identity provider without storing static API keys using [Federated credentials (OIDC)](/workers/configuration/federated-credentials/):
 
 **Storage**
 
@@ -133,7 +135,7 @@ Zero-egress object storage for cost-efficient data access.
 
 </RelatedProduct>
 
-<RelatedProduct header="Browser Rendering" href="/browser-rendering/" product="browser-rendering">
+<RelatedProduct header="Browser Run" href="/browser-run/" product="browser-run">
 
 Programmatic serverless browser instances.
 

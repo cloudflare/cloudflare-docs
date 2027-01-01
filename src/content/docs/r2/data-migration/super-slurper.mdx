@@ -1,11 +1,14 @@
 ---
 title: Super Slurper
+description: Copy objects from other cloud providers to R2 in a one-off bulk migration job.
 pcx_content_type: how-to
 learning_center:
   title: What is data migration?
   link: https://www.cloudflare.com/learning/cloud/what-is-data-migration/
 sidebar:
   order: 1
+products:
+  - r2
 ---
 
 import { InlineBadge, Render, DashButton } from "~/components";
@@ -123,7 +126,7 @@ To create credentials with your custom role:
 
 1. Log in to your Google Cloud console.
 2. Go to **IAM & Admin** > **Service Accounts**.
-3. Create a service account with the your custom role.
+3. Create a service account with your custom role.
 4. Go to the **Keys** tab of the service account you created.
 5. Select **Add Key** > **Create a new key** and download the JSON key file.
 

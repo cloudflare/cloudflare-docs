@@ -3,15 +3,13 @@ pcx_content_type: configuration
 title: Dynamic Worker Loaders
 head: []
 description: The Dynamic Worker Loader API, which allows dynamically spawning isolates that run arbitrary code.
+products:
+  - workers
 ---
 
-import { Type, MetaInfo, WranglerConfig } from "~/components";
+import { MetaInfo, Render, Type, WranglerConfig } from "~/components";
 
-:::note[Dynamic Worker Loading is in closed beta]
-
-The Worker Loader API is available in local development with Wrangler and workerd. But to run dynamic Workers on Cloudflare, you must [sign up for the closed beta](https://forms.gle/MoeDxE9wNiqdf8ri9).
-
-:::
+<Render file="local-development-security" product="workers" />
 
 A Worker Loader binding allows you to load additional Workers containing arbitrary code at runtime.
 
@@ -24,13 +22,13 @@ Worker Loaders also enable **sandboxing** of code, meaning that you can strictly
 - You can arrange to intercept or simply block all network requests made by the Worker within.
 - You can supply the sandboxed Worker with custom bindings to represent specific resources which it should be allowed to access.
 
-With proper sandboxing configured, you can safely run code you do not trust in a dynamic isolate.
+When deployed to Cloudflare, properly configured Dynamic Workers can run code you do not trust in a dynamic isolate.
 
-## Codemode
+## Code Mode
 
-A primary use case for Dynamic Worker Loaders is [Codemode](/agents/api-reference/codemode/) in the [Agents SDK](/agents/). Codemode converts your tools into typed TypeScript APIs and gives the LLM a single "write code" tool. The generated code runs in an isolated Worker sandbox, which lets AI agents chain multiple tool calls in one execution and reduces round-trips through the model.
+A primary use case for Dynamic Worker Loaders is [Code Mode](/agents/tools/codemode/) in the [Agents SDK](/agents/). Code Mode converts your tools into typed TypeScript APIs and gives the LLM a single "write code" tool. The generated code runs in an isolated Worker sandbox, which lets AI agents chain multiple tool calls in one execution and reduces round-trips through the model.
 
-Codemode works with both standard AI SDK tools and [MCP](/agents/model-context-protocol/) tools.
+Code Mode makes [AI SDK tools](/agents/tools/codemode/ai-sdk/), tools from an [MCP client connection](/agents/tools/codemode/mcp/), and [OpenAPI operations](/agents/tools/codemode/openapi/) available to model-written code.
 
 ## Basic usage
 
@@ -101,15 +99,13 @@ To add a dynamic worker loader binding to your worker, add it to your Wrangler c
 
 </WranglerConfig>
 
+The local `workerd` runtime does not enforce a dynamic Worker's [`limits.cpuMs`](#limits) CPU budget. Use a [Worker Preview](/workers/previews/) to test CPU-limit failures on Cloudflare before deploying to production. Add the binding under `previews.worker_loaders` too. Previews do not inherit it from the top level.
+
 ## API Reference
 
 ### `get`
 
-<code>
-	get(id <Type text="string" />, getCodeCallback{" "}
-	<Type text="() => Promise<WorkerCode>" />
-	): <Type text="WorkerStub" />
-</code>
+<code>get(id <Type text="string" />, getCodeCallback <Type text="() => Promise<WorkerCode>" /> ): <Type text="WorkerStub" /></code>
 
 Loads a Worker with the given ID, returning a `WorkerStub` which may be used to invoke the Worker.
 
@@ -141,6 +137,10 @@ An optional list of [compatibility flags](/workers/configuration/compatibility-f
 
 If true, then experimental compatibility flags will be permitted in `compatibilityFlags`. In order to set this, the worker calling the loader must itself have the compatibility flag `"experimental"` set. Experimental flags cannot be enabled in production.
 
+#### `limits`
+
+Optional resource limits for the dynamic Worker. Refer to [Custom resource limits](/dynamic-workers/usage/limits/) for `cpuMs`, `subRequests`, and configuration examples.
+
 #### <code>mainModule <Type text="string" /></code>
 
 The name of the Worker's main module. This must be one of the modules listed in `modules`.
@@ -160,7 +160,7 @@ A module's content can also be specified as an object, in order to specify its t
 
 :::caution[Warning]
 
-While Dynamic Isolates support Python, please note that at this time, Python Workers are much slower to start than JavaScript Workers, which may defeat some of the benefits of dynamic isolate loading. They may also be priced differently, when Worker Loaders become generally available.
+While Dynamic Isolates support Python, please note that at this time, Python Workers are much slower to start than JavaScript Workers, which may defeat some of the benefits of dynamic isolate loading.
 
 :::
 
@@ -213,7 +213,7 @@ Using this, you can provide custom bindings to the Worker.
 
 `env` is serialized and transferred into the dynamic Worker, where it is used directly as the value of `env` there. It may contain:
 
-- [Structured clonable types](https://developer.mozilla.org/en-US/docs/Web/API/Web_Workers_API/Structured_clone_algorithm).
+- [Structured cloneable types](https://developer.mozilla.org/en-US/docs/Web/API/Web_Workers_API/Structured_clone_algorithm).
 - [Service Bindings](/workers/runtime-apis/bindings/service-bindings), including [loopback bindings from `ctx.exports`](/workers/runtime-apis/context/#exports).
 
 The second point is the key to creating custom bindings: you can define a binding with any arbitrary API, by defining a [`WorkerEntrypoint` class](/workers/runtime-apis/bindings/service-bindings/rpc) implementing an RPC API, and then giving it to the dynamic Worker as a Service Binding.

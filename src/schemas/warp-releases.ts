@@ -1,4 +1,4 @@
-import { z } from "astro:schema";
+import { z } from "astro/zod";
 
 export const warpReleasesSchema = z
 	.object({
@@ -9,15 +9,11 @@ export const warpReleasesSchema = z
 		packageURL: z.string(),
 		platformName: z.enum(["Windows", "macOS", "Linux"]),
 		linuxPlatforms: z.record(z.string(), z.number()).optional(),
+		// Sizes of the headless `cloudflare-mesh` package, for releases that ship one.
+		linuxHeadlessPlatforms: z.record(z.string(), z.number()).optional(),
 	})
 	.refine(
 		(val) => {
-			if (val.platformName === "Linux") {
-				if (!val.linuxPlatforms) {
-					console.log(val.version);
-				}
-			}
-
 			if (val.platformName !== "Linux" && !val.packageSize) return false;
 			if (val.platformName === "Linux" && !val.linuxPlatforms) return false;
 

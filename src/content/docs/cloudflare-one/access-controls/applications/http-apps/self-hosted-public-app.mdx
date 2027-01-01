@@ -1,30 +1,98 @@
 ---
 pcx_content_type: how-to
+products:
+  - cloudflare-one
 title: Publish a self-hosted application to the Internet
+description: Publish a self-hosted web application with Cloudflare Access.
 sidebar:
   order: 2
   label: Self-hosted public application
 ---
 
-import { Render, Stream } from "~/components";
+import { Render, Steps, Stream, TabItem, Tabs } from "~/components";
 
 You can securely publish internal tools and applications by adding Cloudflare Access as an authentication layer between the end user and your origin server.
 
-This guide covers how to make a web application accessible to anyone on the Internet via a public hostname. If you would like to make the application available over a private IP or hostname, refer to [Add a self-hosted private application](/cloudflare-one/access-controls/applications/non-http/self-hosted-private-app/).
+This page describes how to make a web application accessible to anyone on the Internet via a public hostname. To make the application available over a private IP or hostname, refer to [Add a self-hosted private application](/cloudflare-one/access-controls/applications/non-http/self-hosted-private-app/).
 
 ## Prerequisites
 
 - An [active domain on Cloudflare](/fundamentals/manage-domains/add-site/)
 - Domain uses either a [full setup](/dns/zone-setups/full-setup/) or a [partial (`CNAME`) setup](/dns/zone-setups/partial-setup/)
 
+:::note
+If your domain uses a [partial (`CNAME`) setup](/dns/zone-setups/partial-setup/), refer to [Partial (CNAME) setup](#partial-cname-setup) for additional DNS configuration steps.
+:::
+
 ## 1. Add your application to Access
 
-<Stream id="68749ece14a062ff81eeb1079e0325ed" title="How to set up Cloudflare Access" thumbnail="https://pub-d9bf66e086fb4b639107aa52105b49dd.r2.dev/tunnel%203_%20set%20up%20access.png" />
+<Stream
+	id="68749ece14a062ff81eeb1079e0325ed"
+	title="How to set up Cloudflare Access"
+	thumbnail="https://pub-d9bf66e086fb4b639107aa52105b49dd.r2.dev/tunnel%203_%20set%20up%20access.png"
+/>
+
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Dashboard">
 
 <Render
 	file="access/self-hosted-app/generic-public-app"
 	product="cloudflare-one"
 />
+
+</TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+Install the [Cloudflare CLI (`cf`)](/cf/get-started/) and sign in with `cf auth login`, or set `CLOUDFLARE_API_TOKEN` to an API token with **Access: Apps and Policies Write** permission.
+
+<Steps>
+1. Find the ID of the [reusable Access policy](/cloudflare-one/access-controls/policies/policy-management/#create-a-policy) that you want to apply to the application:
+
+   ```sh
+   cf zero-trust access policies list
+   ```
+
+2. (Optional) To limit the [identity providers](/cloudflare-one/integrations/identity-providers/) that users can log in with, find their IDs:
+
+   ```sh
+   cf zero-trust identity-providers list
+   ```
+
+3. Create a JSON file that describes the application:
+
+   ```json title="app.json"
+   {
+   	"name": "Internal wiki",
+   	"type": "self_hosted",
+   	"destinations": [{ "type": "public", "uri": "wiki.example.com" }],
+   	"policies": [{ "id": "<POLICY_ID>", "precedence": 1 }],
+   	"allowed_idps": ["<IDP_ID>"],
+   	"auto_redirect_to_identity": true,
+   	"session_duration": "24h",
+   	"app_launcher_visible": true
+   }
+   ```
+
+   - `destinations`: The public hostnames and paths that the application protects, for example `wiki.example.com/admin`. The hostname must belong to a domain in your Cloudflare account. To add more hostnames, add more `public` entries.
+   - `policies`: The reusable policies to apply, in order of precedence.
+   - `allowed_idps`: The identity providers that users can log in with. If you omit this field, all of your identity providers are allowed.
+   - `auto_redirect_to_identity`: Corresponds to **Apply instant authentication**. Requires exactly one identity provider in `allowed_idps`.
+   - `session_duration`: How long the [application token](/cloudflare-one/access-controls/access-settings/session-management/#application-session-duration) is valid.
+   - `app_launcher_visible`: Whether the application appears in the [App Launcher](/cloudflare-one/access-controls/access-settings/app-launcher/).
+
+4. Create the application with [`cf zero-trust access applications create`](/cloudflare-one/access-controls/cli-commands/#cf-zero-trust-access-applications-create):
+
+   ```sh
+   cf zero-trust access applications create --body "$(cat app.json)"
+   ```
+
+5. Note the `id` and `aud` in the output. You need the `aud` tag to [validate the Access token](#3-validate-the-access-token).
+</Steps>
+
+To change the application later, run `cf zero-trust access applications update <APP_ID> --body "$(cat app.json)"`. The update replaces the whole application, so the file must include every setting that you want to keep.
+
+</TabItem>
+</Tabs>
 
 ## 2. Connect your origin to Cloudflare
 
@@ -34,13 +102,55 @@ This guide covers how to make a web application accessible to anyone on the Inte
 We recommend [creating an Access application](#1-add-your-application-to-access) before setting up the tunnel route. If you do not have an Access application in place, the published application will be available to anyone on the Internet.
 :::
 
-If your application is already publicly routable, a Tunnel is not strictly required. However, you will then need to protect your origin IP using [other methods](/fundamentals/security/protect-your-origin-server/).
+If your application is already publicly routable, a tunnel is not strictly required. However, you will then need to protect your origin IP using [other methods](/fundamentals/security/protect-your-origin-server/).
 
 ## 3. Validate the Access token
 
 <Render file="access/secure-tunnel-with-access" product="cloudflare-one" />
 
 Users can now connect to your self-hosted application after authenticating with Cloudflare Access.
+
+## Make specific paths public
+
+Use a public path override to make a path such as `/health` public without creating a second Access application with a Bypass policy. Configure the override on a public hostname in your existing self-hosted application. Requests that do not match the override are still subject to Access policies.
+
+:::caution
+Matching requests skip Access authentication and all Access policy checks. They do not fall through to a broader or catch-all Access application. Add overrides only for paths that are safe for anyone to reach.
+:::
+
+<Steps>
+
+1. In the [Cloudflare dashboard](https://dash.cloudflare.com/), go to **Zero Trust** > **Access controls** > **Applications**.
+2. Open the menu for your self-hosted application and select **Edit**.
+3. Go to **Destinations**. Under **Public path overrides**, select **Manage public paths**.
+4. For the hostname you want to update, enter a pattern, then select **Add path pattern**. Use `/health` for an exact path or `/assets/*` to match paths under `/assets/`. A pattern does not include an implicit wildcard. To match both `/health` and `/health/`, add them separately.
+5. Select **Apply**, then select **Save** on the application. The override does not take effect until you save the application.
+6. In a private browser window, verify that the public path reaches your origin without an Access prompt and that a path outside the override still requires Access.
+
+</Steps>
+
+To restore Access protection for a path, remove its pattern in **Manage public paths**, select **Apply**, and save the application.
+
+## Partial (CNAME) setup
+
+If your domain uses a [partial (`CNAME`) setup](/dns/zone-setups/partial-setup/), Cloudflare does not manage your DNS zone. You must manually create DNS records at your external provider after adding a published application route to your tunnel.
+
+### Add a published application route
+
+In the tunnel configuration, [add a published application route](/cloudflare-one/networks/routes/add-routes/#add-a-published-application-route) that maps a hostname to your internal service. For example, set the hostname to `app.example.com` and point it to `http://localhost:8080`.
+
+### Create a CNAME record at your DNS provider
+
+In a [full DNS setup](/dns/zone-setups/full-setup/), Cloudflare automatically creates DNS records when you add a published application route to a tunnel. In a partial (`CNAME`) setup, you must add a CNAME record at the DNS provider that hosts your domain (your authoritative DNS provider).
+
+At your external DNS provider, create a CNAME record with the following values:
+
+- **Name**: The hostname you configured in the tunnel (for example, `app.example.com`)
+- **Target**: `<HOSTNAME>.cdn.cloudflare.net` (for example, `app.example.com.cdn.cloudflare.net`)
+
+:::note
+The zone apex (for example, `example.com`) cannot use a CNAME record due to [DNS specification restrictions](https://datatracker.ietf.org/doc/html/rfc1912#section-2.4). Some DNS providers work around this with [CNAME flattening](/dns/zone-setups/partial-setup/#cname-flattening), which resolves the CNAME at the provider level. If your provider does not support CNAME flattening, use a subdomain instead.
+:::
 
 ## Product compatibility
 

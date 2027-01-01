@@ -1,20 +1,22 @@
 ---
 pcx_content_type: concept
 title: Limits
+description: Cloudflare Queues account limits for message size, throughput, retention, and concurrency.
 sidebar:
   order: 2
-
+products:
+  - queues
 ---
 
 import { Render, WranglerConfig } from "~/components"
 
 :::caution
-The following limits apply to both Workers Paid and Workers Free plans with the exception of **Message Retention**, which is non-configurable at 24 hours for the Workers Free plan.
+The following limits apply to both Workers Paid and Workers Free plans except for queue counts and **Message Retention**, which is non-configurable at 24 hours for the Workers Free plan.
 :::
 
 | Feature                                       									| Limit                                                         |
 | ----------------------------------------------------------------| ------------------------------------------------------------- |
-| Queues                                        									| 10,000 per account								                            |
+| Queues | Workers Paid: Unlimited, with a default limit of 10,000 per account. Each queue above 10,000 costs [$0.10 per month](/queues/platform/pricing/). Workers Free: 10,000 per account. |
 | Message size                                  									| 128 KB <sup>1</sup>                                           |
 | Message retries                               									| 100                                                           |
 | Maximum consumer batch size                   									| 100 messages 								                                  |
@@ -42,7 +44,7 @@ The following limits apply to both Workers Paid and Workers Free plans with the 
 <Render file="limits_increase" product="workers" />
 
 ### Increasing Queue Consumer Worker CPU Limits
-[Queue consumer Workers](/queues/reference/how-queues-works/#consumers) are Worker scripts, and share the same [per invocation CPU limits](/workers/platform/limits/#worker-limits) as any Workers do. Note that CPU time is active processing time: not time spent waiting on network requests, storage calls, or other general I/O.
+[Queue consumer Workers](/queues/reference/how-queues-works/#consumers) are Worker scripts, and share the same [per invocation CPU limits](/workers/platform/limits/#account-plan-limits) as any Workers do. Note that CPU time is active processing time: not time spent waiting on network requests, storage calls, or other general I/O.
 
 By default, the maximum CPU time per consumer Worker invocation is set to 30 seconds, but can be increased by setting `limits.cpu_ms` in your Wrangler configuration:
 

@@ -1,86 +1,238 @@
 ---
 summary: Running a container on a schedule using Cron Triggers
 pcx_content_type: example
-title: Cron Container
+title: Cron container
 sidebar:
   order: 4
 description: Running a container on a schedule using Cron Triggers
-reviewed: 2025-06-24
+reviewed: 2026-10-01
+products:
+  - containers
 ---
 
-import { WranglerConfig } from "~/components";
+import {
+	CliVariant,
+	CliVariants,
+	PackageManagers,
+	TypeScriptExample,
+	WranglerConfig,
+} from "~/components";
 
-To launch a container on a schedule, you can use a Workers [Cron Trigger](/workers/configuration/cron-triggers/).
+Run a short container task every two minutes with a Workers [Cron Trigger](/workers/configuration/cron-triggers/). The task prints its scheduled time, then exits.
 
-For a full example, see the [Cron Container Template](https://github.com/mikenomitch/cron-container/tree/main).
+## Configure the schedule
 
-Use a cron expression in your Wrangler config to specify the schedule:
+<WranglerConfig
+	cfConfig={`import { defineConfig, defineContainer, exports, triggers } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
 
-<WranglerConfig>
-
-```json
-{
-	"name": "cron-container",
-	"main": "src/index.ts",
-	"triggers": {
-		"crons": [
-			"*/2 * * * *" // Run every 2 minutes
-		]
+const cronContainer = defineContainer({
+	name: "cron-container",
+	schedulingPolicy: "durable-object",
+	images: {
+		base: {
+			dockerfile: "./Dockerfile",
+		},
 	},
-	"containers": [
-		{
-			"class_name": "CronContainer",
-			"image": "./Dockerfile"
-		}
-	],
-	"durable_objects": {
-		"bindings": [
-			{
-				"class_name": "CronContainer",
-				"name": "CRON_CONTAINER"
-			}
-		]
+});
+
+export default defineConfig({
+	worker: {
+		name: "cron-container",
+		entrypoint,
+		compatibilityDate: "$today",
+		observability: { enabled: true },
+		triggers: [triggers.scheduled({ schedule: "*/2 * * * *" })],
+		exports: {
+			CronContainer: exports.durableObject({
+				storage: "sqlite",
+				container: cronContainer,
+			}),
+		},
 	},
-	"migrations": [
-		{
-			"new_sqlite_classes": ["CronContainer"],
-			"tag": "v1"
-		}
-	]
-}
+	containers: [cronContainer],
+});`}
+>
+
+```toml
+name = "cron-container"
+main = "src/index.ts"
+upload_source_maps = true
+compatibility_date = "$today"
+
+[observability]
+enabled = true
+
+[triggers]
+crons = ["*/2 * * * *"]
+
+[[containers]]
+class_name = "CronContainer"
+scheduling_policy = "durable_object"
+
+[containers.images.base]
+dockerfile = "./Dockerfile"
+
+[[durable_objects.bindings]]
+name = "CRON_CONTAINER"
+class_name = "CronContainer"
+
+[exports.CronContainer]
+type = "durable-object"
+storage = "sqlite"
 ```
 
 </WranglerConfig>
 
-Then in your Worker, call your Container from the "scheduled" handler:
+## Start and await the task
+
+<CliVariants>
+<CliVariant cli="wrangler">
+
+<TypeScriptExample filename="src/index.ts">
 
 ```ts
-import { Container, getContainer } from '@cloudflare/containers';
+import { DurableObject } from "cloudflare:workers";
 
-export class CronContainer extends Container {
-  sleepAfter = '10s';
+interface Env {
+	CRON_CONTAINER: DurableObjectNamespace<CronContainer>;
+}
 
-  override onStart() {
-    console.log('Starting container');
-  }
+export class CronContainer extends DurableObject<Env> {
+	private currentRun: Promise<void> | undefined;
 
-  override onStop() {
-    console.log('Container stopped');
-  }
+	run(startTime: string): Promise<void> {
+		this.currentRun ??= this.runOnce(startTime).finally(() => {
+			this.currentRun = undefined;
+		});
+		return this.currentRun;
+	}
+
+	private async runOnce(startTime: string): Promise<void> {
+		const container = this.ctx.container!;
+		if (!container.running) {
+			container.start({
+				image: container.images.base,
+				instance: "lite",
+				enableInternet: false,
+				env: { MESSAGE: `Scheduled time: ${startTime}` },
+			});
+		}
+		await container.monitor();
+	}
 }
 
 export default {
-  async fetch(): Promise<Response> {
-    return new Response("This Worker runs a cron job to execute a container on a schedule.");
-  },
-
-  async scheduled(_controller: any, env: { CRON_CONTAINER: DurableObjectNamespace<CronContainer> }) {
-    let container = getContainer(env.CRON_CONTAINER);
-    await container.start({
-      envVars: {
-				MESSAGE: "Start Time: " + new Date().toISOString(),
-      }
-    })
-  },
-};
+	fetch(): Response {
+		return new Response("This Worker runs a scheduled Container task.");
+	},
+	async scheduled(controller: ScheduledController, env: Env): Promise<void> {
+		await env.CRON_CONTAINER.getByName("cron").run(
+			new Date(controller.scheduledTime).toISOString(),
+		);
+	},
+} satisfies ExportedHandler<Env>;
 ```
+
+</TypeScriptExample>
+
+</CliVariant>
+<CliVariant cli="cf">
+
+<TypeScriptExample filename="src/index.ts">
+
+```ts
+import { DurableObject } from "cloudflare:workers";
+
+export class CronContainer extends DurableObject<Env> {
+	private currentRun: Promise<void> | undefined;
+
+	run(startTime: string): Promise<void> {
+		this.currentRun ??= this.runOnce(startTime).finally(() => {
+			this.currentRun = undefined;
+		});
+		return this.currentRun;
+	}
+
+	private async runOnce(startTime: string): Promise<void> {
+		const container = this.ctx.container!;
+		if (!container.running) {
+			container.start({
+				image: container.images.base,
+				instance: "lite",
+				enableInternet: false,
+				env: { MESSAGE: `Scheduled time: ${startTime}` },
+			});
+		}
+		await container.monitor();
+	}
+}
+
+export default {
+	fetch(): Response {
+		return new Response("This Worker runs a scheduled Container task.");
+	},
+	async scheduled(
+		controller: ScheduledController,
+		_env: Env,
+		ctx: ExecutionContext,
+	): Promise<void> {
+		await ctx.exports.CronContainer.getByName("cron").run(
+			new Date(controller.scheduledTime).toISOString(),
+		);
+	},
+} satisfies ExportedHandler<Env>;
+```
+
+</TypeScriptExample>
+
+</CliVariant>
+</CliVariants>
+
+All triggers use the same Durable Object. If a run is still active, another trigger waits for that run instead of starting a second task. This example does not queue overlapping runs or guarantee exactly-once execution. Make tasks idempotent when they modify external data.
+
+`monitor()` reports completion or failure, not HTTP readiness. Keep this task short enough to finish within the [Cron Trigger execution limits](/workers/platform/limits/#duration).
+
+## Define the task
+
+```dockerfile title="Dockerfile"
+FROM alpine:3.20
+CMD ["sh", "-c", "printf '%s\\n' \"$MESSAGE\""]
+```
+
+## Test the schedule locally
+
+<CliVariants>
+<CliVariant cli="wrangler">
+
+Start a Docker-compatible engine and use Wrangler 4.136.0 or later.
+
+<PackageManagers type="add" pkg="wrangler" dev />
+
+<PackageManagers type="exec" pkg="wrangler" args="dev --test-scheduled" />
+
+In another terminal, trigger the scheduled handler:
+
+```sh
+curl 'http://localhost:8787/__scheduled?cron=*/2+*+*+*+*'
+```
+
+</CliVariant>
+<CliVariant cli="cf">
+
+Start a Docker-compatible engine. Create a project with [`cf init`](/cf/get-started/first-worker/) (which installs `cf`, `@cloudflare/vite-plugin`, and Vite), replace `cloudflare.config.ts` and `src/index.ts` with the files in this example, add the `Dockerfile`, and run:
+
+```sh
+cf dev
+```
+
+In another terminal, trigger the scheduled handler:
+
+```sh
+curl 'http://localhost:5173/cdn-cgi/local/scheduled?cron=*/2+*+*+*+*'
+```
+
+</CliVariant>
+</CliVariants>
+
+Check the container logs for the scheduled time. After deployment, Cron Triggers invoke the handler automatically.

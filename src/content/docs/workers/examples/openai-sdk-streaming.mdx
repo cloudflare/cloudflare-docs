@@ -12,6 +12,8 @@ sidebar:
 head: []
 description: Use the OpenAI v4 SDK to stream responses from OpenAI.
 reviewed: 2023-08-16
+products:
+  - workers
 ---
 
 If you want to get started quickly, click on the button below.
@@ -49,12 +51,12 @@ export default {
 		ctx.waitUntil(
 			(async () => {
 				const stream = await openai.chat.completions.create({
-					model: "gpt-4o-mini",
+					model: "gpt-6-luna",
 					messages: [{ role: "user", content: "Tell me a story" }],
 					stream: true,
 				});
 
-				// loop over the data as it is streamed and write to the writeable
+				// loop over the data as it is streamed and write to the writable
 				for await (const part of stream) {
 					writer.write(
 						textEncoder.encode(part.choices[0]?.delta?.content || ""),
@@ -89,7 +91,7 @@ app.get("*", async (c) => {
 	});
 
 	const chatStream = await openai.chat.completions.create({
-		model: "gpt-4o-mini",
+		model: "gpt-6-luna",
 		messages: [{ role: "user", content: "Tell me a story" }],
 		stream: true,
 	});

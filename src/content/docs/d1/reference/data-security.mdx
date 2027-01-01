@@ -1,9 +1,11 @@
 ---
 title: Data security
+description: D1 encrypts data at rest and in transit, and is covered by Cloudflare's SOC 2 and ISO 27001 compliance certifications.
 pcx_content_type: concept
 sidebar:
   order: 8
-
+products:
+  - d1
 ---
 
 This page details the data security properties of D1, including:
@@ -24,7 +26,7 @@ Objects are encrypted using [AES-256](https://www.cloudflare.com/learning/ssl/wh
 
 Data transfer between a Cloudflare Worker, and/or between nodes within the Cloudflare network and D1 is secured using the same [Transport Layer Security](https://www.cloudflare.com/learning/ssl/transport-layer-security-tls/) (TLS/SSL).
 
-API access via the HTTP API or using the [wrangler](/workers/wrangler/install-and-update/) command-line interface is also over TLS/SSL (HTTPS).
+API access via the HTTP API, the [Cloudflare CLI (`cf`)](/cf/), or the [Wrangler](/workers/wrangler/install-and-update/) command-line interface is also over TLS/SSL (HTTPS).
 
 ## Compliance
 

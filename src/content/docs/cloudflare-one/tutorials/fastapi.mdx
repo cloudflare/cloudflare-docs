@@ -3,6 +3,8 @@ reviewed: 2023-06-09
 category: Access
 difficulty: Beginner
 pcx_content_type: tutorial
+products:
+  - cloudflare-one
 title: Validate the Access token with FastAPI
 tags:
   - Python
@@ -96,7 +98,7 @@ from cloudflare import validate_cloudflare
 router = APIRouter(
     prefix="/admin",
     tags=["admin"],
-    dependencies=[Depends(validate_cloudflare)]
+    dependencies=[Depends(validate_cloudflare)],
     responses={404: {"description": "Not found"}},
 )
 

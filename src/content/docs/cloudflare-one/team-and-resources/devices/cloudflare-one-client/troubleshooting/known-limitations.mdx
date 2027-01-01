@@ -1,11 +1,17 @@
 ---
 pcx_content_type: reference
+description: Reference information for Known limitations in Zero Trust.
+products:
+  - cloudflare-one
 title: Known limitations
 sidebar:
   order: 9
 head:
   - tag: title
     content: Known limitations - Cloudflare One Client
+tags:
+  - Debugging
+  - DNS
 ---
 
 import { Render } from "~/components";
@@ -36,13 +42,6 @@ The Cloudflare One Client will now reinstall its network adapter, and the Cloudf
 ## Managed network on legacy Windows Server
 
 [Managed network detection](/cloudflare-one/team-and-resources/devices/cloudflare-one-client/configure/managed-networks/) will not work when the TLS certificate is served from IIS 8.5 on Windows Server 2012 R2. To work around the limitation, move the certificate to a different host.
-
-## Split Tunnels for Microsoft 365 traffic
-
-Microsoft has recently made changes to the IP addresses used by Microsoft 365 applications (such as Microsoft Teams). Customers using the [Directly route Microsoft 365 traffic](/cloudflare-one/team-and-resources/devices/cloudflare-one-client/configure/settings/#directly-route-microsoft-365-traffic) feature will need to manually add the following IPs to their [Split Tunnels Exclude list](/cloudflare-one/team-and-resources/devices/cloudflare-one-client/configure/route-traffic/split-tunnels/#add-a-route):
-
-- `24.24.24.24/32`
-- `52.120.0.0/14`
 
 ## nslookup on Windows in DoH mode
 
@@ -174,6 +173,26 @@ Name:   connectivity-check.warp-svc
 Address: 127.0.2.3
 ```
 
+## Linux DNS domains with systemd-resolved versions earlier than 252.3
+
+On some Linux systems with `systemd-resolved` versions earlier than `252.3`, DNS domains configured on non-WARP interfaces may not resolve as expected while the Cloudflare One Client is connected. This can affect hostnames that rely on DHCP-provided search domains or interface-specific DNS routing domains.
+
+For example, commands that resolve the device hostname may take several seconds to start, or may print an error similar to:
+
+```txt
+sudo: unable to resolve host <HOSTNAME>: Temporary failure in name resolution
+```
+
+This happens because `systemd-resolved` versions earlier than `252.3` do not support the link-specific DNS configuration that the Cloudflare One Client uses on newer Linux distributions. On these systems, the Cloudflare One Client falls back to a global DNS configuration. As a result, DNS domains configured on other interfaces, such as cloud-provider or corporate network search domains, may not be routed or resolved consistently while WARP is connected.
+
+To work around this issue, upgrade to a Linux distribution with `systemd-resolved` version `252.3` or later when possible. If the issue affects local hostname resolution, add the local hostname to `/etc/hosts` so that Linux resolves it before using DNS:
+
+```sh
+echo "127.0.1.1 $(hostname)" | sudo tee -a /etc/hosts
+```
+
+Before adding the entry, check whether `/etc/hosts` already contains a mapping for the hostname. If your organization manages `/etc/hosts`, contact your administrator before changing it.
+
 ## Windows App connection issue
 
 When the Cloudflare One Client is active on a local machine, users may be unable to connect to a Windows 365 PC using the [Windows App](https://aka.ms/WindowsApp). This issue does not affect browser-based connections to Windows 365.
@@ -185,6 +204,9 @@ Microsoft previously provided a [PowerShell script](https://github.com/microsoft
 ```
 40.64.144.0/20
 51.5.0.0/16
+57.156.5.248/29
+57.156.73.192/28
+172.183.252.22/32
 2603:1061:2010::/48
 2603:1061:2011::/48
 ```
@@ -218,3 +240,35 @@ To work around this issue, you can disable Lockdown mode while keeping Always-On
 1.  In your Intune profile, disable **Lockdown mode** while keeping **Always-On VPN** enabled.
 2.  Use the [`auto_connect`](/cloudflare-one/team-and-resources/devices/cloudflare-one-client/deployment/mdm-deployment/parameters/#auto_connect) and [`switch_locked`](/cloudflare-one/team-and-resources/devices/cloudflare-one-client/deployment/mdm-deployment/parameters/#switch_locked) parameters in the managed configuration for seamless connectivity.
 3.  Instruct users to launch the Cloudflare One agent app and complete the one-time registration manually.
+
+## Repeated reinstalls on macOS with Microsoft Intune
+
+When you deploy the Cloudflare One Client `.pkg` to macOS with Microsoft Intune, Intune may repeatedly reinstall the package. Each reinstall restarts the client and briefly drops the WARP connection, and you may see the client reinstalled several times within a single Intune evaluation cycle.
+
+This affects Cloudflare One Client versions from 2026.3.566.1 — the first release with the redesigned client interface (the new client UI). The redesigned client bundles several embedded frameworks inside the application, which is what triggers the reinstall loop. This is an Intune-side detection configuration issue rather than a client defect, so apply the following workaround on any affected version.
+
+This happens because of how Intune detects whether a macOS `.pkg` app is already installed. When you upload the package, Intune automatically populates the app's **Included apps** detection list with every bundle it finds inside the package — including the roughly two dozen embedded framework bundles that ship inside the client (for example `io.flutter.flutter-macos`, `org.sparkle-project.Sparkle`, and several `org.cocoapods.*` bundles). Intune only considers the app installed when _every_ entry in the **Included apps** list is detected on the device.
+
+These embedded frameworks are not independently installable apps. They live inside the client's application bundle and have no installer receipt or standalone presence, so Intune cannot detect them as installed applications on their own. As a result, Intune never detects them, always concludes the app is not fully installed, and reinstalls the package — cycling through each undetectable framework. Intune detects the client's own bundle identifier (`com.cloudflare.1dot1dot1dot1.macos`) correctly the entire time. The extra framework entries are what fail detection and drive the reinstall loop. Cloudflare has reported this behavior to Microsoft.
+
+To work around this issue, remove the embedded framework bundles from the **Included apps** list so that only the client's own bundle identifier remains, and turn off version-based detection:
+
+1. In the [Microsoft Intune admin center](https://intune.microsoft.com), go to **Apps** > **macOS** and select the Cloudflare One Client app.
+2. Go to **Properties** and, next to **Detection rules**, select **Edit**.
+3. In the **Included apps** list, remove every entry except `com.cloudflare.1dot1dot1dot1.macos`.
+4. Set **Ignore app version** to **Yes** so that detection succeeds regardless of the deployed client version.
+5. Select **Review + save** to apply the change.
+
+![The Included apps detection list in Intune with only the Cloudflare One Client bundle identifier and Ignore app version set to Yes](~/assets/images/cloudflare-one/connections/intune/intune-included-apps-detection.png)
+
+:::note
+Intune repopulates the **Included apps** list with the full set of embedded bundles every time you upload the `.pkg`, so reapply this workaround on each upload.
+:::
+
+## Windows 11 24H2 performance issues
+
+For Windows 11 24H2 users, Microsoft has confirmed a regression that may lead to performance issues like mouse lag, audio cracking, or other slowdowns. Cloudflare recommends users experiencing these issues upgrade to a minimum [Windows 11 24H2 version KB5062553](https://support.microsoft.com/en-us/topic/july-8-2025-kb5062553-os-build-26100-4652-523e69cb-051b-43c6-8376-6a76d6caeefd) or higher for resolution.
+
+## False positive malware warning on Windows with KB5055523
+
+Windows devices with KB5055523 installed may receive a warning about `Win32/ClickFix.ABA` being present in the installer. To resolve this false positive, update Microsoft Security Intelligence to version [1.429.19.0](https://www.microsoft.com/en-us/wdsi/definitions/antimalware-definition-release-notes?requestVersion=1.429.19.0) or later.

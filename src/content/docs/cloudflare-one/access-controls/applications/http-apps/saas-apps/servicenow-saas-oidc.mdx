@@ -1,11 +1,14 @@
 ---
 pcx_content_type: integration-guide
+description: Integrate ServiceNow (OIDC) with Access.
+products:
+  - cloudflare-one
 title: ServiceNow (OIDC)
 tags:
   - ServiceNow
 reviewed: 2024-06-21
 sidebar:
-  order: 23
+  order: 25
 ---
 
 This guide covers how to configure [ServiceNow](https://docs.servicenow.com/bundle/washingtondc-platform-security/page/integrate/single-sign-on/task/create-OIDC-configuration-SSO.html) as an OIDC application in Cloudflare One.
@@ -17,14 +20,14 @@ This guide covers how to configure [ServiceNow](https://docs.servicenow.com/bund
 
 ## 1. Add a SaaS application to Cloudflare One
 
-1. In [Cloudflare One](https://one.dash.cloudflare.com), go to **Access controls** > **Applications**.
-2. Select **Add an application** > **SaaS**.
+1. In the [Cloudflare dashboard](https://dash.cloudflare.com/), go to **Zero Trust** > **Access controls** > **Applications**.
+2. Select **Create new application** > **SaaS application**.
 3. For **Application**, enter `ServiceNow` and select the corresponding textbox that appears.
 4. For the authentication protocol, select **OIDC**.
 5. Select **Add application**.
 6. In **Scopes**, select the attributes that you want Access to send in the ID token.
 7. In **Redirect URLs**, enter `https://<INSTANCE-NAME>.service-now.com/navpage.do`.
-8. (Optional) Enable [Proof of Key Exchange (PKCE)](https://www.oauth.com/oauth2-servers/pkce/) if the protocol is supported by your IdP. PKCE will be performed on all login attempts.
+8. (Optional) Enable [Proof Key for Code Exchange (PKCE)](https://www.oauth.com/oauth2-servers/pkce/) if your SaaS application supports it. Configure the SaaS application to use PKCE as well.
 9. Copy the **Client secret** and **Client ID**.
 10. Configure [Access policies](/cloudflare-one/access-controls/policies/) for the application.
 11. (Optional) In **Experience settings**, configure [App Launcher settings](/cloudflare-one/access-controls/access-settings/app-launcher/) by turning on **Enable App in App Launcher** and, in **App Launcher URL**, entering `https://<INSTANCE-NAME>.service-now.com`.

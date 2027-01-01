@@ -1,0 +1,1937 @@
+{
+	"model_id": "anthropic/claude-opus-5.6",
+	"name": "Claude Opus 5.6",
+	"description": "Claude Opus 5.6 is Anthropic's model for long-running agentic coding and knowledge work. It combines a one million token context window with adaptive thinking that is always on and a 128K token maximum output.",
+	"task": "Text Generation",
+	"author": "anthropic",
+	"modality": "text-generation",
+	"tags": [
+		"LLM",
+		"Coding",
+		"Reasoning",
+		"Agentic",
+		"Knowledge Work"
+	],
+	"context_length": 1000000,
+	"max_output_tokens": 128000,
+	"schema_version": "1.0.0",
+	"pricing": {
+		"Input tokens (per 1M)": 4,
+		"Output tokens (per 1M)": 20,
+		"Cached input tokens (per 1M)": 0.2,
+		"Cache creation tokens (per 1M)": 5
+	},
+	"examples": [
+		{
+			"name": "Simple Question",
+			"description": "Basic message request",
+			"input": {
+				"max_tokens": 1024,
+				"messages": [
+					{
+						"content": "What are the three laws of thermodynamics?",
+						"role": "user"
+					}
+				]
+			},
+			"output": {
+				"text": "# The Laws of Thermodynamics\n\n**First Law (Conservation of Energy)**\nEnergy cannot be created or destroyed, only transferred or converted from one form to another. For a closed system:\n\n\u0394U = Q \u2212 W\n\nwhere \u0394U is the change in internal energy, Q is the heat added to the system, and W is the work done by the system.\n\n*Example:* A car engine converts chemical energy in fuel into motion and heat, but the total energy stays the same.\n\n**Second Law (Entropy Increases)**\nThe total entropy of an isolated system never decreases over time. It increases in irreversible processes and stays constant only in ideal reversible ones. As a consequence:\n- Heat flows spontaneously from hot to cold, not the reverse.\n- No heat engine can convert heat into work with 100% efficiency.\n\n*Example:* Hot coffee cools to room temperature, but never spontaneously reheats itself by drawing heat from the cooler air.\n\n**Third Law (Absolute Zero)**\nAs a system's temperature approaches absolute zero (0 K, or \u2212273.15 \u00b0C), its entropy approaches a constant minimum value, which is zero for a perfect crystal. A related consequence is that absolute zero cannot be reached in a finite number of steps.\n\n*Example:* Laboratories have cooled matter to within billionths of a degree of absolute zero or less, but never exactly to it.\n\n## The \"Zeroth\" Law\nThere is also a fourth law, named later but considered more fundamental: if two systems are each in thermal equilibrium with a third, they are in equilibrium with each other. This is what makes temperature a meaningful, measurable quantity, and why thermometers work.\n\n## A Popular Humorous Summary\n1. You can't win (you can't get more energy out than you put in).\n2. You can't break even (some energy always becomes unavailable for work).\n3. You can't quit the game (you can't reach absolute zero)."
+			},
+			"raw_response": {
+				"model": "claude-opus-5-6",
+				"id": "msg_011CiFX8wsHNqupBCPVwiw2Q",
+				"type": "message",
+				"role": "assistant",
+				"content": [
+					{
+						"type": "text",
+						"text": "# The Laws of Thermodynamics\n\n**First Law (Conservation of Energy)**\nEnergy cannot be created or destroyed, only transferred or converted from one form to another. For a closed system:\n\n\u0394U = Q \u2212 W\n\nwhere \u0394U is the change in internal energy, Q is the heat added to the system, and W is the work done by the system.\n\n*Example:* A car engine converts chemical energy in fuel into motion and heat, but the total energy stays the same.\n\n**Second Law (Entropy Increases)**\nThe total entropy of an isolated system never decreases over time. It increases in irreversible processes and stays constant only in ideal reversible ones. As a consequence:\n- Heat flows spontaneously from hot to cold, not the reverse.\n- No heat engine can convert heat into work with 100% efficiency.\n\n*Example:* Hot coffee cools to room temperature, but never spontaneously reheats itself by drawing heat from the cooler air.\n\n**Third Law (Absolute Zero)**\nAs a system's temperature approaches absolute zero (0 K, or \u2212273.15 \u00b0C), its entropy approaches a constant minimum value, which is zero for a perfect crystal. A related consequence is that absolute zero cannot be reached in a finite number of steps.\n\n*Example:* Laboratories have cooled matter to within billionths of a degree of absolute zero or less, but never exactly to it.\n\n## The \"Zeroth\" Law\nThere is also a fourth law, named later but considered more fundamental: if two systems are each in thermal equilibrium with a third, they are in equilibrium with each other. This is what makes temperature a meaningful, measurable quantity, and why thermometers work.\n\n## A Popular Humorous Summary\n1. You can't win (you can't get more energy out than you put in).\n2. You can't break even (some energy always becomes unavailable for work).\n3. You can't quit the game (you can't reach absolute zero)."
+					}
+				],
+				"container": null,
+				"stop_reason": "end_turn",
+				"stop_sequence": null,
+				"stop_details": null,
+				"usage": {
+					"input_tokens": 22,
+					"cache_creation_input_tokens": 0,
+					"cache_read_input_tokens": 0,
+					"cache_creation": {
+						"ephemeral_5m_input_tokens": 0,
+						"ephemeral_1h_input_tokens": 0
+					},
+					"output_tokens": 625,
+					"output_tokens_details": {
+						"thinking_tokens": 0
+					},
+					"service_tier": "standard",
+					"inference_geo": "global",
+					"speed": "standard"
+				},
+				"diagnostics": null
+			},
+			"code_snippets": [
+				{
+					"label": "typescript",
+					"language": "typescript",
+					"code": "const response = await env.AI.run(\n  'anthropic/claude-opus-5.6',\n  {\n    max_tokens: 1024,\n    messages: [{ content: 'What are the three laws of thermodynamics?', role: 'user' }],\n  },\n)\nconsole.log(response)"
+				},
+				{
+					"label": "curl",
+					"language": "bash",
+					"code": "curl https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/ai/v1/messages \\\n  --header \"Authorization: Bearer $CLOUDFLARE_API_TOKEN\" \\\n  --header \"Content-Type: application/json\" \\\n  --data '{\n  \"model\": \"anthropic/claude-opus-5.6\",\n  \"max_tokens\": 1024,\n  \"messages\": [\n    {\n      \"content\": \"What are the three laws of thermodynamics?\",\n      \"role\": \"user\"\n    }\n  ]\n}'"
+				}
+			]
+		},
+		{
+			"name": "With System Message",
+			"description": "Using a system message to set context",
+			"input": {
+				"max_tokens": 1024,
+				"messages": [
+					{
+						"content": "How do I read a JSON file in Python?",
+						"role": "user"
+					}
+				],
+				"system": "You are a helpful coding assistant specializing in Python."
+			},
+			"output": {
+				"text": "Use the built-in `json` module:\n\n```python\nimport json\n\nwith open(\"data.json\", \"r\", encoding=\"utf-8\") as f:\n    data = json.load(f)\n\nprint(data)\n```\n\n`json.load()` parses the file into the matching Python types: JSON objects become dictionaries, arrays become lists, `true`/`false` become `True`/`False`, and `null` becomes `None`.\n\n**Accessing values**\n\nIf `data.json` contains:\n\n```json\n{\n  \"name\": \"Alice\",\n  \"skills\": [\"Python\", \"SQL\"]\n}\n```\n\nyou can read it like this:\n\n```python\nprint(data[\"name\"])        # Alice\nprint(data[\"skills\"][0])   # Python\nprint(data.get(\"email\"))   # None (no KeyError if the key is missing)\n```\n\n**Handling errors**\n\n```python\nimport json\n\ntry:\n    with open(\"data.json\", \"r\", encoding=\"utf-8\") as f:\n        data = json.load(f)\nexcept FileNotFoundError:\n    print(\"File not found.\")\nexcept json.JSONDecodeError as e:\n    print(f\"Invalid JSON: {e}\")\n```\n\n**Using `pathlib`**\n\n```python\nimport json\nfrom pathlib import Path\n\ndata = json.loads(Path(\"data.json\").read_text(encoding=\"utf-8\"))\n```\n\n**Common points of confusion**\n\n- `json.load(f)` reads from a file object, while `json.loads(s)` parses a string.\n- If each line of the file is a separate JSON object (JSON Lines, often `.jsonl`), parse it line by line:\n\n```python\nwith open(\"data.jsonl\", \"r\", encoding=\"utf-8\") as f:\n    records = [json.loads(line) for line in f if line.strip()]\n```\n\n- If you get an \"Unexpected UTF-8 BOM\" error, open the file with `encoding=\"utf-8-sig\"`."
+			},
+			"raw_response": {
+				"model": "claude-opus-5-6",
+				"id": "msg_011CiFX9PTAhWHJXu8wEqPPE",
+				"type": "message",
+				"role": "assistant",
+				"content": [
+					{
+						"type": "text",
+						"text": "Use the built-in `json` module:\n\n```python\nimport json\n\nwith open(\"data.json\", \"r\", encoding=\"utf-8\") as f:\n    data = json.load(f)\n\nprint(data)\n```\n\n`json.load()` parses the file into the matching Python types: JSON objects become dictionaries, arrays become lists, `true`/`false` become `True`/`False`, and `null` becomes `None`.\n\n**Accessing values**\n\nIf `data.json` contains:\n\n```json\n{\n  \"name\": \"Alice\",\n  \"skills\": [\"Python\", \"SQL\"]\n}\n```\n\nyou can read it like this:\n\n```python\nprint(data[\"name\"])        # Alice\nprint(data[\"skills\"][0])   # Python\nprint(data.get(\"email\"))   # None (no KeyError if the key is missing)\n```\n\n**Handling errors**\n\n```python\nimport json\n\ntry:\n    with open(\"data.json\", \"r\", encoding=\"utf-8\") as f:\n        data = json.load(f)\nexcept FileNotFoundError:\n    print(\"File not found.\")\nexcept json.JSONDecodeError as e:\n    print(f\"Invalid JSON: {e}\")\n```\n\n**Using `pathlib`**\n\n```python\nimport json\nfrom pathlib import Path\n\ndata = json.loads(Path(\"data.json\").read_text(encoding=\"utf-8\"))\n```\n\n**Common points of confusion**\n\n- `json.load(f)` reads from a file object, while `json.loads(s)` parses a string.\n- If each line of the file is a separate JSON object (JSON Lines, often `.jsonl`), parse it line by line:\n\n```python\nwith open(\"data.jsonl\", \"r\", encoding=\"utf-8\") as f:\n    records = [json.loads(line) for line in f if line.strip()]\n```\n\n- If you get an \"Unexpected UTF-8 BOM\" error, open the file with `encoding=\"utf-8-sig\"`."
+					}
+				],
+				"container": null,
+				"stop_reason": "end_turn",
+				"stop_sequence": null,
+				"stop_details": null,
+				"usage": {
+					"input_tokens": 40,
+					"cache_creation_input_tokens": 0,
+					"cache_read_input_tokens": 0,
+					"cache_creation": {
+						"ephemeral_5m_input_tokens": 0,
+						"ephemeral_1h_input_tokens": 0
+					},
+					"output_tokens": 587,
+					"output_tokens_details": {
+						"thinking_tokens": 0
+					},
+					"service_tier": "standard",
+					"inference_geo": "global",
+					"speed": "standard"
+				},
+				"diagnostics": null
+			},
+			"code_snippets": [
+				{
+					"label": "typescript",
+					"language": "typescript",
+					"code": "const response = await env.AI.run(\n  'anthropic/claude-opus-5.6',\n  {\n    max_tokens: 1024,\n    messages: [{ content: 'How do I read a JSON file in Python?', role: 'user' }],\n    system: 'You are a helpful coding assistant specializing in Python.',\n  },\n)\nconsole.log(response)"
+				},
+				{
+					"label": "curl",
+					"language": "bash",
+					"code": "curl https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/ai/v1/messages \\\n  --header \"Authorization: Bearer $CLOUDFLARE_API_TOKEN\" \\\n  --header \"Content-Type: application/json\" \\\n  --data '{\n  \"model\": \"anthropic/claude-opus-5.6\",\n  \"max_tokens\": 1024,\n  \"messages\": [\n    {\n      \"content\": \"How do I read a JSON file in Python?\",\n      \"role\": \"user\"\n    }\n  ],\n  \"system\": \"You are a helpful coding assistant specializing in Python.\"\n}'"
+				}
+			]
+		},
+		{
+			"name": "Creative Writing with High Effort",
+			"description": "Use adaptive thinking with high effort for deeper reasoning.",
+			"input": {
+				"max_tokens": 2048,
+				"messages": [
+					{
+						"content": "Write a short story opening about a detective finding an unusual clue.",
+						"role": "user"
+					}
+				],
+				"output_config": {
+					"effort": "high"
+				},
+				"thinking": {
+					"type": "adaptive"
+				}
+			},
+			"output": {
+				"text": "The dead man had alphabetized everything: his spices, his records, even the takeout menus in the drawer beside the stove. So when Detective Mara Voss found the grandfather clock stuffed with birdseed, she stopped and set down her coffee.\n\n\"That's not in the report,\" she said.\n\nOfficer Dunleavy leaned over her shoulder. \"Maybe he liked birds.\"\n\n\"Look around. Do you see a cage? A feeder? A window that opens?\" She crouched and let a handful of millet sift through her gloved fingers. It was fresh, still dusty and sweet-smelling, packed so tightly around the pendulum that the clock had stopped at 4:17. The coroner had put the time of death closer to midnight.\n\nSomeone had wanted the clock silent hours before Arthur Pell died. Or Arthur had.\n\nShe reached deeper, up to the elbow, until her fingertips brushed something that wasn't seed. She drew it out slowly, grain spilling across the immaculate floorboards.\n\nIt was a small brass leg band, the kind used on homing pigeons. Engraved along its curve, in letters so fine she had to tilt it toward the lamp, were a serial number and two words.\n\n*VOSS LOFT.*\n\nThe room seemed to contract around her. Her father had kept pigeons on the roof of their building on Calder Street, forty-one of them, each banded by hand at the kitchen table while she held the pliers. He had released them all on the morning he disappeared. She had been nine years old, and she had stood on that roof until dark, waiting for even one to come home.\n\n\"Detective?\" Dunleavy said. \"You find something?\"\n\nMara closed her fist around the band. It was warm, though it had no reason to be.\n\n\"No,\" she said. \"Just seed.\"\n\nThen, from somewhere above the ceiling, in an apartment that was supposed to have no attic, came the soft, unmistakable rustle of wings."
+			},
+			"raw_response": {
+				"model": "claude-opus-5-6",
+				"id": "msg_011CiFX9k1gQLefHwKdELCdS",
+				"type": "message",
+				"role": "assistant",
+				"content": [
+					{
+						"type": "text",
+						"text": "The dead man had alphabetized everything: his spices, his records, even the takeout menus in the drawer beside the stove. So when Detective Mara Voss found the grandfather clock stuffed with birdseed, she stopped and set down her coffee.\n\n\"That's not in the report,\" she said.\n\nOfficer Dunleavy leaned over her shoulder. \"Maybe he liked birds.\"\n\n\"Look around. Do you see a cage? A feeder? A window that opens?\" She crouched and let a handful of millet sift through her gloved fingers. It was fresh, still dusty and sweet-smelling, packed so tightly around the pendulum that the clock had stopped at 4:17. The coroner had put the time of death closer to midnight.\n\nSomeone had wanted the clock silent hours before Arthur Pell died. Or Arthur had.\n\nShe reached deeper, up to the elbow, until her fingertips brushed something that wasn't seed. She drew it out slowly, grain spilling across the immaculate floorboards.\n\nIt was a small brass leg band, the kind used on homing pigeons. Engraved along its curve, in letters so fine she had to tilt it toward the lamp, were a serial number and two words.\n\n*VOSS LOFT.*\n\nThe room seemed to contract around her. Her father had kept pigeons on the roof of their building on Calder Street, forty-one of them, each banded by hand at the kitchen table while she held the pliers. He had released them all on the morning he disappeared. She had been nine years old, and she had stood on that roof until dark, waiting for even one to come home.\n\n\"Detective?\" Dunleavy said. \"You find something?\"\n\nMara closed her fist around the band. It was warm, though it had no reason to be.\n\n\"No,\" she said. \"Just seed.\"\n\nThen, from somewhere above the ceiling, in an apartment that was supposed to have no attic, came the soft, unmistakable rustle of wings."
+					}
+				],
+				"container": null,
+				"stop_reason": "end_turn",
+				"stop_sequence": null,
+				"stop_details": null,
+				"usage": {
+					"input_tokens": 28,
+					"cache_creation_input_tokens": 0,
+					"cache_read_input_tokens": 0,
+					"cache_creation": {
+						"ephemeral_5m_input_tokens": 0,
+						"ephemeral_1h_input_tokens": 0
+					},
+					"output_tokens": 619,
+					"output_tokens_details": {
+						"thinking_tokens": 0
+					},
+					"service_tier": "standard",
+					"inference_geo": "global",
+					"speed": "standard"
+				},
+				"diagnostics": null
+			},
+			"code_snippets": [
+				{
+					"label": "typescript",
+					"language": "typescript",
+					"code": "const response = await env.AI.run(\n  'anthropic/claude-opus-5.6',\n  {\n    max_tokens: 2048,\n    messages: [\n      {\n        content: 'Write a short story opening about a detective finding an unusual clue.',\n        role: 'user',\n      },\n    ],\n    output_config: { effort: 'high' },\n    thinking: { type: 'adaptive' },\n  },\n)\nconsole.log(response)"
+				},
+				{
+					"label": "curl",
+					"language": "bash",
+					"code": "curl https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/ai/v1/messages \\\n  --header \"Authorization: Bearer $CLOUDFLARE_API_TOKEN\" \\\n  --header \"Content-Type: application/json\" \\\n  --data '{\n  \"model\": \"anthropic/claude-opus-5.6\",\n  \"max_tokens\": 2048,\n  \"messages\": [\n    {\n      \"content\": \"Write a short story opening about a detective finding an unusual clue.\",\n      \"role\": \"user\"\n    }\n  ],\n  \"output_config\": {\n    \"effort\": \"high\"\n  },\n  \"thinking\": {\n    \"type\": \"adaptive\"\n  }\n}'"
+				}
+			]
+		},
+		{
+			"name": "Streaming Response",
+			"description": "Enable streaming for real-time output",
+			"input": {
+				"max_tokens": 1024,
+				"messages": [
+					{
+						"content": "Explain the concept of recursion with a simple example.",
+						"role": "user"
+					}
+				],
+				"stream": true
+			},
+			"output": {
+				"text": [
+					"#",
+					" Recursion\n\n**Rec",
+					"ursion** is when a function sol",
+					"ves a problem by calling it",
+					"self on a smaller version of",
+					" the same problem, until it re",
+					"aches a case",
+					" simple enough to answer direct",
+					"ly.\n\nEvery recursive",
+					" function needs two parts:",
+					"\n\n1. **Base case**",
+					": the simplest version",
+					" of",
+					" the problem, answ",
+					"ered without another rec",
+					"ursive call. This is what st",
+					"ops the process.\n2. **",
+					"Recursive case**: the",
+					" function calls itself with an",
+					" input that moves closer to the",
+					" base case.\n\n## Example:",
+					" factorial\n\nThe factorial",
+					" of a number mult",
+					"iplies it",
+					" by every posit",
+					"ive wh",
+					"ole number below it:\n\n`",
+					"4",
+					"! = 4 \u00d7 3",
+					" \u00d7 2 \u00d7 1",
+					" = 24`\n\nNot",
+					"ice that `4!",
+					"` is just",
+					" `4 \u00d7 3!`",
+					", and `3!` is `",
+					"3 \u00d7 2!`,",
+					" and so on. The problem cont",
+					"ains a smaller copy of",
+					" itself, which makes it a",
+					" natural fit for recursion",
+					".\n\n```python\ndef factor",
+					"ial(n):\n    if n",
+					" <= 1:                      #",
+					" Base case\n        return 1",
+					"\n    return n * factorial(",
+					"n - 1)     #",
+					" Recursive case\n\nprint(fact",
+					"orial(4))  # ",
+					"24\n```\n\n## What happens",
+					" step by step\n\nEach call p",
+					"auses and waits for the call",
+					" below it to finish:\n\n```",
+					"\nfactorial(4)",
+					"\n= 4 * factorial",
+					"(3)\n= 4 ",
+					"* (3 * factorial",
+					"(2))\n= 4 ",
+					"* (3 * (2 ",
+					"* factorial(1)))",
+					"\n= 4 * (3",
+					" * (2 *",
+					" 1))        \u2190",
+					" base case reached\n=",
+					" 4 * (3 ",
+					"* 2)\n= ",
+					"4 * 6\n=",
+					" 24\n```\n\nThe cal",
+					"ls go down until they hit",
+					" the base case, then the answ",
+					"ers are",
+					" combined on the way back",
+					" up.\n\n## An ever",
+					"yday analogy",
+					"\n\nImagine you're",
+					" standing in a line and",
+					" want to know your position.",
+					" You ask the person ah",
+					"ead, \"What number are you",
+					"?\" They don't know either",
+					", so they ask the person",
+					" ahead of them, and so",
+					" on. The person at the",
+					" front says \"I'm",
+					" number 1\" (the",
+					" base case). Each person",
+					" then adds 1 ",
+					"and passes the answer",
+					" back until it reaches",
+					" you.\n\n## Common",
+					" pitfall\n\nIf",
+					" you forget the base",
+					" case, or the input never",
+					" gets closer to it",
+					", the function kee",
+					"ps calling itself",
+					" until the program runs",
+					" out of stack space",
+					". In Python,",
+					" this raises a `",
+					"RecursionError",
+					"`.\n\n## When to",
+					" use it\n\nRecurs",
+					"ion works well for problems",
+					" with a nested or self",
+					"-similar structure, such",
+					" as folders within fol",
+					"ders, tree data",
+					" structures, and s",
+					"orting algorithms",
+					" like merge sort.",
+					" For simple repet",
+					"ition, a loop is",
+					" often clearer and u",
+					"ses less memory, since",
+					" each recursive call tak",
+					"es up space until it fin",
+					"ishes.\n\n**",
+					"Try it yourself",
+					":** write a rec",
+					"ursive function that s",
+					"ums the numbers in",
+					" a list. Hint:",
+					" the sum of a list is",
+					" the first item plus the s",
+					"um of the rest. What",
+					" should the base case be?"
+				]
+			},
+			"raw_response": [
+				{
+					"type": "message_start",
+					"message": {
+						"model": "claude-opus-5-6",
+						"id": "msg_011CiFXAGM4ESQvoigGn4GQM",
+						"type": "message",
+						"role": "assistant",
+						"content": [],
+						"container": null,
+						"stop_reason": null,
+						"stop_sequence": null,
+						"stop_details": null,
+						"usage": {
+							"input_tokens": 24,
+							"cache_creation_input_tokens": 0,
+							"cache_read_input_tokens": 0,
+							"cache_creation": {
+								"ephemeral_5m_input_tokens": 0,
+								"ephemeral_1h_input_tokens": 0
+							},
+							"output_tokens": 1,
+							"service_tier": "standard",
+							"inference_geo": "global",
+							"speed": "standard"
+						},
+						"diagnostics": null
+					}
+				},
+				{
+					"type": "content_block_start",
+					"index": 0,
+					"content_block": {
+						"type": "text",
+						"text": ""
+					}
+				},
+				{
+					"type": "ping"
+				},
+				{
+					"type": "content_block_delta",
+					"index": 0,
+					"delta": {
+						"type": "text_delta",
+						"text": "#"
+					}
+				},
+				{
+					"type": "content_block_delta",
+					"index": 0,
+					"delta": {
+						"type": "text_delta",
+						"text": " Recursion\n\n**Rec"
+					}
+				},
+				{
+					"type": "content_block_delta",
+					"index": 0,
+					"delta": {
+						"type": "text_delta",
+						"text": "ursion** is when a function sol"
+					}
+				},
+				{
+					"type": "content_block_delta",
+					"index": 0,
+					"delta": {
+						"type": "text_delta",
+						"text": "ves a problem by calling it"
+					}
+				},
+				{
+					"type": "content_block_delta",
+					"index": 0,
+					"delta": {
+						"type": "text_delta",
+						"text": "self on a smaller version of"
+					}
+				},
+				{
+					"type": "content_block_delta",
+					"index": 0,
+					"delta": {
+						"type": "text_delta",
+						"text": " the same problem, until it re"
+					}
+				},
+				{
+					"type": "content_block_delta",
+					"index": 0,
+					"delta": {
+						"type": "text_delta",
+						"text": "aches a case"
+					}
+				},
+				{
+					"type": "content_block_delta",
+					"index": 0,
+					"delta": {
+						"type": "text_delta",
+						"text": " simple enough to answer direct"
+					}
+				},
+				{
+					"type": "content_block_delta",
+					"index": 0,
+					"delta": {
+						"type": "text_delta",
+						"text": "ly.\n\nEvery recursive"
+					}
+				},
+				{
+					"type": "content_block_delta",
+					"index": 0,
+					"delta": {
+						"type": "text_delta",
+						"text": " function needs two parts:"
+					}
+				},
+				{
+					"type": "content_block_delta",
+					"index": 0,
+					"delta": {
+						"type": "text_delta",
+						"text": "\n\n1. **Base case**"
+					}
+				},
+				{
+					"type": "content_block_delta",
+					"index": 0,
+					"delta": {
+						"type": "text_delta",
+						"text": ": the simplest version"
+					}
+				},
+				{
+					"type": "content_block_delta",
+					"index": 0,
+					"delta": {
+						"type": "text_delta",
+						"text": " of"
+					}
+				},
+				{
+					"type": "content_block_delta",
+					"index": 0,
+					"delta": {
+						"type": "text_delta",
+						"text": " the problem, answ"
+					}
+				},
+				{
+					"type": "content_block_delta",
+					"index": 0,
+					"delta": {
+						"type": "text_delta",
+						"text": "ered without another rec"
+					}
+				},
+				{
+					"type": "content_block_delta",
+					"index": 0,
+					"delta": {
+						"type": "text_delta",
+						"text": "ursive call. This is what st"
+					}
+				},
+				{
+					"type": "content_block_delta",
+					"index": 0,
+					"delta": {
+						"type": "text_delta",
+						"text": "ops the process.\n2. **"
+					}
+				},
+				{
+					"type": "content_block_delta",
+					"index": 0,
+					"delta": {
+						"type": "text_delta",
+						"text": "Recursive case**: the"
+					}
+				},
+				{
+					"type": "content_block_delta",
+					"index": 0,
+					"delta": {
+						"type": "text_delta",
+						"text": " function calls itself with an"
+					}
+				},
+				{
+					"type": "content_block_delta",
+					"index": 0,
+					"delta": {
+						"type": "text_delta",
+						"text": " input that moves closer to the"
+					}
+				},
+				{
+					"type": "content_block_delta",
+					"index": 0,
+					"delta": {
+						"type": "text_delta",
+						"text": " base case.\n\n## Example:"
+					}
+				},
+				{
+					"type": "content_block_delta",
+					"index": 0,
+					"delta": {
+						"type": "text_delta",
+						"text": " factorial\n\nThe factorial"
+					}
+				},
+				{
+					"type": "content_block_delta",
+					"index": 0,
+					"delta": {
+						"type": "text_delta",
+						"text": " of a number mult"
+					}
+				},
+				{
+					"type": "content_block_delta",
+					"index": 0,
+					"delta": {
+						"type": "text_delta",
+						"text": "iplies it"
+					}
+				},
+				{
+					"type": "content_block_delta",
+					"index": 0,
+					"delta": {
+						"type": "text_delta",
+						"text": " by every posit"
+					}
+				},
+				{
+					"type": "content_block_delta",
+					"index": 0,
+					"delta": {
+						"type": "text_delta",
+						"text": "ive wh"
+					}
+				},
+				{
+					"type": "content_block_delta",
+					"index": 0,
+					"delta": {
+						"type": "text_delta",
+						"text": "ole number below it:\n\n`"
+					}
+				},
+				{
+					"type": "content_block_delta",
+					"index": 0,
+					"delta": {
+						"type": "text_delta",
+						"text": "4"
+					}
+				},
+				{
+					"type": "content_block_delta",
+					"index": 0,
+					"delta": {
+						"type": "text_delta",
+						"text": "! = 4 \u00d7 3"
+					}
+				},
+				{
+					"type": "content_block_delta",
+					"index": 0,
+					"delta": {
+						"type": "text_delta",
+						"text": " \u00d7 2 \u00d7 1"
+					}
+				},
+				{
+					"type": "content_block_delta",
+					"index": 0,
+					"delta": {
+						"type": "text_delta",
+						"text": " = 24`\n\nNot"
+					}
+				},
+				{
+					"type": "content_block_delta",
+					"index": 0,
+					"delta": {
+						"type": "text_delta",
+						"text": "ice that `4!"
+					}
+				},
+				{
+					"type": "content_block_delta",
+					"index": 0,
+					"delta": {
+						"type": "text_delta",
+						"text": "` is just"
+					}
+				},
+				{
+					"type": "content_block_delta",
+					"index": 0,
+					"delta": {
+						"type": "text_delta",
+						"text": " `4 \u00d7 3!`"
+					}
+				},
+				{
+					"type": "content_block_delta",
+					"index": 0,
+					"delta": {
+						"type": "text_delta",
+						"text": ", and `3!` is `"
+					}
+				},
+				{
+					"type": "content_block_delta",
+					"index": 0,
+					"delta": {
+						"type": "text_delta",
+						"text": "3 \u00d7 2!`,"
+					}
+				},
+				{
+					"type": "content_block_delta",
+					"index": 0,
+					"delta": {
+						"type": "text_delta",
+						"text": " and so on. The problem cont"
+					}
+				},
+				{
+					"type": "content_block_delta",
+					"index": 0,
+					"delta": {
+						"type": "text_delta",
+						"text": "ains a smaller copy of"
+					}
+				},
+				{
+					"type": "content_block_delta",
+					"index": 0,
+					"delta": {
+						"type": "text_delta",
+						"text": " itself, which makes it a"
+					}
+				},
+				{
+					"type": "content_block_delta",
+					"index": 0,
+					"delta": {
+						"type": "text_delta",
+						"text": " natural fit for recursion"
+					}
+				},
+				{
+					"type": "content_block_delta",
+					"index": 0,
+					"delta": {
+						"type": "text_delta",
+						"text": ".\n\n```python\ndef factor"
+					}
+				},
+				{
+					"type": "content_block_delta",
+					"index": 0,
+					"delta": {
+						"type": "text_delta",
+						"text": "ial(n):\n    if n"
+					}
+				},
+				{
+					"type": "content_block_delta",
+					"index": 0,
+					"delta": {
+						"type": "text_delta",
+						"text": " <= 1:                      #"
+					}
+				},
+				{
+					"type": "content_block_delta",
+					"index": 0,
+					"delta": {
+						"type": "text_delta",
+						"text": " Base case\n        return 1"
+					}
+				},
+				{
+					"type": "content_block_delta",
+					"index": 0,
+					"delta": {
+						"type": "text_delta",
+						"text": "\n    return n * factorial("
+					}
+				},
+				{
+					"type": "content_block_delta",
+					"index": 0,
+					"delta": {
+						"type": "text_delta",
+						"text": "n - 1)     #"
+					}
+				},
+				{
+					"type": "content_block_delta",
+					"index": 0,
+					"delta": {
+						"type": "text_delta",
+						"text": " Recursive case\n\nprint(fact"
+					}
+				},
+				{
+					"type": "content_block_delta",
+					"index": 0,
+					"delta": {
+						"type": "text_delta",
+						"text": "orial(4))  # "
+					}
+				},
+				{
+					"type": "content_block_delta",
+					"index": 0,
+					"delta": {
+						"type": "text_delta",
+						"text": "24\n```\n\n## What happens"
+					}
+				},
+				{
+					"type": "content_block_delta",
+					"index": 0,
+					"delta": {
+						"type": "text_delta",
+						"text": " step by step\n\nEach call p"
+					}
+				},
+				{
+					"type": "content_block_delta",
+					"index": 0,
+					"delta": {
+						"type": "text_delta",
+						"text": "auses and waits for the call"
+					}
+				},
+				{
+					"type": "content_block_delta",
+					"index": 0,
+					"delta": {
+						"type": "text_delta",
+						"text": " below it to finish:\n\n```"
+					}
+				},
+				{
+					"type": "content_block_delta",
+					"index": 0,
+					"delta": {
+						"type": "text_delta",
+						"text": "\nfactorial(4)"
+					}
+				},
+				{
+					"type": "content_block_delta",
+					"index": 0,
+					"delta": {
+						"type": "text_delta",
+						"text": "\n= 4 * factorial"
+					}
+				},
+				{
+					"type": "content_block_delta",
+					"index": 0,
+					"delta": {
+						"type": "text_delta",
+						"text": "(3)\n= 4 "
+					}
+				},
+				{
+					"type": "content_block_delta",
+					"index": 0,
+					"delta": {
+						"type": "text_delta",
+						"text": "* (3 * factorial"
+					}
+				},
+				{
+					"type": "content_block_delta",
+					"index": 0,
+					"delta": {
+						"type": "text_delta",
+						"text": "(2))\n= 4 "
+					}
+				},
+				{
+					"type": "content_block_delta",
+					"index": 0,
+					"delta": {
+						"type": "text_delta",
+						"text": "* (3 * (2 "
+					}
+				},
+				{
+					"type": "content_block_delta",
+					"index": 0,
+					"delta": {
+						"type": "text_delta",
+						"text": "* factorial(1)))"
+					}
+				},
+				{
+					"type": "content_block_delta",
+					"index": 0,
+					"delta": {
+						"type": "text_delta",
+						"text": "\n= 4 * (3"
+					}
+				},
+				{
+					"type": "content_block_delta",
+					"index": 0,
+					"delta": {
+						"type": "text_delta",
+						"text": " * (2 *"
+					}
+				},
+				{
+					"type": "content_block_delta",
+					"index": 0,
+					"delta": {
+						"type": "text_delta",
+						"text": " 1))        \u2190"
+					}
+				},
+				{
+					"type": "content_block_delta",
+					"index": 0,
+					"delta": {
+						"type": "text_delta",
+						"text": " base case reached\n="
+					}
+				},
+				{
+					"type": "content_block_delta",
+					"index": 0,
+					"delta": {
+						"type": "text_delta",
+						"text": " 4 * (3 "
+					}
+				},
+				{
+					"type": "content_block_delta",
+					"index": 0,
+					"delta": {
+						"type": "text_delta",
+						"text": "* 2)\n= "
+					}
+				},
+				{
+					"type": "content_block_delta",
+					"index": 0,
+					"delta": {
+						"type": "text_delta",
+						"text": "4 * 6\n="
+					}
+				},
+				{
+					"type": "content_block_delta",
+					"index": 0,
+					"delta": {
+						"type": "text_delta",
+						"text": " 24\n```\n\nThe cal"
+					}
+				},
+				{
+					"type": "content_block_delta",
+					"index": 0,
+					"delta": {
+						"type": "text_delta",
+						"text": "ls go down until they hit"
+					}
+				},
+				{
+					"type": "content_block_delta",
+					"index": 0,
+					"delta": {
+						"type": "text_delta",
+						"text": " the base case, then the answ"
+					}
+				},
+				{
+					"type": "content_block_delta",
+					"index": 0,
+					"delta": {
+						"type": "text_delta",
+						"text": "ers are"
+					}
+				},
+				{
+					"type": "content_block_delta",
+					"index": 0,
+					"delta": {
+						"type": "text_delta",
+						"text": " combined on the way back"
+					}
+				},
+				{
+					"type": "content_block_delta",
+					"index": 0,
+					"delta": {
+						"type": "text_delta",
+						"text": " up.\n\n## An ever"
+					}
+				},
+				{
+					"type": "content_block_delta",
+					"index": 0,
+					"delta": {
+						"type": "text_delta",
+						"text": "yday analogy"
+					}
+				},
+				{
+					"type": "content_block_delta",
+					"index": 0,
+					"delta": {
+						"type": "text_delta",
+						"text": "\n\nImagine you're"
+					}
+				},
+				{
+					"type": "content_block_delta",
+					"index": 0,
+					"delta": {
+						"type": "text_delta",
+						"text": " standing in a line and"
+					}
+				},
+				{
+					"type": "content_block_delta",
+					"index": 0,
+					"delta": {
+						"type": "text_delta",
+						"text": " want to know your position."
+					}
+				},
+				{
+					"type": "content_block_delta",
+					"index": 0,
+					"delta": {
+						"type": "text_delta",
+						"text": " You ask the person ah"
+					}
+				},
+				{
+					"type": "content_block_delta",
+					"index": 0,
+					"delta": {
+						"type": "text_delta",
+						"text": "ead, \"What number are you"
+					}
+				},
+				{
+					"type": "content_block_delta",
+					"index": 0,
+					"delta": {
+						"type": "text_delta",
+						"text": "?\" They don't know either"
+					}
+				},
+				{
+					"type": "content_block_delta",
+					"index": 0,
+					"delta": {
+						"type": "text_delta",
+						"text": ", so they ask the person"
+					}
+				},
+				{
+					"type": "content_block_delta",
+					"index": 0,
+					"delta": {
+						"type": "text_delta",
+						"text": " ahead of them, and so"
+					}
+				},
+				{
+					"type": "content_block_delta",
+					"index": 0,
+					"delta": {
+						"type": "text_delta",
+						"text": " on. The person at the"
+					}
+				},
+				{
+					"type": "content_block_delta",
+					"index": 0,
+					"delta": {
+						"type": "text_delta",
+						"text": " front says \"I'm"
+					}
+				},
+				{
+					"type": "content_block_delta",
+					"index": 0,
+					"delta": {
+						"type": "text_delta",
+						"text": " number 1\" (the"
+					}
+				},
+				{
+					"type": "content_block_delta",
+					"index": 0,
+					"delta": {
+						"type": "text_delta",
+						"text": " base case). Each person"
+					}
+				},
+				{
+					"type": "content_block_delta",
+					"index": 0,
+					"delta": {
+						"type": "text_delta",
+						"text": " then adds 1 "
+					}
+				},
+				{
+					"type": "content_block_delta",
+					"index": 0,
+					"delta": {
+						"type": "text_delta",
+						"text": "and passes the answer"
+					}
+				},
+				{
+					"type": "content_block_delta",
+					"index": 0,
+					"delta": {
+						"type": "text_delta",
+						"text": " back until it reaches"
+					}
+				},
+				{
+					"type": "content_block_delta",
+					"index": 0,
+					"delta": {
+						"type": "text_delta",
+						"text": " you.\n\n## Common"
+					}
+				},
+				{
+					"type": "content_block_delta",
+					"index": 0,
+					"delta": {
+						"type": "text_delta",
+						"text": " pitfall\n\nIf"
+					}
+				},
+				{
+					"type": "content_block_delta",
+					"index": 0,
+					"delta": {
+						"type": "text_delta",
+						"text": " you forget the base"
+					}
+				},
+				{
+					"type": "content_block_delta",
+					"index": 0,
+					"delta": {
+						"type": "text_delta",
+						"text": " case, or the input never"
+					}
+				},
+				{
+					"type": "content_block_delta",
+					"index": 0,
+					"delta": {
+						"type": "text_delta",
+						"text": " gets closer to it"
+					}
+				},
+				{
+					"type": "content_block_delta",
+					"index": 0,
+					"delta": {
+						"type": "text_delta",
+						"text": ", the function kee"
+					}
+				},
+				{
+					"type": "content_block_delta",
+					"index": 0,
+					"delta": {
+						"type": "text_delta",
+						"text": "ps calling itself"
+					}
+				},
+				{
+					"type": "content_block_delta",
+					"index": 0,
+					"delta": {
+						"type": "text_delta",
+						"text": " until the program runs"
+					}
+				},
+				{
+					"type": "content_block_delta",
+					"index": 0,
+					"delta": {
+						"type": "text_delta",
+						"text": " out of stack space"
+					}
+				},
+				{
+					"type": "content_block_delta",
+					"index": 0,
+					"delta": {
+						"type": "text_delta",
+						"text": ". In Python,"
+					}
+				},
+				{
+					"type": "content_block_delta",
+					"index": 0,
+					"delta": {
+						"type": "text_delta",
+						"text": " this raises a `"
+					}
+				},
+				{
+					"type": "content_block_delta",
+					"index": 0,
+					"delta": {
+						"type": "text_delta",
+						"text": "RecursionError"
+					}
+				},
+				{
+					"type": "content_block_delta",
+					"index": 0,
+					"delta": {
+						"type": "text_delta",
+						"text": "`.\n\n## When to"
+					}
+				},
+				{
+					"type": "content_block_delta",
+					"index": 0,
+					"delta": {
+						"type": "text_delta",
+						"text": " use it\n\nRecurs"
+					}
+				},
+				{
+					"type": "content_block_delta",
+					"index": 0,
+					"delta": {
+						"type": "text_delta",
+						"text": "ion works well for problems"
+					}
+				},
+				{
+					"type": "content_block_delta",
+					"index": 0,
+					"delta": {
+						"type": "text_delta",
+						"text": " with a nested or self"
+					}
+				},
+				{
+					"type": "content_block_delta",
+					"index": 0,
+					"delta": {
+						"type": "text_delta",
+						"text": "-similar structure, such"
+					}
+				},
+				{
+					"type": "content_block_delta",
+					"index": 0,
+					"delta": {
+						"type": "text_delta",
+						"text": " as folders within fol"
+					}
+				},
+				{
+					"type": "content_block_delta",
+					"index": 0,
+					"delta": {
+						"type": "text_delta",
+						"text": "ders, tree data"
+					}
+				},
+				{
+					"type": "content_block_delta",
+					"index": 0,
+					"delta": {
+						"type": "text_delta",
+						"text": " structures, and s"
+					}
+				},
+				{
+					"type": "content_block_delta",
+					"index": 0,
+					"delta": {
+						"type": "text_delta",
+						"text": "orting algorithms"
+					}
+				},
+				{
+					"type": "content_block_delta",
+					"index": 0,
+					"delta": {
+						"type": "text_delta",
+						"text": " like merge sort."
+					}
+				},
+				{
+					"type": "content_block_delta",
+					"index": 0,
+					"delta": {
+						"type": "text_delta",
+						"text": " For simple repet"
+					}
+				},
+				{
+					"type": "content_block_delta",
+					"index": 0,
+					"delta": {
+						"type": "text_delta",
+						"text": "ition, a loop is"
+					}
+				},
+				{
+					"type": "content_block_delta",
+					"index": 0,
+					"delta": {
+						"type": "text_delta",
+						"text": " often clearer and u"
+					}
+				},
+				{
+					"type": "content_block_delta",
+					"index": 0,
+					"delta": {
+						"type": "text_delta",
+						"text": "ses less memory, since"
+					}
+				},
+				{
+					"type": "content_block_delta",
+					"index": 0,
+					"delta": {
+						"type": "text_delta",
+						"text": " each recursive call tak"
+					}
+				},
+				{
+					"type": "content_block_delta",
+					"index": 0,
+					"delta": {
+						"type": "text_delta",
+						"text": "es up space until it fin"
+					}
+				},
+				{
+					"type": "content_block_delta",
+					"index": 0,
+					"delta": {
+						"type": "text_delta",
+						"text": "ishes.\n\n**"
+					}
+				},
+				{
+					"type": "content_block_delta",
+					"index": 0,
+					"delta": {
+						"type": "text_delta",
+						"text": "Try it yourself"
+					}
+				},
+				{
+					"type": "content_block_delta",
+					"index": 0,
+					"delta": {
+						"type": "text_delta",
+						"text": ":** write a rec"
+					}
+				},
+				{
+					"type": "content_block_delta",
+					"index": 0,
+					"delta": {
+						"type": "text_delta",
+						"text": "ursive function that s"
+					}
+				},
+				{
+					"type": "content_block_delta",
+					"index": 0,
+					"delta": {
+						"type": "text_delta",
+						"text": "ums the numbers in"
+					}
+				},
+				{
+					"type": "content_block_delta",
+					"index": 0,
+					"delta": {
+						"type": "text_delta",
+						"text": " a list. Hint:"
+					}
+				},
+				{
+					"type": "content_block_delta",
+					"index": 0,
+					"delta": {
+						"type": "text_delta",
+						"text": " the sum of a list is"
+					}
+				},
+				{
+					"type": "content_block_delta",
+					"index": 0,
+					"delta": {
+						"type": "text_delta",
+						"text": " the first item plus the s"
+					}
+				},
+				{
+					"type": "content_block_delta",
+					"index": 0,
+					"delta": {
+						"type": "text_delta",
+						"text": "um of the rest. What"
+					}
+				},
+				{
+					"type": "content_block_delta",
+					"index": 0,
+					"delta": {
+						"type": "text_delta",
+						"text": " should the base case be?"
+					}
+				},
+				{
+					"type": "content_block_stop",
+					"index": 0
+				},
+				{
+					"type": "message_delta",
+					"delta": {
+						"stop_reason": "end_turn",
+						"stop_sequence": null,
+						"stop_details": null,
+						"container": null
+					},
+					"usage": {
+						"input_tokens": 24,
+						"cache_creation_input_tokens": 0,
+						"cache_read_input_tokens": 0,
+						"output_tokens": 813,
+						"output_tokens_details": {
+							"thinking_tokens": 0
+						}
+					}
+				},
+				{
+					"type": "message_stop"
+				}
+			],
+			"code_snippets": [
+				{
+					"label": "typescript",
+					"language": "typescript",
+					"code": "const response = await env.AI.run(\n  'anthropic/claude-opus-5.6',\n  {\n    max_tokens: 1024,\n    messages: [{ content: 'Explain the concept of recursion with a simple example.', role: 'user' }],\n    stream: true,\n  },\n)\nconsole.log(response)"
+				},
+				{
+					"label": "curl",
+					"language": "bash",
+					"code": "curl https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/ai/v1/messages \\\n  --header \"Authorization: Bearer $CLOUDFLARE_API_TOKEN\" \\\n  --header \"Content-Type: application/json\" \\\n  --data '{\n  \"model\": \"anthropic/claude-opus-5.6\",\n  \"max_tokens\": 1024,\n  \"messages\": [\n    {\n      \"content\": \"Explain the concept of recursion with a simple example.\",\n      \"role\": \"user\"\n    }\n  ],\n  \"stream\": true\n}'"
+				}
+			]
+		}
+	],
+	"default_example": null,
+	"code_snippets": [],
+	"supports_async": false,
+	"zdr": false,
+	"zdr_comment": null,
+	"external_info": "https://platform.claude.com/docs/en/models/opus-5-6/overview",
+	"terms": "https://www.anthropic.com/legal/commercial-terms",
+	"cover_image_url": null,
+	"metadata": {
+		"Adaptive Thinking": "Always on",
+		"Architecture": "Transformer"
+	},
+	"request_formats": [
+		"anthropic-messages"
+	],
+	"provider_id": "anthropic",
+	"providers": null,
+	"provider_details": [
+		{
+			"id": "anthropic",
+			"pricing": {
+				"input_tokens": 4,
+				"output_tokens": 20,
+				"input_cached_tokens": 0.2,
+				"input_cache_creation_tokens": 5
+			}
+		},
+		{
+			"id": "google-vertex-ai",
+			"pricing": {
+				"input_tokens": 4,
+				"output_tokens": 20,
+				"input_cached_tokens": 0.2,
+				"input_cache_creation_tokens": 5
+			}
+		},
+		{
+			"id": "aws-bedrock",
+			"pricing": {
+				"input_tokens": 4,
+				"output_tokens": 20,
+				"input_cached_tokens": 0.2,
+				"input_cache_creation_tokens": 5
+			}
+		}
+	],
+	"model_providers": [
+		{
+			"provider": "anthropic",
+			"pricing": {
+				"input_tokens": 4,
+				"output_tokens": 20,
+				"input_cached_tokens": 0.2,
+				"input_cache_creation_tokens": 5
+			},
+			"rates": [
+				{
+					"key": null,
+					"label": null,
+					"description": null,
+					"rates": [
+						{
+							"key": "input_tokens",
+							"label": "Input",
+							"unit": "per_1m_tokens",
+							"value": 4
+						},
+						{
+							"key": "input_cache_creation_tokens",
+							"label": "Cache write",
+							"unit": "per_1m_tokens",
+							"value": 5
+						},
+						{
+							"key": "input_cached_tokens",
+							"label": "Cached input",
+							"unit": "per_1m_tokens",
+							"value": 0.2
+						},
+						{
+							"key": "output_tokens",
+							"label": "Output",
+							"unit": "per_1m_tokens",
+							"value": 20
+						}
+					]
+				}
+			],
+			"byok_only": false
+		},
+		{
+			"provider": "google-vertex-ai",
+			"pricing": {
+				"input_tokens": 4,
+				"output_tokens": 20,
+				"input_cached_tokens": 0.2,
+				"input_cache_creation_tokens": 5
+			},
+			"rates": [
+				{
+					"key": null,
+					"label": null,
+					"description": null,
+					"rates": [
+						{
+							"key": "input_tokens",
+							"label": "Input",
+							"unit": "per_1m_tokens",
+							"value": 4
+						},
+						{
+							"key": "input_cache_creation_tokens",
+							"label": "Cache write",
+							"unit": "per_1m_tokens",
+							"value": 5
+						},
+						{
+							"key": "input_cached_tokens",
+							"label": "Cached input",
+							"unit": "per_1m_tokens",
+							"value": 0.2
+						},
+						{
+							"key": "output_tokens",
+							"label": "Output",
+							"unit": "per_1m_tokens",
+							"value": 20
+						}
+					]
+				}
+			],
+			"byok_only": false
+		},
+		{
+			"provider": "aws-bedrock",
+			"pricing": {
+				"input_tokens": 4,
+				"output_tokens": 20,
+				"input_cached_tokens": 0.2,
+				"input_cache_creation_tokens": 5
+			},
+			"rates": [
+				{
+					"key": null,
+					"label": null,
+					"description": null,
+					"rates": [
+						{
+							"key": "input_tokens",
+							"label": "Input",
+							"unit": "per_1m_tokens",
+							"value": 4
+						},
+						{
+							"key": "input_cache_creation_tokens",
+							"label": "Cache write",
+							"unit": "per_1m_tokens",
+							"value": 5
+						},
+						{
+							"key": "input_cached_tokens",
+							"label": "Cached input",
+							"unit": "per_1m_tokens",
+							"value": 0.2
+						},
+						{
+							"key": "output_tokens",
+							"label": "Output",
+							"unit": "per_1m_tokens",
+							"value": 20
+						}
+					]
+				}
+			],
+			"byok_only": true
+		}
+	],
+	"banner": null,
+	"pinned": false,
+	"created_at": "2026-12-21 23:10:07",
+	"schema": {
+		"input": {
+			"$schema": "https://json-schema.org/draft/2020-12/schema",
+			"type": "object",
+			"properties": {
+				"messages": {
+					"type": "array",
+					"items": {
+						"type": "object",
+						"properties": {
+							"role": {
+								"type": "string",
+								"enum": [
+									"user",
+									"assistant",
+									"system"
+								]
+							},
+							"content": {
+								"anyOf": [
+									{
+										"type": "string"
+									},
+									{
+										"type": "array",
+										"items": {
+											"type": "object",
+											"properties": {
+												"type": {
+													"type": "string"
+												},
+												"text": {
+													"type": "string"
+												},
+												"source": {},
+												"cache_control": {
+													"type": "object",
+													"properties": {
+														"type": {
+															"type": "string",
+															"const": "ephemeral"
+														},
+														"ttl": {
+															"type": "string",
+															"enum": [
+																"5m",
+																"1h"
+															]
+														}
+													},
+													"required": [
+														"type"
+													],
+													"additionalProperties": false
+												}
+											},
+											"required": [
+												"type"
+											],
+											"additionalProperties": {}
+										}
+									}
+								]
+							}
+						},
+						"required": [
+							"role",
+							"content"
+						],
+						"additionalProperties": false
+					}
+				},
+				"max_tokens": {
+					"type": "number",
+					"exclusiveMinimum": 0
+				},
+				"system": {
+					"anyOf": [
+						{
+							"type": "string"
+						},
+						{
+							"type": "array",
+							"items": {
+								"type": "object",
+								"properties": {
+									"type": {
+										"type": "string",
+										"const": "text"
+									},
+									"text": {
+										"type": "string"
+									},
+									"cache_control": {
+										"type": "object",
+										"properties": {
+											"type": {
+												"type": "string",
+												"const": "ephemeral"
+											},
+											"ttl": {
+												"type": "string",
+												"enum": [
+													"5m",
+													"1h"
+												]
+											}
+										},
+										"required": [
+											"type"
+										],
+										"additionalProperties": false
+									}
+								},
+								"required": [
+									"type",
+									"text"
+								],
+								"additionalProperties": {}
+							}
+						}
+					]
+				},
+				"stream": {
+					"type": "boolean"
+				},
+				"metadata": {
+					"type": "object",
+					"propertyNames": {
+						"type": "string"
+					},
+					"additionalProperties": {}
+				},
+				"thinking": {
+					"type": "object",
+					"properties": {
+						"type": {
+							"type": "string",
+							"const": "adaptive"
+						},
+						"display": {
+							"type": "string",
+							"enum": [
+								"summarized",
+								"omitted"
+							]
+						}
+					},
+					"required": [
+						"type"
+					],
+					"additionalProperties": {}
+				},
+				"output_config": {
+					"type": "object",
+					"properties": {
+						"effort": {
+							"type": "string",
+							"enum": [
+								"low",
+								"medium",
+								"high",
+								"xhigh",
+								"max"
+							]
+						},
+						"format": {}
+					},
+					"additionalProperties": {}
+				},
+				"tool_choice": {
+					"oneOf": [
+						{
+							"type": "object",
+							"properties": {
+								"type": {
+									"type": "string",
+									"const": "auto"
+								},
+								"disable_parallel_tool_use": {
+									"type": "boolean"
+								}
+							},
+							"required": [
+								"type"
+							],
+							"additionalProperties": {}
+						},
+						{
+							"type": "object",
+							"properties": {
+								"type": {
+									"type": "string",
+									"const": "none"
+								}
+							},
+							"required": [
+								"type"
+							],
+							"additionalProperties": {}
+						}
+					]
+				},
+				"tools": {
+					"type": "array",
+					"items": {
+						"type": "object",
+						"properties": {
+							"type": {
+								"type": "string"
+							}
+						},
+						"additionalProperties": {}
+					}
+				}
+			},
+			"required": [
+				"messages",
+				"max_tokens"
+			],
+			"additionalProperties": {}
+		},
+		"output": {
+			"$schema": "https://json-schema.org/draft/2020-12/schema",
+			"type": "object",
+			"properties": {
+				"id": {
+					"type": "string"
+				},
+				"type": {
+					"type": "string",
+					"const": "message"
+				},
+				"role": {
+					"type": "string",
+					"const": "assistant"
+				},
+				"content": {
+					"type": "array",
+					"items": {
+						"type": "object",
+						"properties": {
+							"type": {
+								"type": "string"
+							},
+							"text": {
+								"type": "string"
+							}
+						},
+						"required": [
+							"type"
+						],
+						"additionalProperties": {}
+					}
+				},
+				"model": {
+					"type": "string"
+				},
+				"stop_reason": {
+					"type": [
+						"string",
+						"null"
+					]
+				},
+				"usage": {
+					"type": "object",
+					"properties": {
+						"input_tokens": {
+							"type": "number"
+						},
+						"output_tokens": {
+							"type": "number"
+						},
+						"cache_creation_input_tokens": {
+							"type": [
+								"number",
+								"null"
+							]
+						},
+						"cache_read_input_tokens": {
+							"type": [
+								"number",
+								"null"
+							]
+						},
+						"speed": {
+							"type": [
+								"string",
+								"null"
+							]
+						}
+					},
+					"required": [
+						"input_tokens",
+						"output_tokens"
+					],
+					"additionalProperties": {}
+				}
+			},
+			"required": [
+				"id",
+				"type",
+				"role",
+				"content",
+				"model",
+				"stop_reason",
+				"usage"
+			],
+			"additionalProperties": {}
+		}
+	}
+}

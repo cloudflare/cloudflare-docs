@@ -8,6 +8,8 @@ tags:
   - SQL
 description: >-
   This tutorial will guide you on how to build globally distributed applications with Cloudflare Workers, and Turso, an edge-hosted distributed database based on libSQL.
+products:
+  - workers
 ---
 
 import { Render, PackageManagers, WranglerConfig } from "~/components";
@@ -94,7 +96,7 @@ In the shell you just opened, paste in the following SQL:
 
 ```sql
 create table example_users (email text);
-insert into example_users values ("foo@bar.com");
+insert into example_users values ('foo@bar.com');
 ```
 
 If the SQL statements succeeded, there will be no output. Note that the trailing semi-colons (`;`) are necessary to terminate each SQL statement.
@@ -114,10 +116,9 @@ To create a new Workers project (named `worker-turso-ts`), run the following:
 />
 
 <Render
-	file="c3-post-run-steps"
+	file="c3-post-run-steps-hello-world"
 	product="workers"
 	params={{
-		category: "hello-world",
 		type: "Worker only",
 		lang: "TypeScript",
 	}}
@@ -404,7 +405,7 @@ To clean up the resources you created as part of this tutorial:
 
 ## Related resources
 
-- Find the [complete project source code on GitHub](https://github.com/cloudflare/workers-sdk/tree/main/templates/worker-turso-ts/).
+- Find the [complete project source code on GitHub](https://github.com/cloudflare/workers-sdk/tree/4653bbaf90930c5bf9e6e21e3ac311f9237f0d4a/templates/worker-turso-ts).
 - Understand how to [debug your Cloudflare Worker](/workers/observability/).
 - Join the [Cloudflare Developer Discord](https://discord.cloudflare.com).
 - Join the [ChiselStrike (Turso) Discord](https://discord.com/invite/4B5D7hYwub).

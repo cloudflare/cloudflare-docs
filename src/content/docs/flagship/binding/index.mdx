@@ -1,0 +1,86 @@
+---
+pcx_content_type: overview
+title: Binding API
+description: Evaluate Flagship feature flags directly in Cloudflare Workers using the native binding with type-safe methods and automatic fallback.
+sidebar:
+  order: 5
+products:
+  - flagship
+---
+
+import {
+	CliVariant,
+	CliVariants,
+	DirectoryListing,
+	WranglerConfig,
+	TypeScriptExample,
+} from "~/components";
+
+Workers access Flagship through a binding that you add to your Worker configuration file.
+
+<WranglerConfig
+	cfConfig={`import { bindings, defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "my-worker",
+		compatibilityDate: "$today",
+		entrypoint,
+		env: {
+			FLAGS: bindings.flagship(),
+		},
+	},
+});`}
+>
+
+```jsonc
+{
+	"flagship": [
+		{
+			"binding": "FLAGS",
+			"app_id": "<APP_ID>",
+		},
+	],
+}
+```
+
+</WranglerConfig>
+
+<CliVariants>
+<CliVariant cli="wrangler">
+
+Replace `<APP_ID>` with the app ID from your Flagship app. If you have not created an app yet, refer to the [Get started guide](/flagship/get-started/#create-an-app-and-a-flag). The `binding` field sets the variable name you use in your Worker code, so this configuration exposes the binding as `env.FLAGS`.
+
+</CliVariant>
+<CliVariant cli="cf">
+
+By default, `cf deploy` automatically provisions a new Flagship app for the binding. Pass `{ id: "<APP_ID>" }` to `bindings.flagship()` to bind to an existing app instead. The key under `worker.env` sets the variable name you use in your Worker code, so this configuration exposes the binding as `env.FLAGS`.
+
+</CliVariant>
+</CliVariants>
+
+Refer to [Configuration](/flagship/configuration/) for additional options such as binding to multiple apps.
+
+The binding provides type-safe methods for evaluating feature flags. If an evaluation fails or a flag is not found, the method returns the default value you provide.
+
+<TypeScriptExample filename="src/index.ts">
+
+```ts
+export default {
+	async fetch(request: Request, env: Env): Promise<Response> {
+		const enabled = await env.FLAGS.getBooleanValue("new-feature", false, {
+			userId: "user-42",
+			profile: { plan: "enterprise" },
+			tags: ["beta"],
+		});
+		return new Response(enabled ? "Feature on" : "Feature off");
+	},
+};
+```
+
+</TypeScriptExample>
+
+The binding has the type `Flagship` from the `@cloudflare/workers-types` package.
+
+<DirectoryListing />

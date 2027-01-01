@@ -1,6 +1,9 @@
 ---
 title: Example rules
 pcx_content_type: configuration
+description: Example rules for handling detected malicious file uploads.
+products:
+  - waf
 sidebar:
   order: 3
 head:
@@ -37,6 +40,14 @@ This custom rule example blocks requests addressed at `/upload.php` that contain
   If you are using the Expression Editor:<br/>
   `(cf.waf.content_scan.has_malicious_obj and http.request.uri.path eq "/upload.php")`
 
+- **Action:** _Block_
+
+## Block requests with content that could not be scanned
+
+This custom rule example blocks requests whose content Cloudflare could not scan:
+
+- **When incoming requests match:**<br/>
+  `(cf.waf.content_scan.has_failed)`
 - **Action:** _Block_
 
 ## Block requests with non-PDF file uploads
