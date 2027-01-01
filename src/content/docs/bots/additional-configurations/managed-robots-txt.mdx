@@ -177,6 +177,22 @@ Cloudflare includes the Content Signals Policy whenever Bot Preference Sync adds
 Google Search Console may occasionally report `Syntax not understood` for Content Signals and newer directives in the `robots.txt` standard. However, we have observed no impact on crawling rates or SEO as a result of these reports.
 :::
 
+### Content signals and user-agent groups
+
+A `Content-Signal` line applies to the user-agent group that contains it. A crawler that finds a group with its own name follows that group and ignores the `User-agent: *` group, as defined in [RFC 9309, section 2.2.1](https://www.rfc-editor.org/rfc/rfc9309.html#section-2.2.1). If your `robots.txt` has a separate group for a crawler, a `Content-Signal` line in the `*` group does not apply to that crawler.
+
+To apply the same signals to every crawler, list the named crawlers in the `*` group:
+
+```txt title="robots.txt"
+User-agent: *
+User-agent: GPTBot
+User-agent: ClaudeBot
+Content-Signal: search=yes, ai-input=yes, ai-train=no
+Allow: /
+```
+
+If a named crawler needs its own rules, add a `Content-Signal` line to its group as well.
+
 ## Content use signal
 
 Cloudflare is testing `content-use`, an optional extension to [Content Signals](https://contentsignals.org/) that lives in your `robots.txt`. It adds a fourth field alongside the existing `search`, `ai-input`, and `ai-train` signals to describe what a crawler may keep and reuse after accessing your content. The field takes one of three values, from least to most permissive:
