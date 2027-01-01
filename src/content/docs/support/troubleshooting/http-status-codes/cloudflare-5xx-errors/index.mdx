@@ -2,6 +2,9 @@
 pcx_content_type: troubleshooting
 title: Cloudflare 5xx errors
 source: null
+description: Troubleshoot Cloudflare 5xx server error codes.
+products:
+  - support
 ---
 
 import { GlossaryTooltip, DashButton } from "~/components";
@@ -35,17 +38,15 @@ Error analytics per domain are available within [Zone Analytics](/analytics/acco
 
 To view Error Analytics:
 
-1. In the Cloudflare dashboard, go to the **HTTP Traffic** page.
+1. In the Cloudflare dashboard, select your domain and go to **Analytics** > **Requests**.
 
-   <DashButton url="/?to=/:account/:zone/analytics/traffic" />
+   <DashButton url="/?to=/:account/:zone/analytics/requests" />
 
-2. Select **Add filter**, select **Edge status code** or **Origin status code** and choose any `5xx` error code that you want to diagnose.
+2. Select **Add filter**, select **Status code** or **Origin status code** and choose any `5xx` error code that you want to diagnose.
 
-### Log Explorer
+### Observability Logs
 
-[Log Explorer](/log-explorer/) provides access to Cloudflare logs with all the context available within the Cloudflare platform. 
-You can monitor security and performance issues with custom dashboards or investigate and troubleshoot issues with log search.
-Log explorer [allows to build queries](/log-explorer/log-search/) filtering for specific Ray ID, which can be useful to investigate HTTP Errors.
+[Log Explorer (Legacy)](/observability/logs/log-explorer/) provides access to Cloudflare logs with all the context available within the Cloudflare platform. If your account has the Log Explorer add-on, go to **Observability** > **Logs** in the dashboard and [build a query](/observability/logs/log-explorer/log-search/) that filters for a specific Ray ID to investigate HTTP errors.
 
 ---
 

@@ -1,6 +1,11 @@
 ---
 title: Troubleshooting
 pcx_content_type: troubleshooting
+description: Resolve common issues with custom hostnames, certificates, and rate limits.
+products:
+  - cloudflare-for-saas
+tags:
+  - Debugging
 sidebar:
   order: 3
 head:
@@ -10,17 +15,29 @@ head:
 
 import { Details, Render } from "~/components";
 
+## Certificate stuck in pending validation
+
+If a custom hostname certificate is stuck in **pending validation** or has timed out, a [domain control validation (DCV)](/ssl/edge-certificates/changing-dcv-method/dcv-flow/) step did not complete successfully.
+
+Refer to [Troubleshooting certificate validation](/cloudflare-for-platforms/cloudflare-for-saas/security/certificate-management/issue-and-validate/validate-certificates/troubleshooting/) for:
+
+- A breakdown of which errors require action from the **SaaS provider** versus **your customer**.
+- CA error messages with resolution steps.
+- How to recover from stale tokens or a **Timed Out Validation** status.
+
+---
+
 ## Rate limits
 
 By default, you may issue up to 15 certificates per minute. Only successful submissions (POSTs that return 200) are counted towards your limit. If you exceed your limit, you will be prevented from issuing new certificates for 30 seconds.
 
-If you require a higher rate limit, contact your Customer Success Manager.
+If you require a higher rate limit, contact your account team.
 
 ---
 
 ## Purge cache
 
-To remove specific files from Cloudflare’s cache, [purge the cache](/cache/how-to/purge-cache/purge-by-hostname/) while specifying one or more hostnames.
+To remove specific files from Cloudflare's cache, [purge the cache](/cache/how-to/purge-cache/purge-by-hostname/) while specifying one or more hostnames.
 
 ---
 
@@ -51,6 +68,22 @@ In this case there are two ways forward:
 - (Recommended) Ask the new SaaS provider to provision a specific custom hostname for you instead of the wildcard - `mystore.example.com` instead of `*.example.com`.
 - Ask the Super Administrator of your account to contact [Cloudflare Support](/support/contacting-cloudflare-support/) to request an update of the SaaS configuration.
 
+### If the previous provider's configuration keeps reappearing
+
+Some hosting platforms automatically re-provision Cloudflare custom hostname records for domains still registered in their systems, even after those hostnames have been manually deleted. If the old provider's certificate returns repeatedly after removal, this is likely caused by an automated process on the previous provider's platform — not a Cloudflare issue.
+
+In this case, repeatedly deleting the custom hostname is not a permanent fix. Each deletion may trigger the previous provider's system to re-add the hostname, including its associated certificate pack, within a few days.
+
+The permanent resolution requires the previous provider to remove the domain from their platform entirely — not just delete the custom hostname record:
+
+1. Contact the previous hosting provider and request that they **remove the domain from their platform database** (for example, deleting the WordPress site or hosting environment associated with the domain).
+2. If the previous provider is unresponsive, contact your billing partner or account team to facilitate a formal request, including any contractual obligations the previous provider may have to release the domain on migration.
+3. While waiting for the previous provider to act, contact [Cloudflare Support](/support/contacting-cloudflare-support/) — in some cases, Cloudflare Support can coordinate directly with the previous provider's account team.
+
+:::note
+An uploaded (custom) certificate on a custom hostname takes priority over a Cloudflare-managed certificate in another SaaS zone, regardless of whether the custom hostname has passed ownership verification. Refer to [Certificate and hostname priority](/ssl/reference/certificate-and-hostname-priority/) for details.
+:::
+
 ---
 
 ## Custom hostname in Moved status
@@ -61,28 +94,9 @@ In some circumstances, custom hostnames can also enter a **Moved** state if your
 
 ---
 
-## CAA Errors
+## CAA errors
 
-The `caa_error` in the status of a custom hostname means that the CAA records configured on the domain prevented the Certificate Authority to issue the certificate.
-
-You can check which CAA records are configured on a domain using the `dig` command:
-`dig CAA example.com`
-
-You will need to ensure that the required CAA records for the selected Certificate Authority are configured.
-For example, here are the records required to issue [Let's Encrypt](https://letsencrypt.org/docs/caa/) and [Google Trust Services](https://pki.goog/faq/#caa) certificates:
-
-```txt
-example.com CAA 0 issue "pki.goog; cansignhttpexchanges=yes"
-example.com CAA 0 issuewild "pki.goog; cansignhttpexchanges=yes"
-
-example.com CAA 0 issue "letsencrypt.org"
-example.com CAA 0 issuewild "letsencrypt.org"
-
-example.com CAA 0 issue "ssl.com"
-example.com CAA 0 issuewild "ssl.com"
-```
-
-For more details, refer to [CAA records FAQ](/ssl/faq/#caa-records).
+If a custom hostname's `ssl.validation_errors` contains a CAA-related error, refer to [Troubleshooting certificate validation](/cloudflare-for-platforms/cloudflare-for-saas/security/certificate-management/issue-and-validate/validate-certificates/troubleshooting/#caa-records) for resolution steps, including the exact CAA records required per certificate authority.
 
 ***
 
@@ -100,7 +114,26 @@ As Let's Encrypt - one of the [certificate authorities (CAs)](/ssl/reference/cer
 
 Consider the following solutions:
 
-- Use the [Edit Custom Hostname](/api/resources/custom_hostnames/methods/edit/) endpoint to set the `certificate_authority` parameter to an empty string (`""`): this sets the custom hostname certificate to "default CA", leaving the choice up to Cloudflare. Cloudflare will always attempt to issue the certificate from a more compatible CA, such as [Google Trust Services](/ssl/reference/certificate-authorities/#google-trust-services), and will only fall back to using Let’s Encrypt if there is a [CAA record](/ssl/edge-certificates/caa-records/) in place that blocks Google from issuing a certificate.
+- Use the [Custom Hostname Details](/api/resources/custom_hostnames/methods/get/) endpoint to retrieve the current `ssl.method`, `ssl.type`, and complete `ssl.settings` object. Then use the [Edit Custom Hostname](/api/resources/custom_hostnames/methods/edit/) endpoint to set `certificate_authority` to an empty string (`""`). Reuse the current method, type, and settings. This sets the custom hostname certificate to "default CA", leaving the choice up to Cloudflare. Cloudflare will always attempt to issue the certificate from a more compatible CA, such as [Google Trust Services](/ssl/reference/certificate-authorities/#google-trust-services), and will only fall back to using Let’s Encrypt if there is a [CAA record](/ssl/edge-certificates/caa-records/) in place that blocks Google from issuing a certificate.
+
+  For example, the following response values must remain unchanged when you update `certificate_authority`:
+
+  ```json
+  {
+    "method": "txt",
+    "type": "dv",
+    "settings": {
+      "ciphers": [
+        "ECDHE-ECDSA-AES128-GCM-SHA256",
+        "ECDHE-RSA-AES128-GCM-SHA256"
+      ],
+      "early_hints": "on",
+      "http2": "on",
+      "min_tls_version": "1.2",
+      "tls_1_3": "on"
+    }
+  }
+  ```
 
   <Details header="Example API call">
 
@@ -114,20 +147,32 @@ Consider the following solutions:
     "ssl": {
         "method": "txt",
         "type": "dv",
-        "certificate_authority": ""
+        "certificate_authority": "",
+        "settings": {
+            "ciphers": [
+                "ECDHE-ECDSA-AES128-GCM-SHA256",
+                "ECDHE-RSA-AES128-GCM-SHA256"
+            ],
+            "early_hints": "on",
+            "http2": "on",
+            "min_tls_version": "1.2",
+            "tls_1_3": "on"
+        }
     }
   }'
   ```
 
   </Details>
 
-- Use the [Edit Custom Hostname](/api/resources/custom_hostnames/methods/edit/) endpoint to set the `certificate_authority` parameter to `google`: this sets Google Trust Services as the CA for your custom hostnames. In your API call, make sure to also include `method` and `type` in the `ssl` object.
+- Use the [Edit Custom Hostname](/api/resources/custom_hostnames/methods/edit/) endpoint to set the `certificate_authority` parameter to `google`: this sets Google Trust Services as the CA for your custom hostnames. In your API call, include the current `method`, `type`, and complete `settings` object.
 - If you are using a custom certificate for your custom hostname, refer to the [custom certificates troubleshooting](/ssl/edge-certificates/custom-certificates/troubleshooting/#lets-encrypt-chain-update).
 
 ## Custom hostname fails to verify because the zone is held
 
 The [zone hold feature](/fundamentals/account/account-security/zone-holds/) is a toggle that will prevent their zone from being activated on other Cloudflare account. When enabled, Cloudflare is not able to issue an SSL/TLS certificate on behalf of that domain name for either a zone or custom hostname.
-When the option `Also prevent subdomains` is enabled, this prevents the verification of custom hostnames for this domain. The custom hostname will remain in the `Blocked` status, with the following error message: `The hostname is associated with a held zone. Please contact the owner of this domain to have the hold removed.` In this case, the owner of the zone needs to [release the hold](/fundamentals/account/account-security/zone-holds/#release-zone-holds) before the custom hostname can become activated. After the hostname has been validated, the zone hold can be enabled again.
+When the option `Also prevent subdomains` is enabled, this prevents the verification of custom hostnames for this domain. The custom hostname will remain in the `Blocked` status, with the following error message: `The hostname is associated with a held zone. Please contact the owner of this domain to have the hold removed.` In this case, the owner of the zone needs to [release the hold](/fundamentals/account/account-security/zone-holds/#release-zone-holds) before the custom hostname can become activated.
+
+The `Blocked` status is terminal — the custom hostname will not retry validation automatically. After the zone hold is released, select **Refresh** on the custom hostname in the Cloudflare dashboard, or send a [PATCH request](/api/resources/custom_hostnames/methods/edit/) to the custom hostname, to restart the validation process. After the hostname has been validated, the zone hold can be enabled again.
 
 ## Hostnames over 64 characters
 
@@ -140,3 +185,23 @@ Since no host is 64 characters or fewer, Cloudflare Branding is required. Please
 To solve this, you can set `cloudflare_branding` to `true` when [creating your custom hostnames](/cloudflare-for-platforms/cloudflare-for-saas/domain-support/create-custom-hostnames/#hostnames-over-64-characters) via API.
 
 Cloudflare branding means that `sni.cloudflaressl.com` will be added as the certificate Common Name (CN) and the long hostname will be included as a part of the Subject Alternative Name (SAN).
+
+---
+
+## TLS handshake failure for clients without SNI
+
+Clients that omit the `server_name` extension from their TLS `ClientHello` — typically legacy embedded devices or very old operating systems — receive a TLS handshake failure (alert 40) when connecting to a custom hostname. Without SNI, the edge cannot determine which certificate to serve, and the connection fails before any HTTP traffic is exchanged.
+
+SNI is required for custom hostnames. There is no configuration within Cloudflare for SaaS that enables non-SNI clients to connect to arbitrary custom hostnames (for example, `shop.example.com`). The only reliable fix is to upgrade the affected devices to a TLS stack that supports SNI.
+
+### Alternative architecture for non-SNI clients
+
+If upgrading affected devices is not possible, an alternative architecture combining [Spectrum](/spectrum/) and [BYOIP](/byoip/) can allow non-SNI clients to reach custom hostnames — but it does not use Cloudflare for SaaS.
+
+In this model:
+
+- Each custom hostname is assigned a dedicated IP via BYOIP (requires ownership of at least a /24 prefix, with one IP allocated per tenant), so the destination IP itself identifies the tenant instead of SNI.
+- Spectrum routes the connection at Layer 4 by IP:port without terminating TLS.
+- TLS is handled entirely at the origin, which is responsible for selecting the correct certificate per hostname.
+
+This approach requires Spectrum and BYOIP add-ons and is a significant architectural change. Contact your account team to evaluate this option.

@@ -1,0 +1,272 @@
+---
+title: Email Sending Workers API
+description: Email Sending Workers API methods, types, binding, and errors.
+pcx_content_type: reference
+sidebar:
+  order: 1
+products:
+  - email-service
+  - workers
+---
+
+import { WranglerConfig } from "~/components";
+
+The Workers API provides native email sending capabilities directly from your Cloudflare Workers through bindings. If you are not using Workers, you can send emails using the [REST API](/email-service/api/send-emails/rest-api/) instead.
+
+## Email binding
+
+Configure a `send_email` binding in your Wrangler configuration file to enable email sending:
+
+<WranglerConfig>
+
+```jsonc
+{
+	"send_email": [{ "name": "EMAIL" }],
+}
+```
+
+</WranglerConfig>
+
+You can restrict which senders and recipients a binding may use. Refer to [send bindings](/email-service/configuration/send-bindings/) for the available restriction attributes and examples.
+
+## `send()` method
+
+Send a single email using the `send()` method on your email binding.
+
+### Interface
+
+```ts
+interface SendEmail {
+	send(message: EmailMessage | EmailMessageBuilder): Promise<EmailSendResult>;
+}
+
+// Both fields are required. To send an address without a display name,
+// pass it as a plain string instead of an object.
+interface EmailAddress {
+	email: string;
+	name: string;
+}
+
+// Structured email builder (recommended)
+interface EmailMessageBuilder {
+	// At least one of `to`, `cc`, or `bcc` is required. The combined number
+	// of addresses in all three must not exceed 50.
+	// See /email-service/platform/limits/ for all limits.
+	to?: string | EmailAddress | (string | EmailAddress)[];
+	cc?: string | EmailAddress | (string | EmailAddress)[];
+	bcc?: string | EmailAddress | (string | EmailAddress)[];
+	from: string | EmailAddress;
+	subject: string;
+	html?: string;
+	text?: string;
+	replyTo?: string | EmailAddress;
+	attachments?: Attachment[];
+	// Custom headers. See /email-service/reference/headers/
+	headers?: { [key: string]: string };
+}
+
+interface Attachment {
+	content: string | ArrayBuffer | ArrayBufferView; // Base64 string or binary content
+	filename: string;
+	type: string; // MIME type
+	disposition: "attachment" | "inline";
+	contentId?: string; // For inline attachments
+}
+
+interface EmailSendResult {
+	messageId: string; // Unique email ID
+}
+
+// Errors are thrown as standard Error objects with a `code` property
+// try { await env.EMAIL.send(...) } catch (e) { console.log(e.code, e.message) }
+```
+
+:::note[Local development with binary attachments]
+When you use `wrangler dev` without [remote bindings](/workers/local-development/#remote-bindings), the local simulator saves `ArrayBuffer` and `ArrayBufferView` attachments to files without delivering the email. Refer to [Test email sending locally](/email-service/observability/local-development/sending/).
+:::
+
+### Basic usage
+
+```ts
+const response = await env.EMAIL.send({
+	to: "recipient@example.com",
+	from: "welcome@yourdomain.com",
+	subject: "Welcome to our service!",
+	html: "<h1>Welcome!</h1><p>Thanks for signing up.</p>",
+	text: "Welcome! Thanks for signing up.",
+});
+```
+
+For multiple recipients, CC/BCC, and named addresses, refer to [Specify recipients](/email-service/examples/email-sending/recipients/).
+
+### Attachments
+
+Send files by including base64-encoded content in the `attachments` array. The total message size must not exceed 25 MiB (including attachments).
+
+```ts
+const response = await env.EMAIL.send({
+	to: "customer@example.com",
+	from: "invoices@yourdomain.com",
+	subject: "Your Invoice",
+	html: "<h1>Invoice attached</h1><p>Please find your invoice attached.</p>",
+	attachments: [
+		{
+			content: "JVBERi0xLjQKJeLjz9MKMSAwIG9iag...", // Base64 PDF content
+			filename: "invoice-12345.pdf",
+			type: "application/pdf",
+			disposition: "attachment",
+		},
+	],
+});
+```
+
+For inline images and file uploads, refer to [Email attachments](/email-service/examples/email-sending/email-attachments/).
+
+## Error handling
+
+Handle email sending errors gracefully:
+
+```ts
+export default {
+	async fetch(request: Request, env: Env): Promise<Response> {
+		try {
+			const response = await env.EMAIL.send({
+				to: "user@example.com",
+				from: "noreply@yourdomain.com",
+				subject: "Test Email",
+				text: "This is a test email.",
+			});
+
+			return new Response(
+				JSON.stringify({
+					success: true,
+					emailId: response.messageId,
+				}),
+			);
+		} catch (error) {
+			// A malformed send() argument throws a TypeError without a code
+			if (error instanceof TypeError) {
+				return new Response(
+					JSON.stringify({
+						success: false,
+						error: error.message,
+					}),
+					{ status: 400 },
+				);
+			}
+
+			// Email Service errors have .code and .message properties
+			const code =
+				error instanceof Error && "code" in error ? error.code : undefined;
+			const message = error instanceof Error ? error.message : String(error);
+			console.error("Email sending failed:", code, message);
+
+			// Handle specific error types
+			switch (code) {
+				case "E_SENDER_DOMAIN_NOT_AVAILABLE":
+					return new Response(
+						JSON.stringify({
+							success: false,
+							error: "Onboard your sender domain to Email Service first",
+						}),
+						{ status: 400 },
+					);
+
+				case "E_RATE_LIMIT_EXCEEDED":
+					return new Response(
+						JSON.stringify({
+							success: false,
+							error: "Rate limit exceeded. Please try again later",
+						}),
+						{ status: 429 },
+					);
+
+				default:
+					return new Response(
+						JSON.stringify({
+							success: false,
+							error: message,
+						}),
+						{ status: 500 },
+					);
+			}
+		}
+	},
+};
+```
+
+## Error codes
+
+Email Service errors have a `code` property. The following error codes may be returned when sending emails:
+
+| Error code                       | Description                                 | Common causes                                                                                                                                                                                                         |
+| -------------------------------- | ------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `E_VALIDATION_ERROR`             | Validation error in the payload             | Invalid email address, no `text` or `html` content, malformed message                                                                                                                                                 |
+| `E_FIELD_MISSING`                | Required header is missing                  | A raw [`EmailMessage`](#legacy-emailmessage-api) has no `From` or `Message-ID` header                                                                                                                                 |
+| `E_TOO_MANY_RECIPIENTS`          | Too many recipients in to/cc/bcc arrays     | Combined recipients exceed 50 limit                                                                                                                                                                                   |
+| `E_TOO_MANY_ATTACHMENTS`         | Too many attachments in `attachments` array | `attachments` array exceeds 32 entries                                                                                                                                                                                |
+| `E_SENDER_NOT_VERIFIED`          | Sender address not allowed                  | Sender address not in the binding's `allowed_sender_addresses`                                                                                                                                                        |
+| `E_SENDER_DOMAIN_NOT_AVAILABLE`  | Domain not available for sending            | Sender domain not onboarded to Email Service, owned by another account, or not active for sending                                                                                                                     |
+| `E_SENDER_DOMAIN_NOT_CONFIGURED` | Domain not configured for sending           | The account or zone of the sender domain has no Email Sending configuration                                                                                                                                           |
+| `E_EMAIL_SENDING_NOT_READY`      | Email Sending setup in progress             | Domain onboarding has not finished. Retry the send later                                                                                                                                                              |
+| `E_RECIPIENT_NOT_ALLOWED`        | Recipient not allowed                       | Recipient not allowed by the binding's `destination_address` or `allowed_destination_addresses`, or an unverified recipient when the sender domain is not onboarded to Email Sending                                  |
+| `E_RECIPIENT_PLAN_RESTRICTED`    | Recipient not allowed by plan               | Recipient is not a [verified destination address](/email-service/configuration/destination-addresses/) and the account [plan](/email-service/platform/pricing/) allows sending only to verified destination addresses |
+| `E_RECIPIENT_SUPPRESSED`         | Suppressed address while dropping is off    | At least one recipient is suppressed and **Drop suppressed recipients** is off, or the sender address is suppressed                                                                                                   |
+| `E_ACCOUNT_SUSPENDED`            | Email Sending is paused for the account     | Account paused because of poor sending reputation                                                                                                                                                                     |
+| `E_CONTENT_TOO_LARGE`            | Email content exceeds size limit            | Total message size exceeds the maximum                                                                                                                                                                                |
+| `E_DELIVERY_FAILED`              | Could not deliver the email                 | SMTP delivery failure, recipient server rejection                                                                                                                                                                     |
+| `E_RATE_LIMIT_EXCEEDED`          | Rate limit exceeded                         | Sending rate or concurrent send limit reached                                                                                                                                                                         |
+| `E_DAILY_LIMIT_EXCEEDED`         | Daily limit exceeded                        | Daily sending quota reached                                                                                                                                                                                           |
+| `E_INTERNAL_SERVER_ERROR`        | Internal service error                      | Email Service temporarily unavailable                                                                                                                                                                                 |
+| `E_HEADER_NOT_ALLOWED`           | Header not allowed                          | Header is platform-controlled or not on the [allowlist](/email-service/reference/headers/)                                                                                                                            |
+| `E_HEADER_USE_API_FIELD`         | Must use API field                          | Header like `From` must be set via the dedicated API field                                                                                                                                                            |
+| `E_HEADER_VALUE_INVALID`         | Header value invalid                        | Malformed value, empty, or incorrect format                                                                                                                                                                           |
+| `E_HEADER_VALUE_TOO_LONG`        | Header value too long                       | Value exceeds 2,048 byte limit                                                                                                                                                                                        |
+| `E_HEADER_NAME_INVALID`          | Header name invalid                         | Invalid characters or exceeds 100 byte limit                                                                                                                                                                          |
+| `E_HEADERS_TOO_LARGE`            | Headers payload too large                   | Total custom headers exceed 16 KB limit                                                                                                                                                                               |
+| `E_HEADERS_TOO_MANY`             | Too many headers                            | More than 20 allowlisted (non-X) custom headers                                                                                                                                                                       |
+
+If the argument to `send()` does not match the [interface](#interface), `send()` throws a `TypeError` without a `code` property. For example, this happens when the message has no `to`, `cc`, or `bcc` recipient, or when an `EmailAddress` object has no `name`.
+
+**Drop suppressed recipients** is off by default. When you [turn on the setting](/email-service/configuration/domains/#drop-suppressed-recipients), Email Service removes suppressed recipients and processes the remaining recipients.
+
+## Legacy `EmailMessage` API
+
+The `EmailMessage` API remains supported for backward compatibility. Use it when you already have a raw [RFC 5322](https://datatracker.ietf.org/doc/html/rfc5322) MIME message to send. For new code, prefer the structured [`send()` method](#send-method) above.
+
+```ts
+import { EmailMessage } from "cloudflare:email";
+import { createMimeMessage } from "mimetext";
+
+export default {
+	async fetch(request: Request, env: Env): Promise<Response> {
+		const msg = createMimeMessage();
+		msg.setSender({ name: "Sender", addr: "sender@yourdomain.com" });
+		msg.setRecipient("recipient@example.com");
+		msg.setSubject("Legacy Email");
+		msg.addMessage({
+			contentType: "text/html",
+			data: "<h1>Hello from legacy API</h1>",
+		});
+
+		const message = new EmailMessage(
+			"sender@yourdomain.com",
+			"recipient@example.com",
+			msg.asRaw(),
+		);
+
+		await env.EMAIL.send(message);
+		return new Response("Legacy email sent");
+	},
+};
+```
+
+---
+
+## Next steps
+
+- Refer to the [REST API](/email-service/api/send-emails/rest-api/) for sending emails without Workers
+- Refer to [SMTP](/email-service/api/send-emails/smtp/) for sending from any SMTP-capable application or mail client
+- Refer to [email sending examples](/email-service/examples/email-sending/) for common patterns
+- Refer to the [Email Routing API](/email-service/api/route-emails/) for handling incoming emails
+- Explore [email authentication](/email-service/concepts/email-authentication/) for better deliverability

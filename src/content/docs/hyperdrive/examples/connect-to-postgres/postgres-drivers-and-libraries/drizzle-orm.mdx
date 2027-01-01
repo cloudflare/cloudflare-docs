@@ -1,14 +1,23 @@
 ---
 pcx_content_type: example
 title: Drizzle ORM
+description: Use Drizzle ORM with Hyperdrive to query PostgreSQL databases from Cloudflare Workers.
 sidebar:
   order: 3
 meta:
   title: Using Drizzle ORM with Hyperdrive for PostgreSQL
-reviewed: 2025-05-12
+reviewed: 2026-10-01
+products:
+  - hyperdrive
+  - workers
 ---
 
-import { Render, Steps } from "~/components";
+import {
+	PackageManagers,
+	Render,
+	Steps,
+	TypeScriptExample,
+} from "~/components";
 
 [Drizzle ORM](https://orm.drizzle.team/) is a lightweight TypeScript ORM with a focus on type safety. This example demonstrates how to use Drizzle ORM with PostgreSQL via Cloudflare Hyperdrive in a Workers application.
 
@@ -27,7 +36,7 @@ npm i drizzle-orm pg dotenv
 npm i -D drizzle-kit tsx @types/pg @types/node
 ```
 
-Add the required Node.js compatibility flags and Hyperdrive binding to your `wrangler.jsonc` file:
+Add the required Node.js compatibility flag and Hyperdrive binding to your Worker configuration file:
 
 <Render file="hyperdrive-node-compatibility-requirement" product="hyperdrive" />
 
@@ -59,10 +68,10 @@ With Drizzle ORM, we define the schema in TypeScript rather than writing raw SQL
 
 Use your Hyperdrive configuration for your database when using the Drizzle ORM.
 
-Populate your `index.ts` file as shown below.
+Populate `src/index.ts` with the following code:
 
-```ts title="src/index.ts"
-// src/index.ts
+<TypeScriptExample filename="src/index.ts">
+```ts
 import { Client } from "pg";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { users } from "./db/schema";
@@ -91,10 +100,14 @@ export default {
 	},
 } satisfies ExportedHandler<Env>;
 ```
+</TypeScriptExample>
 
 :::note
-You may use [node-postgres](https://orm.drizzle.team/docs/get-started-postgresql#node-postgres) or [Postgres.js](https://orm.drizzle.team/docs/get-started-postgresql#postgresjs)
-when using Drizzle ORM. Both are supported and compatible.
+Use [node-postgres](https://orm.drizzle.team/docs/get-started-postgresql#node-postgres) with Drizzle ORM when connecting through Hyperdrive.
+:::
+
+:::caution[Known issue with Postgres.js]
+Pairing Drizzle ORM with the Postgres.js driver over Hyperdrive is not currently supported. Switch your driver to [node-postgres](https://orm.drizzle.team/docs/get-started-postgresql#node-postgres) (`pg`), the recommended driver for Drizzle ORM with Hyperdrive.
 :::
 
 ### 2.3. Configure Drizzle-Kit for migrations (optional)
@@ -160,10 +173,13 @@ You can generate and run SQL migrations on your database based on your schema us
 
 ## 3. Deploy your Worker
 
-Deploy your Worker.
+Deploy your Worker:
 
-```bash
-npx wrangler deploy
-```
+<PackageManagers
+	type="exec"
+	pkg="wrangler"
+	args="deploy"
+	cfCommand="cf deploy"
+/>
 
 <Render file="create-hyperdrive-config-next-steps" product="hyperdrive" />

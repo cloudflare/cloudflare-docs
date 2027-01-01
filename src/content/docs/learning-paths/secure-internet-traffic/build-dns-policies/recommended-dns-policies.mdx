@@ -3,13 +3,22 @@ title: Recommended DNS policies
 pcx_content_type: learning-unit
 sidebar:
   order: 3
+description: Deploy recommended DNS filtering policies.
+products:
+  - gateway
+  - cloudflare-one
+  - dlp
+  - casb
+  - browser-isolation
 ---
 
 import { Render, Tabs, TabItem, APIRequest } from "~/components";
 
 We recommend you add the following DNS policies to build an Internet and SaaS app security strategy for your organization.
 
-For additional commonly used DNS policy examples, refer to [Common DNS policies](/cloudflare-one/traffic-policies/dns-policies/common-policies/). For more information on building DNS policies, refer to [DNS policies](/cloudflare-one/traffic-policies/dns-policies/).
+For additional commonly used DNS policy examples, refer to [Common DNS policies](/cloudflare-one/traffic-controls/dns-policies/common-policies/). For more information on building DNS policies, refer to [DNS policies](/cloudflare-one/traffic-controls/dns-policies/).
+
+Some policies on this page include a **Cloudflare CLI (cf)** tab. To use it, install the [Cloudflare CLI (`cf`)](/cf/get-started/) and sign in with `cf auth login`, or set `CLOUDFLARE_API_TOKEN` to an API token with **Zero Trust Write** permission.
 
 ## All-DNS-Domain-Allowlist
 

@@ -2,7 +2,9 @@
 pcx_content_type: concept
 source: https://support.cloudflare.com/hc/en-us/articles/6701306098829-iCloud-Custom-Email-Domains
 title: iCloud Custom Email Domains
-
+products:
+  - registrar
+description: Set up iCloud custom email domains via Cloudflare.
 ---
 
 import { DashButton } from "~/components";
@@ -75,7 +77,7 @@ That's because there's more to setting up a website than purchasing a domain nam
 
 If you want your domain to be a fully functioning website, you will need to:
 
-1. **Build your website**: Either using [Cloudflare Pages](/pages/), a website builder, or files hosted on a server.
+1. **Build your website**: Either using [Cloudflare Workers](/workers/static-assets/), a website builder, or files hosted on a server.
 2. **Update your Cloudflare DNS**: To direct visitors looking for your domain name to the actual content on your website ([detailed guide](/dns/manage-dns-records/how-to/create-zone-apex/)).
 
 ***

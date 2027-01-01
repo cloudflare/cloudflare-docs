@@ -1,0 +1,31 @@
+---
+title: Bring existing configuration into Terraform
+description: Bring the Cloudflare configuration you set up in the dashboard or API under Terraform management.
+pcx_content_type: concept
+sidebar:
+  order: 2
+products:
+  - terraform
+---
+
+If you configured Cloudflare in the dashboard or with the API, Terraform does not know about that configuration yet. Terraform can only manage configuration it created or was explicitly told about. To manage your existing Cloudflare configuration with Terraform, you must first import it.
+
+A successful import should not change your Cloudflare configuration. When you finish, `terraform plan` reports no changes, and Terraform manages your configuration from then on.
+
+## cf-terraforming
+
+[`cf-terraforming`](https://github.com/cloudflare/cf-terraforming) is a command-line tool that generates the Terraform configuration for your existing Cloudflare resources. It supports most resources, but for some you may need to write the import blocks yourself. For the full list, refer to [supported resources](https://github.com/cloudflare/cf-terraforming#supported-resources). The following pages cover both cases.
+
+## After you import
+
+After you import a resource, you must manage it only through Terraform. Every time you run `terraform apply`, Terraform applies the configuration in your files and overwrites any changes made in the dashboard or with the API. For more information, refer to [Best practices](/terraform/best-practices/#manage-terraform-resources-in-terraform).
+
+## Steps
+
+1. [Before you begin](/terraform/configure-resources/bring-existing-configuration-into-terraform/before-you-begin/): install `cf-terraforming`.
+2. [Generate configuration](/terraform/configure-resources/bring-existing-configuration-into-terraform/generate-configuration/): generate Terraform configuration from your zone and account.
+3. [Handle special cases](/terraform/configure-resources/bring-existing-configuration-into-terraform/handle-special-cases/): fix the resources that the standard commands do not generate or import correctly.
+4. [Organize configuration](/terraform/configure-resources/bring-existing-configuration-into-terraform/organize-configuration/): clean up, rename, and structure the generated files.
+5. [Import and verify](/terraform/configure-resources/bring-existing-configuration-into-terraform/import-and-verify/): import the resources into the Terraform state.
+
+To let a coding agent do steps 2 to 4, refer to [Import with a coding agent](/terraform/configure-resources/bring-existing-configuration-into-terraform/import-with-a-coding-agent/).

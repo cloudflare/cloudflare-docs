@@ -1,0 +1,95 @@
+---
+import AgentCard from "./AgentCard.astro";
+import CornerMarks from "~/components/CornerMarks.astro";
+import type { AgentData } from "./types";
+
+interface Props {
+	agents: AgentData[];
+}
+
+const { agents } = Astro.props;
+
+const FILTERS = [
+	{ key: "all", label: "All" },
+	{ key: "terminal", label: "Terminal" },
+	{ key: "ide", label: "IDE" },
+	{ key: "cloud", label: "Cloud" },
+	{ key: "extension", label: "Extension" },
+] as const;
+---
+
+<div class="not-content" data-agent-catalog>
+	{/* Filter strip */}
+	<div class="mb-6 flex flex-wrap items-center gap-x-3 gap-y-2">
+		<span class="text-muted-foreground text-sm">Filter by workflow:</span>
+		<div
+			class="flex flex-wrap items-center gap-2"
+			role="group"
+			aria-label="Filter agents"
+		>
+			{FILTERS.map((f, i) => (
+				<button
+					type="button"
+					class="border-border text-muted-foreground hover:border-primary hover:text-foreground aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-primary-foreground inline-flex h-8 items-center justify-center rounded-full border px-4 text-sm font-medium transition-colors"
+					data-filter={f.key}
+					aria-pressed={i === 0 ? "true" : "false"}
+				>
+					{f.label}
+				</button>
+			))}
+		</div>
+	</div>
+
+	{/* Grid — cards touch via overlapping hairlines (wrapper draws the top+left
+	    edge, each card draws its right+bottom edge), so the grid reflows cleanly
+	    when cards are filtered out without leaving stray filled cells. */}
+	<div class="border-border relative border-t border-l">
+		<CornerMarks />
+		<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3" data-agent-grid>
+			{agents.map((agent) => {
+				const matchKeys = Object.entries(agent.capabilities)
+					.filter(([, enabled]) => enabled)
+					.map(([key]) => key)
+					.join(" ");
+
+				return <AgentCard agent={agent} matchKeys={matchKeys} />;
+			})}
+		</div>
+	</div>
+
+	{/* Empty state (hidden unless no cards match) */}
+	<div
+		class="border-border bg-muted/30 mt-4 border p-8 text-center"
+		data-filter-empty
+		hidden
+	>
+		<p class="text-muted-foreground mb-3">No agents match this filter.</p>
+		<button
+			type="button"
+			class="border-border text-muted-foreground hover:border-primary hover:text-foreground inline-flex h-8 items-center justify-center rounded-full border px-4 text-sm font-medium transition-colors"
+			data-clear-filter
+		>
+			Clear filter
+		</button>
+	</div>
+</div>
+
+<script>
+	import { addTooltip } from "~/util/tippy";
+	import { initCatalog } from "./catalog-filter";
+
+	// Initialize tippy tooltips on all capability badges. Appending to body
+	// escapes the table's overflow clip.
+	document
+		.querySelectorAll<HTMLElement>("[data-agent-tooltip]")
+		.forEach((el) => {
+			const content = el.dataset.agentTooltip;
+			if (!content) return;
+			el.style.cursor = "help";
+			addTooltip(el, content, { maxWidth: 280, delay: [150, 0] });
+		});
+
+	document
+		.querySelectorAll<HTMLElement>("[data-agent-catalog]")
+		.forEach((root) => initCatalog(root));
+</script>

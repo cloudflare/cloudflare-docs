@@ -1,5 +1,8 @@
 ---
 pcx_content_type: reference
+description: Create a DNS record for your zone apex.
+products:
+  - dns
 title: Create zone apex record
 sidebar:
   order: 3
@@ -9,7 +12,7 @@ import { Example, Render } from "~/components";
 
 When you add a domain to Cloudflare, you may also need to create or review the DNS record on your zone apex. Zone apex refers to the domain (`example.com`) or subdomain (`blog.example.com`) that you are [adding to Cloudflare](/dns/concepts/#zone).
 
-Usually, the zone apex record makes your domain accessible by visitors. In this case, the necessary record type ([A, AAAA, or CNAME](/dns/manage-dns-records/reference/dns-record-types/#ip-address-resolution)) and its content will depend on the provider that [hosts](/fundamentals/manage-domains/#host-your-domain) your website or application. If you are using Cloudflare Pages, refer to [Custom domains](/pages/configuration/custom-domains/). If you are using other providers, look for their guidance on how to connect domains managed on external DNS services.
+Usually, the zone apex record makes your domain accessible by visitors. In this case, the necessary record type ([A, AAAA, or CNAME](/dns/manage-dns-records/reference/dns-record-types/#ip-address-resolution)) and its content will depend on the provider that [hosts](/fundamentals/manage-domains/#host-your-domain) your website or application. If you are using Cloudflare Workers or Pages, refer to [Workers Custom Domains](/workers/configuration/routing/custom-domains/) or [Pages Custom Domains](/pages/configuration/custom-domains/). If you are using other providers, look for their guidance on how to connect domains managed on external DNS services.
 
 ### ANAME or ALIAS
 
@@ -48,4 +51,4 @@ While DNS is what communicates where your website or application can be reached,
 
 If your domain is not correctly covered by an SSL/TLS certificate, your visitors will find a warning on their browser stating that your website or application is not secure.
 
-Cloudflare offers free, unshared, publicy trusted [Universal SSL certificates](/ssl/edge-certificates/universal-ssl/) to all Cloudflare domains.
+Cloudflare offers free, unshared, publicly trusted [Universal SSL certificates](/ssl/edge-certificates/universal-ssl/) to all Cloudflare domains.

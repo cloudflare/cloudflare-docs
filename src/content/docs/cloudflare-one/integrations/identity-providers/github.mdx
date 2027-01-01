@@ -1,11 +1,14 @@
 ---
 pcx_content_type: how-to
+description: GitHub in Zero Trust integrations.
+products:
+  - cloudflare-one
 title: GitHub
 tags:
   - GitHub
 ---
 
-import { Render } from "~/components";
+import { Render, Steps, TabItem, Tabs } from "~/components";
 
 Cloudflare One allows your team to connect to your applications using their GitHub login. You do not need to have a GitHub organization to use the integration.
 
@@ -19,7 +22,7 @@ To configure GitHub access in both GitHub and Cloudflare One:
 
 3. In **Developer Settings**, select **OAuth Apps** and select **New OAuth app**.
 
-4. On the **Register a new OAuth application** page, enter an **Application name**. Your users will see this application name on the login page.
+4. On the **Register a new OAuth app** page, enter an **Application name**. Your users will see this application name on the login page.
 
 5. In the **Homepage URL** field, enter your team domain:
 
@@ -29,7 +32,7 @@ To configure GitHub access in both GitHub and Cloudflare One:
 
    <Render file="find-team-name" product="cloudflare-one" />
 
-6. In the GitHub **Authorization callback URL** field, enter the following URL:
+6. Under **Redirect URIs**, enter the following URL in the **Redirect URI** field:
 
    ```txt
    https://<your-team-name>.cloudflareaccess.com/cdn-cgi/access/callback
@@ -41,7 +44,12 @@ To configure GitHub access in both GitHub and Cloudflare One:
 
 9. Select **Generate a new client secret** and copy the client secret to a safe place.
 
-10. In [Cloudflare One](https://one.dash.cloudflare.com), go to **Integrations** > **Identity providers**.
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Dashboard">
+
+<Steps start={10}>
+
+10. In the [Cloudflare dashboard](https://dash.cloudflare.com/), go to **Zero Trust** > **Integrations** > **Identity providers**.
 
 11. Select **Add new identity provider** and select **GitHub**.
 
@@ -51,13 +59,50 @@ To configure GitHub access in both GitHub and Cloudflare One:
 
 14. Select **Save**.
 
+</Steps>
+
+</TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+Install the [Cloudflare CLI (`cf`)](/cf/get-started/) and sign in with `cf auth login`, or set `CLOUDFLARE_API_TOKEN` to an API token with **Access: Organizations, Identity Providers, and Groups Write** permission.
+
+<Steps>
+1. Create a JSON file with the values that you obtained from GitHub:
+
+   ```json title="github-idp.json"
+   {
+   	"name": "GitHub",
+   	"type": "github",
+   	"config": {
+   		"client_id": "<CLIENT_ID>",
+   		"client_secret": "<CLIENT_SECRET>"
+   	}
+   }
+   ```
+
+   - `client_id`: The **Client ID** obtained from GitHub (refer to step 8).
+   - `client_secret`: The **Client secret** obtained from GitHub (refer to step 9).
+
+2. Add the identity provider with [`cf zero-trust identity-providers create`](/cloudflare-one/integrations/identity-providers/cli-commands/#cf-zero-trust-identity-providers-create):
+
+   ```sh
+   cf zero-trust identity-providers create --body "$(cat github-idp.json)"
+   rm github-idp.json
+   ```
+
+3. Note the `id` in the output. To authorize the GitHub permissions, open the identity provider in the [Cloudflare dashboard](https://dash.cloudflare.com/) and continue with the next step.
+</Steps>
+
+</TabItem>
+</Tabs>
+
 15. Select **Finish setup** to launch a GitHub authorization page. You will be asked to grant the following permissions to Cloudflare Access:
 	- Organizations and teams (read-only)
 	- Email addresses (read-only)
 
 16. Select **Authorize**.
 
-To test that your connection is working, go to [Cloudflare One](https://one.dash.cloudflare.com) > **Integrations** > **Identity providers** and select **Test** next to your GitHub login method. If you have GitHub two-factor authentication enabled, you will need to first login to GitHub directly and return to Access.
+To test that your connection is working, go to the [Cloudflare dashboard](https://dash.cloudflare.com/) > **Zero Trust** > **Integrations** > **Identity providers** and select **Test** next to your GitHub login method. If you have GitHub two-factor authentication enabled, you will need to first login to GitHub directly and return to Access.
 
 :::note[Troubleshooting organization policies]
 

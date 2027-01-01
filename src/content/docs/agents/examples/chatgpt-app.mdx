@@ -1,0 +1,309 @@
+---
+pcx_content_type: tutorial
+difficulty: Advanced
+title: Build an Interactive ChatGPT App
+description: Build and deploy an interactive ChatGPT App on Cloudflare Workers with real-time multiplayer state using MCP.
+sidebar:
+  order: 5
+reviewed: 2025-11-07
+products:
+  - agents
+  - workers
+---
+
+import { LinkCard, PackageManagers, Steps } from "~/components";
+
+## Deploy your first ChatGPT App
+
+This guide shows you how to deploy an interactive ChatGPT App on Cloudflare Workers, and explains how it works. The app can:
+
+- Render rich, interactive UI widgets directly in ChatGPT conversations
+- Maintain real-time, multi-user state using Durable Objects
+- Enable bidirectional communication between your app and ChatGPT
+- Build multiplayer experiences that run entirely within ChatGPT
+
+The app is a real-time multiplayer chess game. Players can start or join games, make moves on an interactive chessboard, and even ask ChatGPT for strategic advice—all without leaving the conversation.
+
+Your ChatGPT App will use the **Model Context Protocol (MCP)** to expose tools and UI resources that ChatGPT can invoke on your behalf.
+
+The full code is in [`openai-sdk/chess-app`](https://github.com/cloudflare/agents/tree/main/openai-sdk/chess-app).
+
+## Prerequisites
+
+Before you begin, you will need:
+
+- A [Cloudflare account](https://dash.cloudflare.com/sign-up)
+- [Node.js](https://nodejs.org/) installed (v22.19 or later)
+- The [Cloudflare CLI (`cf`)](/cf/get-started/), signed in with `cf auth login`
+- A ChatGPT account that can [connect custom MCP servers](https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt)
+- Basic knowledge of React and TypeScript
+
+## 1. Get the code
+
+Copy the example out of the [`cloudflare/agents`](https://github.com/cloudflare/agents) repository, and install its dependencies:
+
+```sh
+npx giget@latest gh:cloudflare/agents/openai-sdk/chess-app my-chess-app
+cd my-chess-app
+```
+
+<PackageManagers type="install" />
+
+These are the main files:
+
+| File                   | Contents                                                                |
+| ---------------------- | ----------------------------------------------------------------------- |
+| `src/index.ts`         | The Worker: an MCP server at `/mcp`, and routing to the game            |
+| `src/chess.tsx`        | The `ChessGame` agent, which holds the state and rules of one game      |
+| `src/app.tsx`          | The React widget that ChatGPT renders                                   |
+| `src/react-utils.tsx`  | Types and hooks for `window.openai`, the API ChatGPT gives the widget   |
+| `cloudflare.config.ts` | The Durable Object and static assets bindings                           |
+| `vite.config.ts`       | The build, which puts the whole widget in one HTML file                 |
+
+## 2. Run it locally
+
+Start the development server:
+
+```sh
+cf dev
+```
+
+You can play the game in your browser, without ChatGPT:
+
+<Steps>
+
+1. Open the URL that `cf dev` prints, by default `http://localhost:5173/`, and select **Start a new game**.
+2. Open the same URL in a private window or another browser, paste the game ID, and select **Join**.
+3. Drag a piece. The move appears in both windows.
+
+</Steps>
+
+**Ask for help** does nothing here, because it needs ChatGPT.
+
+## 3. Deploy
+
+Build and deploy the app:
+
+```sh
+cf deploy
+```
+
+`cf deploy` prints your app URL:
+
+```
+https://chess-app.YOUR_SUBDOMAIN.workers.dev
+```
+
+## 4. Connect to ChatGPT
+
+Now connect your deployed app to ChatGPT:
+
+<Steps>
+
+1. Open [ChatGPT Plugins](https://chatgpt.com/plugins).
+2. Select the plus button, then select **Add custom MCP server**.
+3. Give your app a **name**, and optionally a **description**.
+4. Enter your MCP endpoint: `https://chess-app.YOUR_SUBDOMAIN.workers.dev/mcp`.
+5. Select no authentication.
+6. Review the risk warning, select **I understand and want to continue**, then select **Create as a plugin**.
+7. Install the plugin.
+
+</Steps>
+
+## 5. Play chess in ChatGPT
+
+Try it out:
+
+<Steps>
+
+1. In a new ChatGPT conversation, type `@` and select your plugin. Then type: "Let's play chess".
+2. ChatGPT will call the `playChess` tool and render your interactive chess widget.
+3. Select **Start a new game** to create a game.
+4. Share the game ID with a friend who can join via their own ChatGPT conversation.
+5. Make moves by dragging pieces on the board.
+6. Select **Ask for help** to get strategic advice from ChatGPT.
+
+</Steps>
+
+## Key concepts
+
+### MCP Server
+
+The Model Context Protocol (MCP) server defines tools and resources that ChatGPT can access. In `src/index.ts`, `createMcpHandler` calls the `createServer` factory for every request, so clients never share a server instance:
+
+```ts title="src/index.ts"
+function createServer() {
+	const server = new McpServer({ name: "Chess", version: "v1.0.0" });
+
+	// Register a UI resource that ChatGPT can render
+	server.registerResource(
+		"chess",
+		"ui://widget/index.html",
+		{},
+		async (_uri, ctx) => {
+			return {
+				contents: [
+					{
+						uri: "ui://widget/index.html",
+						mimeType: "text/html+skybridge",
+						text: await getWidgetHtml(ctx.http?.req?.headers.get("host") ?? ""),
+					},
+				],
+			};
+		},
+	);
+
+	// Register a tool that ChatGPT can call to render the UI
+	server.registerTool(
+		"playChess",
+		{
+			title: "Renders a chess game menu, ready to start or join a game.",
+			annotations: { readOnlyHint: true },
+			_meta: {
+				"openai/outputTemplate": "ui://widget/index.html",
+				"openai/toolInvocation/invoking": "Opening chess widget",
+				"openai/toolInvocation/invoked": "Chess widget opened",
+			},
+		},
+		async () => {
+			return {
+				content: [
+					{ type: "text", text: "Successfully rendered chess game menu" },
+				],
+			};
+		},
+	);
+
+	return server;
+}
+
+const mcpHandler = createMcpHandler(createServer);
+```
+
+`getWidgetHtml()` reads the built `index.html` from static assets, and adds your Worker's host as `window.HOST`. ChatGPT serves the widget from its own domain, so the widget needs that host to connect back to the game.
+
+### Game Engine with Agents
+
+The `ChessGame` class extends `Agent` to create a stateful game engine:
+
+```tsx title="src/chess.tsx"
+export class ChessGame extends Agent<Env, State> {
+	initialState: State = {
+		board: new Chess().fen(),
+		players: {},
+		status: "waiting",
+	};
+
+	game = new Chess();
+
+	constructor(
+		ctx: DurableObjectState,
+		public env: Env,
+	) {
+		super(ctx, env);
+		this.game.load(this.state.board);
+	}
+
+	// join(), leave(), move(), and resign()
+}
+```
+
+Each game gets its own Agent instance, enabling:
+
+- **Isolated state** per game
+- **Real-time synchronization** across players
+- **Persistent storage** that survives worker restarts
+
+### Callable methods
+
+Use the `@callable()` decorator to expose methods that clients can invoke. Check every call inside the method, because a client can send anything:
+
+```ts title="src/chess.tsx"
+@callable()
+resign() {
+	const { connection } = getCurrentAgent();
+	if (!connection) throw new Error("Not connected");
+	const { playerId } = connection.state as ConnectionState;
+
+	const seat = this.colorOf(playerId);
+	if (!seat) return { ok: false, reason: "not-in-game", state: this.state };
+
+	const winner = seat === "w" ? "b" : "w";
+	this.setState({ ...this.state, status: "resigned", winner });
+	return { ok: true, state: this.state };
+}
+```
+
+The `agents()` plugin in `vite.config.ts` compiles the decorator.
+
+### React integration
+
+The `useAgent` hook connects your React app to the Durable Object:
+
+```tsx title="src/app.tsx"
+const { stub } = useAgent<ServerState>({
+	host,
+	name: gameId ?? "__lobby__",
+	agent: "chess",
+	onStateUpdate: (s) => {
+		if (!gameId) return;
+		gameRef.current.load(s.board);
+		setFen(s.board);
+		setServerState(s);
+	},
+});
+```
+
+Call methods on the agent:
+
+```tsx
+const res = await stub.join({ playerId, preferred: "any" });
+await stub.move({ from: "e2", to: "e4" });
+```
+
+### Bidirectional communication
+
+Your app can send messages to ChatGPT:
+
+```ts title="src/app.tsx"
+const handleHelpClick = () => {
+	window.openai?.sendFollowUpMessage?.({
+		prompt: `Help me with my chess game. I am playing as ${myColor} and the board is: ${fen}. Please only offer written advice as there are no tools for you to use.`,
+	});
+};
+```
+
+This creates a new message in the ChatGPT conversation with context about the current game state.
+
+## Next steps
+
+Now that you have a working ChatGPT App, you can:
+
+- Add more tools: Expose additional capabilities and UIs through MCP tools and resources.
+- Enhance the UI: Build more sophisticated interfaces with React.
+
+## Related resources
+
+<LinkCard
+	title="Agents API"
+	href="/agents/agent-class/"
+	description="Complete API reference for the Agents SDK."
+/>
+
+<LinkCard
+	title="Durable Objects"
+	href="/durable-objects/"
+	description="Learn about the underlying stateful infrastructure."
+/>
+
+<LinkCard
+	title="Model Context Protocol"
+	href="https://modelcontextprotocol.io/"
+	description="MCP specification and documentation."
+/>
+
+<LinkCard
+	title="OpenAI Apps SDK"
+	href="https://developers.openai.com/apps-sdk/"
+	description="Official OpenAI Apps SDK reference."
+/>

@@ -1,6 +1,9 @@
 ---
 pcx_content_type: concept
 title: APIs
+description: Integrate Cloudflare Workers with third-party APIs using the Fetch API.
+products:
+  - workers
 ---
 
 To integrate with third party APIs from Cloudflare Workers, use the [fetch API](/workers/runtime-apis/fetch/) to make HTTP requests to the API endpoint. Then use the response data to modify or manipulate your content as needed.
@@ -29,7 +32,7 @@ async function handleRequest(request) {
 
 ## Authentication
 
-If your API requires authentication, use Wrangler secrets to securely store your credentials. To do this, create a secret in your Cloudflare Workers project using the following [`wrangler secret`](/workers/wrangler/commands/#secret) command:
+If your API requires authentication, use Wrangler secrets to securely store your credentials. To do this, create a secret in your Cloudflare Workers project using the following [`wrangler secret`](/workers/wrangler/commands/general/#secret) command:
 
 ```sh
 wrangler secret put SECRET_NAME
@@ -43,7 +46,9 @@ const secretValue = env.SECRET_NAME;
 
 Then use the secret value to authenticate with the external service. For example, if the external service requires an API key for authentication, include it in your request headers.
 
-For services that require mTLS authentication, use [mTLS certificates](/workers/runtime-apis/bindings/mtls) to present a client certificate.
+For APIs that support OpenID Connect (OIDC) workload identity federation — such as AWS, Google Cloud, Anthropic, and OpenAI — use [federated credential bindings](/workers/configuration/federated-credentials/) (`federated_credentials`) to authenticate requests without storing static secrets or exposing short-lived tokens to Worker code. For other OIDC providers or your own APIs, use [OIDC token bindings](/workers/configuration/federated-credentials/oidc-tokens/) (`oidc_tokens`).
+
+For services that require mTLS authentication, use [mTLS certificates](/workers/runtime-apis/bindings/mtls/) to present a client certificate.
 
 ## Tips
 

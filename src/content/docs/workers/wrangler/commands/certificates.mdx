@@ -2,6 +2,8 @@
 pcx_content_type: reference
 title: Certificates
 description: Wrangler commands for managing mTLS and CA certificates, for use standalone or with Hyperdrive.
+products:
+  - workers
 ---
 
 import { WranglerCommand, WranglerConfig } from "~/components";
@@ -102,7 +104,7 @@ These certificates can be used in Hyperdrive configurations, enabling them to pr
 The following is an example of using the `upload` command to upload an mTLS certificate.
 
 ```sh
-npx wrangler cert upload --cert cert.pem --key key.pem --name my-origin-cert
+npx wrangler cert upload mtls-certificate --cert cert.pem --key key.pem --name my-origin-cert
 ```
 
 ```sh output

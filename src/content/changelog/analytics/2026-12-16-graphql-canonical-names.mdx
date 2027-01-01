@@ -1,0 +1,11 @@
+---
+title: Canonical names for GraphQL Analytics API fields and nodes
+description: GraphQL Analytics API responses flag deprecated field names, node aliases, and datasets, with migration guidance.
+date: 2026-12-16
+---
+
+GraphQL Analytics API responses include non-fatal warnings in `extensions.warnings` when a query uses a deprecated field name, legacy node alias, or deprecated dataset. Warnings for field names and node aliases identify the canonical replacement. For deprecated datasets, check `message` for migration guidance, because an exact replacement may not exist.
+
+For example, use `clientIp` instead of `clientIP`.
+
+To update integrations, refer to [Migrate deprecated GraphQL names](/analytics/graphql-api/migration-guides/deprecated-graphql-names/).

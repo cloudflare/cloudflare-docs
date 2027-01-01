@@ -1,5 +1,8 @@
 ---
 pcx_content_type: faq
+description: Answers to common questions about Cloudflare Zaraz.
+products:
+  - zaraz
 title: FAQ
 structured_data: true
 sidebar:
@@ -60,9 +63,9 @@ Yes. To learn more about how Zaraz compatibility with [<GlossaryTooltip term="co
 
 Cloudflare Zaraz does not remove other third-party scripts from the page. Zaraz [can be auto-injected or not](/zaraz/reference/settings/#auto-inject-script), depending on your configuration, but if you have existing scripts that you intend to load with Zaraz, you should remove them.
 
-#### Does Zaraz work with Cloudflare Page Shield?
+#### Does Zaraz work with Cloudflare's client-side security?
 
-Yes. Refer to [Page Shield](/page-shield/) for more information related to this product.
+Yes. Refer to [client-side security](/client-side-security/) (formerly known as Page Shield) for more information related to this product.
 
 #### Is there a way to prevent Zaraz from loading on specific pages, like under `/wp-admin`?
 
@@ -144,6 +147,14 @@ gtag("event", "conversion", {
 ```
 
 The Conversion ID is the first part of `send_to` parameter, without the `AW-`. In the above example it would be `123456789`. The Conversion Label is the second part of the `send_to` parameter, therefore `AbC-D_efG-h12_34-567` in the above example. When setting up your Google Ads conversions through Zaraz, take the information from the original scripts you were asked to implement.
+
+### Real User Monitoring
+
+#### How do I switch RUM from Zaraz back to Web Analytics?
+
+First, [disable the Cloudflare Real User Monitoring tool in Zaraz](/zaraz/custom-actions/edit-tools-and-actions/#enable-or-disable-a-tool). If you use [Preview & Publish Workflow](/zaraz/history/preview-mode/), select **Publish** to make that change live before switching modes in Web Analytics. This prevents both loaders from running at the same time.
+
+In **Web Analytics** > **Manage site**, select **Enable** or **Enable, excluding visitor data in the EU (EEA, GB, CH)**, then select **Update**. Web Analytics injects the beacon independently of Zaraz consent settings.
 
 ### Custom HTML
 

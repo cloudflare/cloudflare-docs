@@ -1,8 +1,11 @@
 ---
 pcx_content_type: concept
 title: Pricing
+description: Vectorize pricing for indexes above the included allocation and queried and stored vector dimensions.
 sidebar:
   order: 1
+products:
+  - vectorize
 ---
 
 import { Render } from "~/components";
@@ -13,8 +16,9 @@ Vectorize bills are based on:
 
 - **Queried Vector Dimensions**: The total number of vector dimensions queried. If you have 10,000 vectors with 384-dimensions in an index, and make 100 queries against that index, your total queried vector dimensions would sum to 3.878 million (`(10000 + 100) * 384`).
 - **Stored Vector Dimensions**: The total number of vector dimensions stored. If you have 1,000 vectors with 1536-dimensions in an index, your stored vector dimensions would sum to 1.536 million (`1000 * 1536`).
+- **Indexes**: The Workers Paid plan includes 50,000 indexes per account. Each additional index costs $0.10 per month.
 
-You are not billed for CPU, memory, "active index hours", or the number of indexes you create. If you are not issuing queries against your indexes, you are not billed for queried vector dimensions.
+You are not billed for CPU, memory, or "active index hours". If you are not issuing queries against your indexes, you are not billed for queried vector dimensions.
 
 ## Billing metrics
 
@@ -24,7 +28,7 @@ You are not billed for CPU, memory, "active index hours", or the number of index
 
 The following table defines a number of example use-cases and the estimated monthly cost for querying a Vectorize index. These estimates do not include the Vectorize usage that is part of the Workers Free and Paid plans.
 
-| Workload   | Dimensions per vector | Stored dimensions | Queries per month | Calculation                                                               | Estimated total                |
+| Workload   | Dimensions per vector | Stored vectors    | Queries per month | Calculation                                                               | Estimated total                |
 | ---------- | --------------------- | ----------------- | ----------------- | ------------------------------------------------------------------------- | ------------------------------ |
 | Experiment | 384                   | 5,000 vectors     | 10,000            | `((10000+5000)*384*(0.01/1000000))      + (5000*384*(0.05/100000000))`    | $0.06 / mo <sup>included</sup> |
 | Scaling    | 768                   | 25,000 vectors    | 50,000            | `((50000+25000)*768*(0.01/1000000))     + (25000*768*(0.05/100000000))`   | $0.59 / mo <sup>most</sup>     |
@@ -54,10 +58,12 @@ You will be billed for the additional reads, writes and storage according to [Ve
 
 No.
 
-- Do queries I issue from the HTTP API or the Wrangler command-line count as billable usage?
+- Do queries I issue from the HTTP API or the CLI count as billable usage?
 
 Yes: any queries you issue against your index, including from the Workers API, HTTP API and CLI all count as usage.
 
 - Does an empty index, with no vectors, contribute to storage?
 
 No. Empty indexes do not count as stored vector dimensions.
+
+Empty indexes still count toward your account's index allocation. Each index above the Workers Paid allocation costs $0.10 per month.

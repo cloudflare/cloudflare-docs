@@ -1,5 +1,8 @@
 ---
 pcx_content_type: concept
+description: Distribute requests using hash-based origin steering.
+products:
+  - load-balancing
 title: Hash
 sidebar:
   order: 3
@@ -10,6 +13,10 @@ head:
 ---
 
 **Hash steering** guides Cloudflare to send requests to endpoints based on a combination of [endpoint weights](/load-balancing/understand-basics/traffic-steering/origin-level-steering/#weights) and previous requests from that IP address. Ensures requests from the same IP address will hit the same endpoint, but actual traffic distribution may differ from endpoint weights.
+
+## Private load balancers
+
+On [private load balancers](/load-balancing/private-network/), hash steering does not use the `x-forwarded-for` header. It uses the same client identifier as [session affinity on private load balancers](/load-balancing/understand-basics/session-affinity/#private-load-balancers): the client device for traffic from the Cloudflare One Client, or the source IP address for other on-ramps. Hash steering on a private load balancer picks the endpoint, not the `cloudflared` replica that carries the traffic.
 
 ## Limitation when using Workers
 

@@ -1,5 +1,8 @@
 ---
 pcx_content_type: how-to
+description: Create WAF custom rules using the Rulesets API.
+products:
+  - waf
 
 title: Create a custom rule via API
 sidebar:
@@ -16,7 +19,7 @@ Use the [Rulesets API](/ruleset-engine/rulesets-api/) to create a custom rule vi
 
 You must deploy custom rules to the `http_request_firewall_custom` [phase entry point ruleset](/ruleset-engine/about/rulesets/#entry-point-ruleset).
 
-If you are using Terraform, refer to [WAF custom rules configuration using Terraform](/terraform/additional-configurations/waf-custom-rules/).
+If you are using Terraform, refer to [WAF custom rules configuration using Terraform](/terraform/examples-by-product/security/waf-custom-rules/).
 
 ## Create a custom rule
 
@@ -79,6 +82,39 @@ The new rule, which will be the last rule in the ruleset, includes the definitio
 />
 
 <Render file="api-create-ruleset-with-rule" product="waf" />
+
+### Example C
+
+This example request adds a rule with a custom response that includes HTTP response headers. Cloudflare adds the headers to the block response in the order you list them.
+
+<APIRequest
+	path="/zones/{zone_id}/rulesets/{ruleset_id}/rules"
+	method="POST"
+	json={{
+		description: "Block with custom response headers",
+		expression:
+			'(ip.src.country eq "GB" or ip.src.country eq "FR") and cf.waf.score lt 20',
+		action: "block",
+		action_parameters: {
+			response: {
+				status_code: 403,
+				content: '{"error": "Request blocked"}',
+				content_type: "application/json",
+				headers: [
+					{ name: "X-Block-Reason", value: "waf-attack-score" },
+					{ name: "X-Request-Path", expression: "http.request.uri.path" },
+				],
+			},
+		},
+	}}
+	roles={false}
+/>
+
+Each header has a `name` and either a literal `value` or an `expression` that returns a string. Expressions support the functions available in [Response Header Transform Rules](/rules/transform/response-header-modification/) and the fields available in custom rules for your plan.
+
+You can configure up to 30 headers. You cannot set `Content-Type` (use `content_type` instead), `Cache-Control`, `Expires`, `Referrer-Policy`, `X-Frame-Options`, `Content-Encoding`, or `Retry-After`. Headers that [Response Header Transform Rules](/rules/transform/response-header-modification/#important-remarks) cannot modify, including names that start with `cf-` or `x-cf-`, are also rejected.
+
+Response headers are currently only available in the API. Custom responses require a Pro plan or above.
 
 ---
 

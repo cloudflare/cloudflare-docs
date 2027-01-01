@@ -2,12 +2,23 @@
 {}
 ---
 
-import { Tabs, TabItem, Steps, DashButton } from "~/components";
+import {
+	CliVariant,
+	CliVariants,
+	DashButton,
+	Steps,
+	TabItem,
+	Tabs,
+} from "~/components";
 
 A bucket stores your objects in R2. To create a new R2 bucket:
 
-<Tabs>
-<TabItem label="Wrangler CLI">
+<Tabs syncKey="CLIvDash">
+<TabItem label="CLI">
+
+<CliVariants>
+<CliVariant cli="wrangler">
+
 <Steps>
 
 1. Log in to your Cloudflare account:
@@ -28,20 +39,49 @@ A bucket stores your objects in R2. To create a new R2 bucket:
 
    ```sh
    npx wrangler r2 bucket list
-	 ```
+   ```
+
 </Steps>
+
+</CliVariant>
+<CliVariant cli="cf">
+
+<Steps>
+
+1. Log in to your Cloudflare account:
+
+   ```sh
+   cf auth login
+   ```
+
+2. Create a bucket named `my-bucket`:
+
+   ```sh
+   cf r2 buckets create --name my-bucket
+   ```
+
+3. Verify the bucket was created:
+
+   ```sh
+   cf r2 buckets list
+   ```
+
+</Steps>
+
+</CliVariant>
+</CliVariants>
 
 </TabItem>
 <TabItem label="Dashboard">
 
 <Steps>
-1. In the Cloudflare Dashboard, go to **R2 object storage**.
+1. In the Cloudflare dashboard, go to **R2 object storage**.
 
    <DashButton url="/?to=/:account/r2/overview" />
 
 2. Select **Create bucket**.
 3. Enter a name for your bucket.
-4. Select a [location](/r2/reference/data-location) for your bucket and a [default storage class](/r2/buckets/storage-classes/).
+4. Select a [location](/r2/reference/data-location/) for your bucket and a [default storage class](/r2/buckets/storage-classes/).
 5. Select **Create bucket**.
 </Steps>
 
