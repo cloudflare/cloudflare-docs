@@ -4,6 +4,7 @@ import type { APIRoute } from "astro";
 import { marked, type Token } from "marked";
 import { slug } from "github-slugger";
 import { entryToString } from "~/util/container";
+import { toRSSHtml } from "~/util/rss-html";
 
 export async function getStaticPaths() {
 	const releaseNotes = await getCollection("docs", (entry) => {
@@ -67,8 +68,9 @@ export const GET: APIRoute = async (context) => {
 							`Changelog entry points to ${link.slice(1, -1)} but unable to find entry with that slug`,
 						);
 
-					description =
-						(await entryToString(page, context.locals)) ?? page.body;
+					description = await toRSSHtml(
+						await entryToString(page, context.locals),
+					);
 				} else {
 					description = entry.description;
 				}
