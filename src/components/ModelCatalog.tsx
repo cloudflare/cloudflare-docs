@@ -2,7 +2,7 @@ import { useEffect, useState, useMemo } from "react";
 import ModelInfo from "./models/ModelInfo";
 import ModelBadges from "./models/ModelBadges";
 import { authorData } from "./models/data";
-import type { WorkersAIModelsSchema } from "~/schemas";
+import type { CatalogModel } from "~/util/model-catalog";
 import { setSearchParams } from "~/util/url";
 
 type Filters = {
@@ -12,7 +12,7 @@ type Filters = {
 	capabilities: string[];
 };
 
-const ModelCatalog = ({ models }: { models: WorkersAIModelsSchema[] }) => {
+const ModelCatalog = ({ models }: { models: CatalogModel[] }) => {
 	const [filters, setFilters] = useState<Filters>({
 		search: "",
 		authors: [],
