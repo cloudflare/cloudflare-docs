@@ -1,0 +1,138 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1360" height="528" viewBox="0 0 1360 528" fill="none" font-family='Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif'>
+  <title>Incremental modernization: route-scoped adoption model</title>
+  <desc>Cloudflare Edge proxies example.com, forwarding core paths (/products/*, /checkout, /account) to the untouched existing origin while routing /waitlist/* and /mcp to Cloudflare Workers via triggers.fetch().</desc>
+  <defs>
+    <pattern id="dotgrid" width="12" height="12" patternUnits="userSpaceOnUse">
+      <circle cx="6" cy="6" r="1" fill="#e6e5ea"/>
+    </pattern>
+    <marker id="arrow" viewBox="0 0 12 12" refX="9.5" refY="6" markerWidth="10" markerHeight="10" orient="auto-start-reverse" markerUnits="userSpaceOnUse">
+      <path d="M2.5 1.5 L9.5 6 L2.5 10.5" fill="none" stroke="#222222" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <clipPath id="canvas-clip">
+      <rect width="1360" height="528" rx="2"/>
+    </clipPath>
+  </defs>
+  <g clip-path="url(#canvas-clip)">
+    <rect width="1360" height="528" fill="#ffffff"/>
+    <rect width="1360" height="528" fill="url(#dotgrid)"/>
+
+    <!-- Left: Clients -->
+    <g>
+    <rect x="42" y="106" width="244" height="264" rx="2" fill="none" stroke="#3e74ff" stroke-width="2" stroke-dasharray="4 4"/>
+    <rect x="125.7" y="96" width="76.6" height="20" rx="2" fill="#ffffff"/>
+    <text x="164" y="107" fill="#3e74ff" font-size="13" font-weight="600" text-anchor="middle" dominant-baseline="middle">Clients</text>
+  </g>
+    <g>
+    <rect x="62" y="138" width="204" height="88" rx="6" fill="#ecf4ff"/>
+    <svg x="78" y="167" width="30" height="30" viewBox="0 0 48 48" color="#1d56d8"><circle cx="24" cy="16" r="7.5" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/><path d="M10 39v-2.5a11 11 0 0 1 11-11h6a11 11 0 0 1 11 11V39" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/></svg>
+    <text x="122" y="166" fill="#222222" font-size="13.5" font-weight="600" dominant-baseline="middle">Browser / Client</text>
+    <text x="122" y="184" fill="#4a4a52" font-size="11.5" font-weight="400" dominant-baseline="middle">Storefront &amp; feature</text>
+    <text x="122" y="199" fill="#4a4a52" font-size="11.5" font-weight="400" dominant-baseline="middle">HTTPS traffic</text>
+  </g>
+    <g>
+    <rect x="62" y="250" width="204" height="88" rx="6" fill="#ecf4ff"/>
+    <svg x="78" y="279" width="30" height="30" viewBox="0 0 80 79" fill="#1d56d8" color="#1d56d8"><path d="M69.3 39.7c-3.1 0-5.8 2.1-6.7 5H48.3V34h4.6l4.5-2.5c1.1.8 2.5 1.2 3.9 1.2 3.8 0 7-3.1 7-7s-3.1-7-7-7-7 3.1-7 7c0 .9.2 1.8.5 2.6L51.9 30h-3.5V18.8h-.1c-1.3-1-2.9-1.6-4.5-1.9h-.2c-1.9-.3-3.9-.1-5.8.6-.4.1-.8.3-1.2.5h-.1c-.1.1-.2.1-.3.2-1.7 1-3 2.4-4 4 0 .1-.1.2-.1.2l-.3.6c0 .1-.1.1-.1.2v.1h-.6c-2.9 0-5.7 1.2-7.7 3.2-2.1 2-3.2 4.8-3.2 7.7 0 .7.1 1.4.2 2.1-1.3.9-2.4 2.1-3.2 3.5s-1.2 2.9-1.4 4.5c-.1 1.6.1 3.2.7 4.7s1.5 2.9 2.6 4c-.8 1.8-1.2 3.7-1.1 5.6 0 1.9.5 3.8 1.4 5.6s2.1 3.2 3.6 4.4c1.3 1 2.7 1.7 4.3 2.2v-.1q2.25.75 4.8.6h.1c0 .1.1.1.1.1.9 1.7 2.3 3 4 4 .1.1.2.1.3.2h.1c.4.2.8.4 1.2.5 1.4.6 3 .8 4.5.7.4 0 .8-.1 1.3-.1h.1c1.6-.3 3.1-.9 4.5-1.9V62.9h3.5l3.1 1.7c-.3.8-.5 1.7-.5 2.6 0 3.8 3.1 7 7 7s7-3.1 7-7-3.1-7-7-7c-1.5 0-2.8.5-3.9 1.2l-4.6-2.5h-4.6V48.7h14.3c.9 2.9 3.5 5 6.7 5 3.8 0 7-3.1 7-7s-3.1-7-7-7m-7.9-16.9c1.6 0 3 1.3 3 3s-1.3 3-3 3-3-1.3-3-3 1.4-3 3-3m0 41.4c1.6 0 3 1.3 3 3s-1.3 3-3 3-3-1.3-3-3 1.4-3 3-3M44.3 72c-.4.2-.7.3-1.1.3-.2 0-.4.1-.5.1h-.2c-.9.1-1.7 0-2.6-.3-1-.3-1.9-.9-2.7-1.7-.7-.8-1.3-1.7-1.6-2.7l-.3-1.5v-.7q0-.75.3-1.5c.1-.2.1-.4.2-.7s.3-.6.5-.9c0-.1.1-.1.1-.2.1-.1.1-.2.2-.3s.1-.2.2-.3c0 0 0-.1.1-.1l.6-.6-2.7-3.5c-1.3 1.1-2.3 2.4-2.9 3.9-.2.4-.4.9-.5 1.3v.1c-.1.2-.1.4-.1.6-.3 1.1-.4 2.3-.3 3.4-.3 0-.7 0-1-.1-2.2-.4-4.2-1.5-5.5-3.2-1.4-1.7-2-3.9-1.8-6.1q.15-1.2.6-2.4l.3-.6c.1-.2.2-.4.3-.5 0 0 0-.1.1-.1.4-.7.9-1.3 1.5-1.9 1.6-1.5 3.8-2.3 6-2.3q1.05 0 2.1.3v-4.5c-.7-.1-1.4-.2-2.1-.2-1.8 0-3.5.4-5.2 1.1-.7.3-1.3.6-1.9 1s-1.1.8-1.7 1.3c-.3.2-.5.5-.8.8-.6-.8-1-1.6-1.3-2.6-.2-1-.2-2 0-2.9.2-1 .6-1.9 1.3-2.6.6-.8 1.4-1.4 2.3-1.8l1.8-.9-.7-1.9c-.4-1-.5-2.1-.4-3.1s.5-2.1 1.1-2.9q.9-1.35 2.4-2.1c.9-.5 2-.8 3-.7.5 0 1 .1 1.5.2 1 .2 1.8.7 2.6 1.3s1.4 1.4 1.8 2.3l4.1-1.5c-.9-2-2.3-3.7-4.2-4.9q-.6-.3-.9-.6c.4-.7 1-1.4 1.6-1.9.8-.7 1.8-1.1 2.9-1.3.9-.2 1.7-.1 2.6 0 .4.1.7.2 1.1.3V72zm25-22.3c-1.6 0-3-1.3-3-3 0-1.6 1.3-3 3-3s3 1.3 3 3c0 1.6-1.3 3-3 3"/></svg>
+    <text x="122" y="278" fill="#222222" font-size="13.5" font-weight="600" dominant-baseline="middle">AI Assistant</text>
+    <text x="122" y="296" fill="#4a4a52" font-size="11.5" font-weight="400" dominant-baseline="middle">Live MCP tool calls</text>
+    <text x="122" y="311" fill="#4a4a52" font-size="11.5" font-weight="400" dominant-baseline="middle">(Streamable HTTP)</text>
+  </g>
+
+    <!-- Step 1: Clients -> Cloudflare Edge -->
+    <path d="M 286 238 L 424 238" fill="none" stroke="#222222" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arrow)"/>
+    <g>
+    <circle cx="354" cy="238" r="12" fill="#222222"/>
+    <text x="354" y="238.5" fill="#ffffff" font-size="12" font-weight="700" text-anchor="middle" dominant-baseline="middle">1</text>
+  </g>
+    <g>
+    <rect x="283.155" y="259.75" width="141.69" height="20.5" rx="3" fill="#ffffff"/>
+    <text x="354" y="270" fill="#222222" font-size="10.5" font-weight="500" text-anchor="middle" dominant-baseline="middle">example.com (HTTPS)</text>
+  </g>
+
+    <!-- Center: Cloudflare Edge -->
+    <g>
+    <rect x="428" y="170" width="162" height="136" rx="6" fill="#fef4e6"/>
+    <svg x="490" y="198.5" width="38" height="38" viewBox="0 0 48 48" fill="#ee730a" color="#ee730a"><path d="M39.283 30.443 45.748 24l-6.442-6.442-2.122 2.122 2.797 2.82h-10.23a7.9 7.9 0 0 0-1.328-3.12L35.526 12l.067 3.983 3-.053-.165-9.09-9.104.173.052 3 3.99-.068-7.117 7.358A7.987 7.987 0 0 0 14.03 22.5h-1.755a4.755 4.755 0 1 0 0 3h1.755a7.987 7.987 0 0 0 12.217 5.198l7.103 7.365-3.99-.068-.053 3 9.105.173.166-9.105-3-.053-.053 3.99-7.103-7.38a7.9 7.9 0 0 0 1.328-3.12h10.23l-2.82 2.82 2.122 2.123Zm-31.5-4.688a1.754 1.754 0 1 1 1.23-.517 1.76 1.76 0 0 1-1.237.517h.008ZM16.889 24a5.01 5.01 0 1 1 10.02 0 5.01 5.01 0 0 1-10.02 0"/></svg>
+    <text x="509" y="252.5" fill="#222222" font-size="13" font-weight="600" text-anchor="middle" dominant-baseline="middle">Cloudflare Edge</text>
+    <text x="509" y="269.5" fill="#4a4a52" font-size="10.5" font-weight="400" text-anchor="middle" dominant-baseline="middle">Proxied zone (example.com)</text>
+  </g>
+
+    <!-- Non-proxied note below Edge -->
+    <g>
+      <rect x="364" y="338" width="256" height="58" rx="4" fill="#ffffff" stroke="#3e74ff" stroke-width="1.4" stroke-dasharray="4 3"/>
+      <text x="492" y="358" fill="#3e74ff" font-size="11.5" font-weight="600" text-anchor="middle" dominant-baseline="middle">Non-proxied primary domain?</text>
+      <text x="492" y="377" fill="#4a4a52" font-size="10.5" font-weight="400" text-anchor="middle" dominant-baseline="middle">Use a delegated subdomain or CDN forward</text>
+    </g>
+
+    <!-- Orthogonal Split from Cloudflare Edge -->
+    <path d="M 590 238 L 640 238 L 640 144 L 832 144" fill="none" stroke="#222222" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arrow)"/>
+    <path d="M 640 238 L 640 346 L 832 346" fill="none" stroke="#222222" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arrow)"/>
+
+    <!-- Step 2: Core paths -> Existing Origin -->
+    <g>
+    <circle cx="734" cy="144" r="12" fill="#222222"/>
+    <text x="734" y="144.5" fill="#ffffff" font-size="12" font-weight="700" text-anchor="middle" dominant-baseline="middle">2</text>
+  </g>
+    <g>
+    <rect x="620.84" y="92.5" width="226.32" height="35" rx="3" fill="#ffffff"/>
+    <text x="734" y="102.75" fill="#222222" font-size="10.5" font-weight="500" text-anchor="middle" dominant-baseline="middle">Core paths (pass-through)</text>
+    <text x="734" y="117.25" fill="#222222" font-size="10.5" font-weight="500" text-anchor="middle" dominant-baseline="middle">/products/*, /checkout, /account</text>
+  </g>
+
+    <!-- Step 3: Route-scoped paths -> Workers (triggers.fetch lives here!) -->
+    <g>
+    <circle cx="734" cy="346" r="12" fill="#222222"/>
+    <text x="734" y="346.5" fill="#ffffff" font-size="12" font-weight="700" text-anchor="middle" dominant-baseline="middle">3</text>
+  </g>
+    <g>
+    <rect x="630.605" y="364.5" width="206.79" height="35" rx="3" fill="#ffffff"/>
+    <text x="734" y="374.75" fill="#222222" font-size="10.5" font-weight="500" text-anchor="middle" dominant-baseline="middle">Route-scoped (triggers.fetch)</text>
+    <text x="734" y="389.25" fill="#222222" font-size="10.5" font-weight="500" text-anchor="middle" dominant-baseline="middle">/waitlist/* and /mcp</text>
+  </g>
+
+    <!-- Top Right: Existing Origin (Untouched) -->
+    <g>
+    <rect x="836" y="46" width="482" height="192" rx="2" fill="none" stroke="#3e74ff" stroke-width="2" stroke-dasharray="4 4"/>
+    <rect x="960.7" y="36" width="232.6" height="20" rx="2" fill="#ffffff"/>
+    <text x="1077" y="47" fill="#3e74ff" font-size="13" font-weight="600" text-anchor="middle" dominant-baseline="middle">Existing Origin (Untouched)</text>
+  </g>
+    <g>
+    <rect x="858" y="74" width="438" height="66" rx="6" fill="#ecf4ff"/>
+    <svg x="874" y="92" width="30" height="30" viewBox="0 0 48 48" fill="#1d56d8" color="#1d56d8"><path d="M37.125 22.227a1.569 1.569 0 1 0 0-3.138 1.569 1.569 0 0 0 0 3.138"/><path fill-rule="evenodd" d="M11.59 6.55 12.75 6h22.5l1.16.55 6.75 8.25.34.95v.419l.006.005v9.64l-1.5 1.5H6l-1.5-1.5V15.75l.34-.95zM7.5 17.674v6.64h33.006V18.75H40.5v-1.076zm31.682-3H8.818L13.461 9h21.078l4.643 5.675Z" clip-rule="evenodd"/><path d="M37.125 36.907a1.569 1.569 0 1 0 0-3.138 1.569 1.569 0 0 0 0 3.139Z"/><path fill-rule="evenodd" d="m6 29.355-1.5 1.5v9.639l1.5 1.5h36.006l1.5-1.5v-9.639l-1.5-1.5zm1.5 9.639v-6.639h33.006v6.639z" clip-rule="evenodd"/></svg>
+    <text x="918" y="98" fill="#222222" font-size="13.5" font-weight="600" dominant-baseline="middle">Core Storefront &amp; Checkout</text>
+    <text x="918" y="116" fill="#4a4a52" font-size="11.5" font-weight="400" dominant-baseline="middle">Remains system of record — zero rewrite blast radius</text>
+  </g>
+    <g>
+    <rect x="858" y="152" width="438" height="66" rx="6" fill="#ecf4ff"/>
+    <svg x="874" y="170" width="30" height="30" viewBox="0 0 48 48" color="#1d56d8"><rect x="10" y="21" width="28" height="20" rx="3.5" fill="none" stroke="currentColor" stroke-width="3.2"/><path d="M16 21v-6a8 8 0 0 1 16 0v6" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/><circle cx="24" cy="31" r="2.5" fill="currentColor"/></svg>
+    <text x="918" y="176" fill="#222222" font-size="13.5" font-weight="600" dominant-baseline="middle">Accounts &amp; Legacy Backend APIs</text>
+    <text x="918" y="194" fill="#4a4a52" font-size="11.5" font-weight="400" dominant-baseline="middle">Existing auth, order history, and core write endpoints</text>
+  </g>
+
+    <!-- Bottom Right: Route-Scoped Workers -->
+    <g>
+    <rect x="836" y="266" width="482" height="188" rx="2" fill="none" stroke="#f6821f" stroke-width="2" stroke-dasharray="4 4"/>
+    <rect x="945.1" y="256" width="263.79999999999995" height="20" rx="2" fill="#ffffff"/>
+    <text x="1077" y="267" fill="#f6821f" font-size="13" font-weight="600" text-anchor="middle" dominant-baseline="middle">Route-Scoped Cloudflare Workers</text>
+  </g>
+    <g>
+    <rect x="858" y="294" width="438" height="66" rx="6" fill="#fef4e6"/>
+    <svg x="874" y="312" width="30" height="30" viewBox="0 0 48 49" fill="#ee730a" color="#ee730a"><path d="m18.63 37.418-9.645-12.9 9.592-12.533-1.852-2.527L5.917 23.595l-.015 1.808 10.86 14.542z"/><path d="M21.997 6.503h-3.712l13.387 18.3-13.072 17.7h3.735L35.4 24.81z"/><path d="M29.175 6.503h-3.758l13.598 18.082-13.598 17.918h3.765l12.908-17.01v-1.808z"/></svg>
+    <text x="918" y="318" fill="#222222" font-size="13.5" font-weight="600" dominant-baseline="middle">Feature Worker (/waitlist/*)</text>
+    <text x="918" y="336" fill="#4a4a52" font-size="11" font-weight="400" dominant-baseline="middle">Stateful async features with D1, Durable Objects, Queues &amp; Email</text>
+  </g>
+    <g>
+    <rect x="858" y="372" width="438" height="64" rx="6" fill="#fef4e6"/>
+    <svg x="874" y="389" width="30" height="30" viewBox="0 0 80 79" fill="#ee730a" color="#ee730a"><path d="M69.3 39.7c-3.1 0-5.8 2.1-6.7 5H48.3V34h4.6l4.5-2.5c1.1.8 2.5 1.2 3.9 1.2 3.8 0 7-3.1 7-7s-3.1-7-7-7-7 3.1-7 7c0 .9.2 1.8.5 2.6L51.9 30h-3.5V18.8h-.1c-1.3-1-2.9-1.6-4.5-1.9h-.2c-1.9-.3-3.9-.1-5.8.6-.4.1-.8.3-1.2.5h-.1c-.1.1-.2.1-.3.2-1.7 1-3 2.4-4 4 0 .1-.1.2-.1.2l-.3.6c0 .1-.1.1-.1.2v.1h-.6c-2.9 0-5.7 1.2-7.7 3.2-2.1 2-3.2 4.8-3.2 7.7 0 .7.1 1.4.2 2.1-1.3.9-2.4 2.1-3.2 3.5s-1.2 2.9-1.4 4.5c-.1 1.6.1 3.2.7 4.7s1.5 2.9 2.6 4c-.8 1.8-1.2 3.7-1.1 5.6 0 1.9.5 3.8 1.4 5.6s2.1 3.2 3.6 4.4c1.3 1 2.7 1.7 4.3 2.2v-.1q2.25.75 4.8.6h.1c0 .1.1.1.1.1.9 1.7 2.3 3 4 4 .1.1.2.1.3.2h.1c.4.2.8.4 1.2.5 1.4.6 3 .8 4.5.7.4 0 .8-.1 1.3-.1h.1c1.6-.3 3.1-.9 4.5-1.9V62.9h3.5l3.1 1.7c-.3.8-.5 1.7-.5 2.6 0 3.8 3.1 7 7 7s7-3.1 7-7-3.1-7-7-7c-1.5 0-2.8.5-3.9 1.2l-4.6-2.5h-4.6V48.7h14.3c.9 2.9 3.5 5 6.7 5 3.8 0 7-3.1 7-7s-3.1-7-7-7m-7.9-16.9c1.6 0 3 1.3 3 3s-1.3 3-3 3-3-1.3-3-3 1.4-3 3-3m0 41.4c1.6 0 3 1.3 3 3s-1.3 3-3 3-3-1.3-3-3 1.4-3 3-3M44.3 72c-.4.2-.7.3-1.1.3-.2 0-.4.1-.5.1h-.2c-.9.1-1.7 0-2.6-.3-1-.3-1.9-.9-2.7-1.7-.7-.8-1.3-1.7-1.6-2.7l-.3-1.5v-.7q0-.75.3-1.5c.1-.2.1-.4.2-.7s.3-.6.5-.9c0-.1.1-.1.1-.2.1-.1.1-.2.2-.3s.1-.2.2-.3c0 0 0-.1.1-.1l.6-.6-2.7-3.5c-1.3 1.1-2.3 2.4-2.9 3.9-.2.4-.4.9-.5 1.3v.1c-.1.2-.1.4-.1.6-.3 1.1-.4 2.3-.3 3.4-.3 0-.7 0-1-.1-2.2-.4-4.2-1.5-5.5-3.2-1.4-1.7-2-3.9-1.8-6.1q.15-1.2.6-2.4l.3-.6c.1-.2.2-.4.3-.5 0 0 0-.1.1-.1.4-.7.9-1.3 1.5-1.9 1.6-1.5 3.8-2.3 6-2.3q1.05 0 2.1.3v-4.5c-.7-.1-1.4-.2-2.1-.2-1.8 0-3.5.4-5.2 1.1-.7.3-1.3.6-1.9 1s-1.1.8-1.7 1.3c-.3.2-.5.5-.8.8-.6-.8-1-1.6-1.3-2.6-.2-1-.2-2 0-2.9.2-1 .6-1.9 1.3-2.6.6-.8 1.4-1.4 2.3-1.8l1.8-.9-.7-1.9c-.4-1-.5-2.1-.4-3.1s.5-2.1 1.1-2.9q.9-1.35 2.4-2.1c.9-.5 2-.8 3-.7.5 0 1 .1 1.5.2 1 .2 1.8.7 2.6 1.3s1.4 1.4 1.8 2.3l4.1-1.5c-.9-2-2.3-3.7-4.2-4.9q-.6-.3-.9-.6c.4-.7 1-1.4 1.6-1.9.8-.7 1.8-1.1 2.9-1.3.9-.2 1.7-.1 2.6 0 .4.1.7.2 1.1.3V72zm25-22.3c-1.6 0-3-1.3-3-3 0-1.6 1.3-3 3-3s3 1.3 3 3c0 1.6-1.3 3-3 3"/></svg>
+    <text x="918" y="395" fill="#222222" font-size="13.5" font-weight="600" dominant-baseline="middle">MCP Worker (/mcp)</text>
+    <text x="918" y="413" fill="#4a4a52" font-size="11" font-weight="400" dominant-baseline="middle">Stateless read-only facade over public origin catalog APIs</text>
+  </g>
+
+    <text x="24" y="508" fill="#222222" font-size="16" font-weight="600" letter-spacing="0.5">INCREMENTAL MODERNIZATION — ROUTE-SCOPED ADOPTION</text>
+    <g transform="translate(407, 49)">
+    <path fill="#f6821f" d="m823.232 463.717.223-.784c.271-.928.17-1.792-.281-2.422-.415-.581-1.105-.923-1.944-.966l-15.874-.202a.31.31 0 0 1-.25-.134.32.32 0 0 1-.031-.288.42.42 0 0 1 .366-.282l16.018-.203c1.9-.086 3.955-1.638 4.677-3.526l.913-2.401a.5.5 0 0 0 .037-.203q-.001-.055-.01-.112c-1.03-4.689-5.198-8.194-10.173-8.194-4.587 0-8.484 2.977-9.88 7.111a4.7 4.7 0 0 0-3.297-.917c-2.203.218-3.971 2-4.189 4.214a4.7 4.7 0 0 0 .122 1.649c-3.594.106-6.477 3.067-6.477 6.7 0 .331.026.651.069.971a.31.31 0 0 0 .308.267l29.301.005h.011a.39.39 0 0 0 .361-.283"/>
+    <path fill="#fbad41" d="M828.52 452.685c-.149 0-.292.005-.441.011a.15.15 0 0 0-.069.016.25.25 0 0 0-.159.17l-.626 2.166c-.271.929-.17 1.793.281 2.422.414.582 1.104.923 1.943.966l3.382.203a.3.3 0 0 1 .239.133c.058.08.069.187.037.288a.43.43 0 0 1-.366.283l-3.515.202c-1.906.091-3.966 1.638-4.688 3.527l-.255.667a.19.19 0 0 0 .165.256h12.11a.33.33 0 0 0 .313-.235 8.6 8.6 0 0 0 .324-2.363c0-4.807-3.886-8.712-8.675-8.712"/>
+    <path fill="#222" d="M850.537 456.595h2.002v5.501h3.504v1.76h-5.506zm7.582 3.649v-.021c0-2.086 1.672-3.777 3.902-3.777s3.881 1.67 3.881 3.756v.021c0 2.086-1.672 3.777-3.902 3.777s-3.881-1.67-3.881-3.756m5.739 0v-.021c0-1.046-.754-1.963-1.858-1.963-1.094 0-1.827.891-1.827 1.942v.021c0 1.046.754 1.963 1.848 1.963 1.104 0 1.837-.891 1.837-1.942m4.497.427v-4.076h2.033v4.039c0 1.045.526 1.547 1.333 1.547s1.332-.475 1.332-1.494v-4.086h2.034v4.027c0 2.348-1.333 3.372-3.387 3.372-2.055-.011-3.345-1.056-3.345-3.329m9.801-4.076h2.787c2.58 0 4.077 1.494 4.077 3.591v.021c0 2.097-1.518 3.654-4.12 3.654h-2.744zm2.819 5.479c1.2 0 1.991-.661 1.991-1.835v-.021c0-1.163-.797-1.835-1.991-1.835h-.818v3.691zm6.955-5.479h5.787v1.761h-3.78v1.237h3.419v1.67h-3.419v2.593h-2.007zm8.574 0h2.002v5.501h3.498v1.76h-5.5zm10.741-.053h1.932l3.08 7.314h-2.151l-.525-1.296h-2.788l-.515 1.296h-2.107zm1.752 4.449-.807-2.064-.818 2.064zm5.835-4.396h3.419c1.104 0 1.869.294 2.352.79.424.416.642.976.642 1.691v.021c0 1.11-.589 1.846-1.487 2.23l1.726 2.534h-2.315l-1.455-2.198h-.881v2.198h-2.001zm3.323 3.484c.68 0 1.073-.331 1.073-.859v-.021c0-.571-.415-.859-1.084-.859h-1.311v1.744h1.322zm5.978-3.484h5.814v1.713h-3.828v1.099h3.467v1.584h-3.467v1.153H930v1.712h-5.867zm-77.981 4.503c-.282.635-.871 1.088-1.657 1.088-1.093 0-1.847-.912-1.847-1.963v-.021c0-1.046.732-1.942 1.826-1.942.823 0 1.455.512 1.72 1.205h2.113c-.339-1.728-1.847-3.019-3.812-3.019-2.23 0-3.902 1.691-3.902 3.777v.021c0 2.086 1.651 3.756 3.881 3.756 1.906 0 3.398-1.243 3.791-2.907h-2.113z"/>
+  </g>
+  </g>
+  <rect x="0.5" y="0.5" width="1359" height="527" rx="1.5" stroke="#ecebee" stroke-width="1"/>
+</svg>

@@ -1,0 +1,186 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="650" viewBox="0 0 1500 650" fill="none" font-family='Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif'>
+  <title>Worker Previews: closed-loop verification workflow</title>
+  <desc>Seven-step verification loop: Developer or Coding Agent deploys a branch Preview (1), triggers Browser Run or MCP checks (2) hitting isolated state and staging bindings (3) that emit Preview-scoped telemetry (4), inspects traces (5), patches and re-verifies on the same Preview URL (6), and once green merges to main and runs cf deploy to Production (7).</desc>
+  <defs>
+    <pattern id="dotgrid" width="12" height="12" patternUnits="userSpaceOnUse">
+      <circle cx="6" cy="6" r="1" fill="#e6e5ea"/>
+    </pattern>
+    <marker id="arrow" viewBox="0 0 12 12" refX="9.5" refY="6" markerWidth="10" markerHeight="10" orient="auto-start-reverse" markerUnits="userSpaceOnUse">
+      <path d="M2.5 1.5 L9.5 6 L2.5 10.5" fill="none" stroke="#222222" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <clipPath id="canvas-clip">
+      <rect width="1500" height="650" rx="2"/>
+    </clipPath>
+  </defs>
+  <g clip-path="url(#canvas-clip)">
+    <rect width="1500" height="650" fill="#ffffff"/>
+    <rect width="1500" height="650" fill="url(#dotgrid)"/>
+
+    <!-- Col 1: Developer / Coding Agent -->
+    <g>
+    <rect x="38" y="190" width="204" height="112" rx="6" fill="#ecf4ff"/>
+    <svg x="52" y="231" width="30" height="30" viewBox="0 0 48 48" fill="#1d56d8" color="#1d56d8"><path d="M40.5 6h-33L6 7.5v33L7.5 42h33l1.5-1.5v-33zM39 39H9V9h30z"/><path d="m14.94 17.06 2.12-2.12L26.12 24l-9.06 9.06-2.12-2.12L21.88 24z"/><path d="M25 31h10v3H25z"/></svg>
+    <text x="94" y="230" fill="#222222" font-size="13.5" font-weight="600" dominant-baseline="middle">Developer / Agent</text>
+    <text x="94" y="248" fill="#4a4a52" font-size="11.5" font-weight="400" dominant-baseline="middle">Branch edits &amp;</text>
+    <text x="94" y="263" fill="#4a4a52" font-size="11.5" font-weight="400" dominant-baseline="middle">cloudflare.config.ts</text>
+  </g>
+
+    <!-- Step 1: Deploy Branch Preview (148px clean gap before orange zone) -->
+    <path d="M 242 246 L 386 246" fill="none" stroke="#222222" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arrow)"/>
+    <g>
+    <circle cx="314" cy="246" r="12" fill="#222222"/>
+    <text x="314" y="246.5" fill="#ffffff" font-size="12" font-weight="700" text-anchor="middle" dominant-baseline="middle">1</text>
+  </g>
+    <g>
+    <rect x="254.6" y="265" width="118.80000000000001" height="34" rx="3" fill="#ffffff"/>
+    <text x="314" y="275" fill="#222222" font-size="10" font-weight="500" text-anchor="middle" dominant-baseline="middle">cf previews deploy</text>
+    <text x="314" y="289" fill="#222222" font-size="10" font-weight="500" text-anchor="middle" dominant-baseline="middle">/ Workers Builds</text>
+  </g>
+
+    <!-- Top Verification Node: Browser Run / MCP Client -->
+    <g>
+    <rect x="390" y="24" width="326" height="94" rx="2" fill="none" stroke="#3e74ff" stroke-width="2" stroke-dasharray="4 4"/>
+    <rect x="452.3" y="14" width="201.4" height="20" rx="2" fill="#ffffff"/>
+    <text x="553" y="25" fill="#3e74ff" font-size="13" font-weight="600" text-anchor="middle" dominant-baseline="middle">End-to-End Verification</text>
+  </g>
+    <g>
+    <rect x="408" y="44" width="290" height="62" rx="6" fill="#fef4e6"/>
+    <svg x="424" y="61" width="28" height="28" viewBox="0 0 64 65" fill="#ee730a" color="#ee730a"><path d="M23.3 18.2a2.1 2.1 0 1 1-4.2 0 2.1 2.1 0 0 1 4.2 0m-6.7 0a2.1 2.1 0 1 1-4.2 0 2.1 2.1 0 0 1 4.2 0m13.3-.61a2.1 2.1 0 1 0 0 1.22zm28.1-1.6V12.7l-2-2h-1.39v5.29zm0 9.67v-4.99h-3.39v4.99zm0 9.67v-4.99h-3.39v4.99zM58 45v-4.99h-3.39V45zm-3.39 9.6H56l2-2v-2.93h-3.39zm-17.9-4H41v4h-4.29zm8.96 0h4.29v4h-4.29zm-8.96-29H41v4h-4.29zm8.96 0h4.29v4h-4.29zm4.29-6.9h-4.29v-4h4.29zm-8.96 0h-4.29v-4H41zm-8.96-4h-24l-2 2v39.9l2 2h24v-4h-22v-25h22v-4h-22v-6.9h22z"/></svg>
+    <text x="466" y="66" fill="#222222" font-size="13.5" font-weight="600" dominant-baseline="middle">Browser Run / MCP Client</text>
+    <text x="466" y="84" fill="#4a4a52" font-size="11.5" font-weight="400" dominant-baseline="middle">UI checks &amp; MCP prompts (debug ID)</text>
+  </g>
+
+    <!-- Step 2: Dev triggers tests -> hits Preview URL (symmetric inner-card connection) -->
+    <path d="M 140 190 L 140 74 L 386 74" fill="none" stroke="#222222" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arrow)"/>
+    <g>
+    <circle cx="256" cy="74" r="12" fill="#222222"/>
+    <text x="256" y="74.5" fill="#ffffff" font-size="12" font-weight="700" text-anchor="middle" dominant-baseline="middle">2</text>
+  </g>
+    <g>
+    <rect x="185.155" y="35.75" width="141.69" height="20.5" rx="3" fill="#ffffff"/>
+    <text x="256" y="46" fill="#222222" font-size="10.5" font-weight="500" text-anchor="middle" dominant-baseline="middle">Run UI / MCP checks</text>
+  </g>
+    <path d="M 454 109 L 454 189" fill="none" stroke="#222222" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arrow)" marker-start="url(#arrow)"/>
+
+    <!-- Col 2: Orange Zone — Worker Preview + Isolated State -->
+    <g>
+    <rect x="390" y="158" width="326" height="256" rx="2" fill="none" stroke="#f6821f" stroke-width="2" stroke-dasharray="4 4"/>
+    <rect x="507.1" y="148" width="185.79999999999998" height="20" rx="2" fill="#ffffff"/>
+    <text x="600" y="159" fill="#f6821f" font-size="13" font-weight="600" text-anchor="middle" dominant-baseline="middle">Branch Worker Preview</text>
+  </g>
+
+    <g>
+    <rect x="408" y="192" width="290" height="82" rx="6" fill="#fef4e6"/>
+    <svg x="424" y="218" width="30" height="30" viewBox="0 0 48 49" fill="#ee730a" color="#ee730a"><path d="m18.63 37.418-9.645-12.9 9.592-12.533-1.852-2.527L5.917 23.595l-.015 1.808 10.86 14.542z"/><path d="M21.997 6.503h-3.712l13.387 18.3-13.072 17.7h3.735L35.4 24.81z"/><path d="M29.175 6.503h-3.758l13.598 18.082-13.598 17.918h3.765l12.908-17.01v-1.808z"/></svg>
+    <text x="468" y="217" fill="#222222" font-size="13.5" font-weight="600" dominant-baseline="middle">Worker Preview</text>
+    <text x="468" y="235" fill="#4a4a52" font-size="11" font-weight="400" dominant-baseline="middle">&lt;branch&gt;.previews.example.com</text>
+    <text x="468" y="249.5" fill="#4a4a52" font-size="11" font-weight="400" dominant-baseline="middle">or *.workers.dev (isPreview: true)</text>
+  </g>
+
+    <!-- Step 3: Preview <-> Isolated State & Staging Bindings -->
+    <path d="M 553 277 L 553 327" fill="none" stroke="#222222" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arrow)" marker-start="url(#arrow)"/>
+    <g>
+    <circle cx="553" cy="302" r="12" fill="#222222"/>
+    <text x="553" y="302.5" fill="#ffffff" font-size="12" font-weight="700" text-anchor="middle" dominant-baseline="middle">3</text>
+  </g>
+
+    <g>
+    <rect x="408" y="330" width="290" height="68" rx="6" fill="#ecf4ff"/>
+    <svg x="424" y="351" width="26" height="26" viewBox="0 0 64 64" fill="#1d56d8" color="#1d56d8"><path fill-rule="evenodd" d="M32.214 6h-.202a26 26 0 1 0 .327 52q.266 0 .527-.014A26 26 0 0 0 58.012 32 26 26 0 0 0 32.865 6.014a10 10 0 0 0-.65-.013m-9.503 6.063A22 22 0 0 0 10.104 30h7.804q.068-1.79.252-3.51l3.998.24A46 46 0 0 0 21.91 30H30V10.519c-1.784.81-3.475 2.582-4.9 5.41q-.139.278-.274.567l-3.873-1.145q.276-.627.575-1.221c.363-.72.757-1.412 1.182-2.067M30 34h-8.09c.226 5.584 1.392 10.5 3.19 14.071 1.425 2.829 3.116 4.6 4.9 5.41zm-7.29 17.937a22 22 0 0 1-1.182-2.067c-2.131-4.233-3.393-9.795-3.62-15.87h-7.806A22 22 0 0 0 22.71 51.937m19.554-.472A22 22 0 0 0 53.921 34h-7.15a51 51 0 0 1-.26 3.589l-3.998-.24q.185-1.627.255-3.349H34v19.742c2.032-.641 3.973-2.486 5.577-5.671q.129-.255.252-.517l3.874 1.145q-.267.6-.553 1.171a23 23 0 0 1-.885 1.595M42.768 30H34V10.258c2.032.641 3.973 2.486 5.577 5.671 1.799 3.572 2.965 8.487 3.191 14.071m4.003 0c-.227-6.075-1.49-11.637-3.621-15.87a22 22 0 0 0-.885-1.595A22 22 0 0 1 53.921 30z" clip-rule="evenodd"/></svg>
+    <text x="464" y="355" fill="#222222" font-size="13.5" font-weight="600" dominant-baseline="middle">Isolated State &amp; Staging</text>
+    <text x="464" y="373" fill="#4a4a52" font-size="11.5" font-weight="400" dominant-baseline="middle">Branch DO + staging D1, Queue &amp; API</text>
+  </g>
+
+    <!-- Step 4: Preview -> Preview-Scoped Observability -->
+    <path d="M 716 233 L 822 233" fill="none" stroke="#222222" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arrow)"/>
+    <g>
+    <circle cx="769" cy="233" r="12" fill="#222222"/>
+    <text x="769" y="233.5" fill="#ffffff" font-size="12" font-weight="700" text-anchor="middle" dominant-baseline="middle">4</text>
+  </g>
+    <g>
+    <rect x="709.6" y="181" width="118.80000000000001" height="34" rx="3" fill="#ffffff"/>
+    <text x="769" y="191" fill="#222222" font-size="10" font-weight="500" text-anchor="middle" dominant-baseline="middle">Preview-only logs,</text>
+    <text x="769" y="205" fill="#222222" font-size="10" font-weight="500" text-anchor="middle" dominant-baseline="middle">traces &amp; metrics</text>
+  </g>
+
+    <!-- Col 3: Blue Zone — Preview-Scoped Observability -->
+    <g>
+    <rect x="826" y="158" width="304" height="256" rx="2" fill="none" stroke="#3e74ff" stroke-width="2" stroke-dasharray="4 4"/>
+    <rect x="857.8" y="148" width="240.4" height="20" rx="2" fill="#ffffff"/>
+    <text x="978" y="159" fill="#3e74ff" font-size="13" font-weight="600" text-anchor="middle" dominant-baseline="middle">Preview-Scoped Observability</text>
+  </g>
+
+    <g>
+    <rect x="846" y="186" width="264" height="80" rx="6" fill="#fef4e6"/>
+    <svg x="862" y="211" width="30" height="30" viewBox="0 0 48 48" fill="#ee730a" color="#ee730a"><path d="M42 22.569h-6.082V18.06l-.435-1.054L23.535 4.97h-.005l-1.06-.44H7.53l-1.5 1.5v36l1.5 1.5h26.888l1.5-1.5v-4.461H42l1.5-1.5v-12zm-18.03-12.9 6.844 6.89H23.97zm8.948 30.861H9.03v-33h11.94v10.53l1.5 1.5h10.448v3.009H14.976l-1.5 1.5v12l1.5 1.5h17.942zm7.582-5.961H16.476v-9H40.5z"/><path d="M24.188 27.78h-3.203l-1.702 4.597h3.202zm6.75 0h-3.203l-1.702 4.597h3.202zm6.75 0h-3.203l-1.702 4.597h3.202z"/></svg>
+    <text x="906" y="210" fill="#222222" font-size="13.5" font-weight="600" dominant-baseline="middle">Workers Observability</text>
+    <text x="906" y="228" fill="#4a4a52" font-size="11.5" font-weight="400" dominant-baseline="middle">100% logs, traces &amp; metrics</text>
+    <text x="906" y="243" fill="#4a4a52" font-size="11.5" font-weight="400" dominant-baseline="middle">isolated to this Preview</text>
+  </g>
+
+    <!-- Internal telemetry -> query surface connector -->
+    <path d="M 978 266 L 978 296" fill="none" stroke="#222222" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arrow)"/>
+
+    <g>
+    <rect x="846" y="300" width="264" height="98" rx="6" fill="#ecf4ff"/>
+    <svg x="862" y="334" width="30" height="30" viewBox="0 0 48 48" fill="#1d56d8" color="#1d56d8"><path d="M23.25 39a14.245 14.245 0 0 1-3.75-27.99V7.912A17.25 17.25 0 1 0 40.087 28.5H36.99A14.3 14.3 0 0 1 23.25 39"/><path d="M24 4.5 22.5 6v18l1.5 1.5h18l1.5-1.5A19.52 19.52 0 0 0 24 4.5m1.5 18V7.567A16.53 16.53 0 0 1 40.432 22.5z"/></svg>
+    <text x="906" y="326" fill="#222222" font-size="13.5" font-weight="600" dominant-baseline="middle">Dashboard / API MCP</text>
+    <text x="906" y="344" fill="#4a4a52" font-size="11.5" font-weight="400" dominant-baseline="middle">Match failing path or cf-ray</text>
+    <text x="906" y="359" fill="#4a4a52" font-size="11.5" font-weight="400" dominant-baseline="middle">to stack trace &amp; CPU / heap</text>
+    <text x="906" y="374" fill="#4a4a52" font-size="11.5" font-weight="400" dominant-baseline="middle">flamegraphs</text>
+  </g>
+
+    <!-- Step 5 & 6: Inner Closed Feedback Loop (Observability -> Developer / Agent) -->
+    <path d="M 978 414 L 978 468 L 178 468 L 178 306" fill="none" stroke="#222222" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arrow)"/>
+    <g>
+    <circle cx="774" cy="468" r="12" fill="#222222"/>
+    <text x="774" y="468.5" fill="#ffffff" font-size="12" font-weight="700" text-anchor="middle" dominant-baseline="middle">5</text>
+  </g>
+    <g>
+    <rect x="582.72" y="483.75" width="382.56" height="20.5" rx="3" fill="#ffffff"/>
+    <text x="774" y="494" fill="#222222" font-size="10.5" font-weight="500" text-anchor="middle" dominant-baseline="middle">Inspect Preview traces (Dashboard or Cloudflare API MCP)</text>
+  </g>
+    <g>
+    <circle cx="398" cy="468" r="12" fill="#222222"/>
+    <text x="398" y="468.5" fill="#ffffff" font-size="12" font-weight="700" text-anchor="middle" dominant-baseline="middle">6</text>
+  </g>
+    <g>
+    <rect x="245.78" y="483.75" width="304.44" height="20.5" rx="3" fill="#ffffff"/>
+    <text x="398" y="494" fill="#222222" font-size="10.5" font-weight="500" text-anchor="middle" dominant-baseline="middle">Patch, redeploy same Preview URL &amp; re-verify</text>
+  </g>
+
+    <!-- Step 7: Promotion Rail ORIGINATING FROM Developer / Agent -> Production! -->
+    <path d="M 104 302 L 104 544 L 1336 544 L 1336 338" fill="none" stroke="#222222" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arrow)"/>
+    <g>
+    <circle cx="720" cy="544" r="12" fill="#222222"/>
+    <text x="720" y="544.5" fill="#ffffff" font-size="12" font-weight="700" text-anchor="middle" dominant-baseline="middle">7</text>
+  </g>
+    <g>
+    <rect x="458.265" y="561.75" width="523.47" height="20.5" rx="3" fill="#ffffff"/>
+    <text x="720" y="572" fill="#222222" font-size="10.5" font-weight="500" text-anchor="middle" dominant-baseline="middle">Once checks &amp; traces are green → merge to main and run cf deploy (isPreview: false)</text>
+  </g>
+
+    <!-- Col 4: Production Route -->
+    <g>
+    <rect x="1208" y="158" width="254" height="176" rx="2" fill="none" stroke="#f6821f" stroke-width="2" stroke-dasharray="4 4"/>
+    <rect x="1285" y="148" width="100" height="20" rx="2" fill="#ffffff"/>
+    <text x="1335" y="159" fill="#f6821f" font-size="13" font-weight="600" text-anchor="middle" dominant-baseline="middle">Production</text>
+  </g>
+    <g>
+    <rect x="1226" y="192" width="218" height="122" rx="6" fill="#fef4e6"/>
+    <svg x="1238" y="239" width="28" height="28" viewBox="0 0 48 49" fill="#ee730a" color="#ee730a"><path d="m18.63 37.418-9.645-12.9 9.592-12.533-1.852-2.527L5.917 23.595l-.015 1.808 10.86 14.542z"/><path d="M21.997 6.503h-3.712l13.387 18.3-13.072 17.7h3.735L35.4 24.81z"/><path d="M29.175 6.503h-3.758l13.598 18.082-13.598 17.918h3.765l12.908-17.01v-1.808z"/></svg>
+    <text x="1276" y="230" fill="#222222" font-size="13" font-weight="600" dominant-baseline="middle">Production Route</text>
+    <text x="1276" y="248" fill="#4a4a52" font-size="11" font-weight="400" dominant-baseline="middle">example.com/waitlist/*</text>
+    <text x="1276" y="262.5" fill="#4a4a52" font-size="11" font-weight="400" dominant-baseline="middle">example.com/mcp</text>
+    <text x="1276" y="277" fill="#4a4a52" font-size="11" font-weight="400" dominant-baseline="middle">Production bindings</text>
+  </g>
+
+    <text x="24" y="630" fill="#222222" font-size="16" font-weight="600" letter-spacing="0.5">WORKER PREVIEWS — CLOSED-LOOP VERIFICATION WORKFLOW</text>
+    <g transform="translate(547, 171)">
+    <path fill="#f6821f" d="m823.232 463.717.223-.784c.271-.928.17-1.792-.281-2.422-.415-.581-1.105-.923-1.944-.966l-15.874-.202a.31.31 0 0 1-.25-.134.32.32 0 0 1-.031-.288.42.42 0 0 1 .366-.282l16.018-.203c1.9-.086 3.955-1.638 4.677-3.526l.913-2.401a.5.5 0 0 0 .037-.203q-.001-.055-.01-.112c-1.03-4.689-5.198-8.194-10.173-8.194-4.587 0-8.484 2.977-9.88 7.111a4.7 4.7 0 0 0-3.297-.917c-2.203.218-3.971 2-4.189 4.214a4.7 4.7 0 0 0 .122 1.649c-3.594.106-6.477 3.067-6.477 6.7 0 .331.026.651.069.971a.31.31 0 0 0 .308.267l29.301.005h.011a.39.39 0 0 0 .361-.283"/>
+    <path fill="#fbad41" d="M828.52 452.685c-.149 0-.292.005-.441.011a.15.15 0 0 0-.069.016.25.25 0 0 0-.159.17l-.626 2.166c-.271.929-.17 1.793.281 2.422.414.582 1.104.923 1.943.966l3.382.203a.3.3 0 0 1 .239.133c.058.08.069.187.037.288a.43.43 0 0 1-.366.283l-3.515.202c-1.906.091-3.966 1.638-4.688 3.527l-.255.667a.19.19 0 0 0 .165.256h12.11a.33.33 0 0 0 .313-.235 8.6 8.6 0 0 0 .324-2.363c0-4.807-3.886-8.712-8.675-8.712"/>
+    <path fill="#222" d="M850.537 456.595h2.002v5.501h3.504v1.76h-5.506zm7.582 3.649v-.021c0-2.086 1.672-3.777 3.902-3.777s3.881 1.67 3.881 3.756v.021c0 2.086-1.672 3.777-3.902 3.777s-3.881-1.67-3.881-3.756m5.739 0v-.021c0-1.046-.754-1.963-1.858-1.963-1.094 0-1.827.891-1.827 1.942v.021c0 1.046.754 1.963 1.848 1.963 1.104 0 1.837-.891 1.837-1.942m4.497.427v-4.076h2.033v4.039c0 1.045.526 1.547 1.333 1.547s1.332-.475 1.332-1.494v-4.086h2.034v4.027c0 2.348-1.333 3.372-3.387 3.372-2.055-.011-3.345-1.056-3.345-3.329m9.801-4.076h2.787c2.58 0 4.077 1.494 4.077 3.591v.021c0 2.097-1.518 3.654-4.12 3.654h-2.744zm2.819 5.479c1.2 0 1.991-.661 1.991-1.835v-.021c0-1.163-.797-1.835-1.991-1.835h-.818v3.691zm6.955-5.479h5.787v1.761h-3.78v1.237h3.419v1.67h-3.419v2.593h-2.007zm8.574 0h2.002v5.501h3.498v1.76h-5.5zm10.741-.053h1.932l3.08 7.314h-2.151l-.525-1.296h-2.788l-.515 1.296h-2.107zm1.752 4.449-.807-2.064-.818 2.064zm5.835-4.396h3.419c1.104 0 1.869.294 2.352.79.424.416.642.976.642 1.691v.021c0 1.11-.589 1.846-1.487 2.23l1.726 2.534h-2.315l-1.455-2.198h-.881v2.198h-2.001zm3.323 3.484c.68 0 1.073-.331 1.073-.859v-.021c0-.571-.415-.859-1.084-.859h-1.311v1.744h1.322zm5.978-3.484h5.814v1.713h-3.828v1.099h3.467v1.584h-3.467v1.153H930v1.712h-5.867zm-77.981 4.503c-.282.635-.871 1.088-1.657 1.088-1.093 0-1.847-.912-1.847-1.963v-.021c0-1.046.732-1.942 1.826-1.942.823 0 1.455.512 1.72 1.205h2.113c-.339-1.728-1.847-3.019-3.812-3.019-2.23 0-3.902 1.691-3.902 3.777v.021c0 2.086 1.651 3.756 3.881 3.756 1.906 0 3.398-1.243 3.791-2.907h-2.113z"/>
+  </g>
+  </g>
+  <rect x="0.5" y="0.5" width="1499" height="649" rx="1.5" stroke="#ecebee" stroke-width="1"/>
+</svg>

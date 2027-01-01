@@ -1,0 +1,348 @@
+---
+title: Incremental web application modernization
+pcx_content_type: reference-architecture-diagram
+products:
+  [
+    access,
+    agents,
+    ai-crawl-control,
+    browser-run,
+    cf,
+    d1,
+    durable-objects,
+    email-service,
+    queues,
+    workers,
+    workers-builds,
+  ]
+sidebar:
+  order: 1
+  label: Incremental web application modernization
+reviewed: 2026-12-21
+description: Modernize an existing web application one route at a time with Cloudflare Workers, native bindings, and branch-isolated Worker Previews.
+---
+
+## Introduction
+
+Keep checkout, accounts, and other core paths on your existing origin. Route a new feature or read-only API to [Cloudflare Workers](/workers/) without rewriting the rest of the application. This route-by-route approach is often called the strangler pattern.
+
+This architecture shows two examples: an event-driven waitlist (`/waitlist/*`) and a read-only Model Context Protocol (MCP) endpoint (`/mcp`) that gives AI assistants live availability. Both examples show how [Worker Previews](/workers/previews/) isolate testing from production. They use staging services and keep Preview logs and traces separate from production telemetry.
+
+## Route-scoped adoption model
+
+Establish the ingress boundary between your existing origin and Cloudflare before deploying the first Worker:
+
+- **Proxied primary domain (shown in Figure 1):** Cloudflare proxies `example.com`. Each Worker declares path-scoped routes via `triggers.fetch()` in `cloudflare.config.ts`. Matching paths run on Workers, and every other path (`/products/*`, `/checkout`, `/account`) goes straight to the existing origin with no origin-side routing changes.
+- **Non-proxied primary domain:** You do not need a full DNS migration to start. Publish each Worker on a delegated subdomain using `domains` in `cloudflare.config.ts` (for example, `waitlist.example.com` or `mcp.example.com`), or reverse-proxy a single path from your existing CDN or load balancer to that Worker domain.
+
+![Figure 1: Route-scoped adoption model forwarding core storefront paths to the untouched existing origin while routing /waitlist/* and /mcp to Cloudflare Workers.](~/assets/images/reference-architecture/incremental-web-application-modernization/01-route-scoped-adoption.svg "Figure 1: Route-scoped adoption model forwarding core storefront paths to the untouched existing origin while routing /waitlist/* and /mcp to Cloudflare Workers.")
+
+Both ingress models keep the same architectural boundaries:
+
+| Scope                                                           | Execution and telemetry layer            | Architectural boundary                                                                                                                   |
+| :-------------------------------------------------------------- | :--------------------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------- |
+| Core storefront, checkout, `/account`, core writes              | Existing origin                          | Stays untouched as the system of record with zero migration blast radius.                                                                |
+| Net-new stateful or async features (`/waitlist/*`, `/alerts/*`) | Cloudflare Worker + native bindings      | Stores feature state in D1 and Durable Objects; connects to the origin through signed webhooks and Queues.                               |
+| Read-only agent protocol facade (`/mcp`)                        | Cloudflare Worker (`createMcpHandler`)   | Wraps public read-only origin APIs; has no path or credentials to `/account` or write endpoints.                                         |
+| Branch testing, state, and debugging                            | Worker Previews + isolated observability | Per-branch URLs, environment-switched bindings, isolated Durable Object storage, and Preview-scoped logs, traces, metrics, and profiles. |
+
+**Scaling to existing routes:** Route-scoped `triggers.fetch()` rules work well when adding new paths like `/waitlist/*` or `/mcp` alongside an untouched origin. Teams that later migrate existing application routes can place a routing Worker in front of both origins to shift traffic by route group and percentage (1% to 100%) with deterministic overrides for end-to-end tests and fast rollback. For a production example, see how [Lovable migrated lovable.dev away from Next.js](https://lovable.dev/blog/how-we-migrated-lovable-dev-away-from-nextjs): using a proxy Worker, they gradually shifted a 400-route site serving 42M monthly visitors from their legacy origin to Cloudflare Workers one user journey at a time.
+
+## Use case 1: Event-driven feature route on Workers
+
+A customer-facing waitlist or back-in-stock alert feature needs a relational database, short-lived claim locks, asynchronous job queuing, and transactional email delivery. Running this single route on Cloudflare Workers keeps the storefront and checkout untouched and replaces external database, queue, and email credentials with native bindings.
+
+![Figure 2: Event-driven /waitlist/* feature route on Cloudflare Workers using D1, SQLite Durable Objects, signed origin webhooks, Queues, a dedicated Consumer Worker, and Email Service.](~/assets/images/reference-architecture/incremental-web-application-modernization/02-event-driven-feature-route.svg "Figure 2: Event-driven /waitlist/* feature route on Cloudflare Workers using D1, SQLite Durable Objects, signed origin webhooks, Queues, a dedicated Consumer Worker, and Email Service.")
+
+**How it works**
+
+1. **Route-scoped ingress:** Cloudflare forwards core application paths to the existing origin and routes `/waitlist/*` requests to the feature Worker via [`triggers.fetch()`](/cf/projects/cloudflare-config/#declare-triggers).
+2. **Persist signups in D1:** When a visitor joins the waitlist or subscribes to a restock alert, the Worker writes the signup to [D1](/d1/) through `env.DB` and records a timestamp so waitlist ordering stays deterministic in D1 while Queues handles asynchronous delivery, with no external connection strings to manage.
+3. **Coordinate short-lived locks with Durable Objects:** When a notified visitor claims an open spot or limited item, the Worker calls a SQLite-backed [Durable Object](/durable-objects/) through [`ctx.exports`](/workers/runtime-apis/context/#exports) so only one visitor holds the claim window.
+4. **Receive origin events via webhook:** When a reservation cancels or inventory restocks, the origin sends a signed webhook request to `/waitlist/events` on the Worker.
+5. **Enqueue notification jobs:** The Worker queries eligible subscribers from D1, publishes notification messages to [Queues](/queues/) through `env.NOTIFICATIONS`, and returns an immediate acknowledgment to the origin.
+6. **Consume batches in a dedicated Worker:** A separate consumer Worker receives queued batches via `triggers.queue()`. Separating queue consumption from HTTP ingress isolates retry behavior and lets teams enforce test-recipient safeguards in staging before sending outbound mail.
+7. **Deliver emails with Email Service:** The consumer Worker calls `env.EMAIL.send()` through [Cloudflare Email Service](/email-service/get-started/send-emails/) to send the notification.
+
+### Key integration: Route, bindings, and Durable Object RPC
+
+Two configuration blocks in `cloudflare.config.ts` connect the `/waitlist/*` Worker to Cloudflare storage and messaging without external credentials. Account-level resources (`DB` and `NOTIFICATIONS`) are declared under `env` and accessed on the `env` object. Durable Objects owned by this Worker (`ClaimLock`) are declared under `exports` instead: the Workers runtime exposes them automatically on `ctx.exports.ClaimLock` with no separate `env` binding or migration history required.
+
+| Config section                   | What it configures                                           | How Worker code uses it                                             |
+| :------------------------------- | :----------------------------------------------------------- | :------------------------------------------------------------------ |
+| `triggers.fetch`                 | Attaches `/waitlist/*` on `example.com` to this Worker       | Unmatched paths pass through to your existing origin                |
+| `exports.ClaimLock`              | Declares a SQLite-backed Durable Object owned by this Worker | Calls RPC methods directly on `ctx.exports.ClaimLock`               |
+| `env.DB` and `env.NOTIFICATIONS` | Binds a D1 database and a Queue without external credentials | Queries `env.DB` and publishes jobs with `env.NOTIFICATIONS.send()` |
+
+```ts title="cloudflare.config.ts"
+// Route and native bindings for /waitlist/*
+import { bindings, defineConfig, exports, triggers } from "cf/config";
+
+export default defineConfig({
+	worker: {
+		name: "storefront-waitlist",
+		entrypoint: "./src/index.ts",
+		compatibilityDate: "<COMPATIBILITY_DATE>",
+		triggers: [
+			triggers.fetch({
+				pattern: "example.com/waitlist/*",
+				zone: "example.com",
+			}),
+		],
+		exports: {
+			ClaimLock: exports.durableObject({ storage: "sqlite" }),
+		},
+		env: {
+			DB: bindings.d1({ name: "waitlist" }),
+			NOTIFICATIONS: bindings.queue({ name: "waitlist-notifications" }),
+		},
+	},
+});
+```
+
+This `src/index.ts` excerpt shows only the claim path, not signup or webhook handling. The Worker calls `ClaimLock` over RPC through `ctx.exports` and writes to D1 and Queues through `env`:
+
+```ts title="src/index.ts"
+// Calling Durable Object RPC via ctx.exports and bindings via env
+export default {
+	async fetch(
+		request: Request,
+		env: Env,
+		ctx: ExecutionContext,
+	): Promise<Response> {
+		const { itemId, userId, email } = await request.json();
+
+		// 1. Acquire a short-lived claim lock via ctx.exports (no env binding needed)
+		const lock = ctx.exports.ClaimLock.getByName(itemId);
+		const claimed = await lock.tryAcquire(userId);
+		if (!claimed) return new Response("Already claimed", { status: 409 });
+
+		// 2. Persist the claim in D1 and enqueue async email delivery
+		await env.DB.prepare("INSERT INTO claims (item_id, user_id) VALUES (?, ?)")
+			.bind(itemId, userId)
+			.run();
+		await env.NOTIFICATIONS.send({ email, itemId });
+
+		return new Response("Claimed", { status: 200 });
+	},
+} satisfies ExportedHandler<Env>;
+```
+
+To isolate this Worker in branch Previews, wrap `defineConfig` in a function that reads `isPreview`, as described in [Preview resource isolation principles](#preview-resource-isolation-principles). For full handler implementations and generated types, refer to [D1 Worker API](/d1/worker-api/), [Durable Objects Get Started](/durable-objects/get-started/), [Queues JavaScript APIs](/queues/configuration/javascript-apis/), and [Programmatic configuration](/cf/projects/cloudflare-config/).
+
+## Use case 2: Read-only MCP facade over an existing backend API
+
+Static pages go stale as soon as inventory changes or a booking slot fills. To give AI assistants current answers without rewriting your backend, deploy a route-scoped `/mcp` Worker that exposes live catalog and availability lookups over the [Model Context Protocol (MCP)](/agents/model-context-protocol/) by wrapping existing public read APIs. Pair this Worker with edge settings such as [AI Crawl Control](/ai-crawl-control/) (to allow helpful crawlers and block unwanted scrapers) and [Markdown for Agents](/fundamentals/reference/markdown-for-agents/) (to serve clean static pages) while reserving `/mcp` for live inventory and availability.
+
+![Figure 3: Read-only /mcp Worker facade over public catalog and availability APIs, with /account and write endpoints outside the v1 trust boundary.](~/assets/images/reference-architecture/incremental-web-application-modernization/03-read-only-mcp-facade.svg "Figure 3: Read-only /mcp Worker facade over public catalog and availability APIs, with /account and write endpoints outside the v1 trust boundary.")
+
+**How it works**
+
+1. **Edge ingress and rate limiting:** MCP clients connect to `/mcp` over Streamable HTTP. Edge rate limiting stops misbehaving clients from overloading the origin scheduling or inventory API.
+2. **Stateless MCP handling on Workers:** The Worker uses [`createMcpHandler`](/agents/model-context-protocol/apis/handler-api/) from the [Agents SDK](/agents/), creating a fresh `McpServer` per request with no Durable Object or session state required.
+3. **Scoped read-only tool invocation:** Registered tools validate parameters with Zod and translate structured MCP tool calls into read-only HTTP requests against `env.ORIGIN_API_BASE`.
+4. **Hard data boundary enforcement:** The `/mcp` Worker holds no credentials, bindings, or code paths to `/account`, customer profiles, order history, or write endpoints. Because those paths do not exist inside the Worker, unexpected tool arguments cannot leak private records or modify bookings.
+5. **Structured response with handoff link:** The tool returns live pricing, open timeslots or stock status, and a direct booking URL (or the `/waitlist` URL when sold out). Authenticated purchases and reservations stay inside the existing origin flow.
+
+### Key integration: Stateless MCP handler and route config
+
+The `/mcp` Worker is intentionally narrow: it wraps a small set of read-only public API endpoints and holds no credentials or routes to private account data. `createMcpHandler` from the Agents SDK creates a fresh stateless `McpServer` for each request, so there is no session state or Durable Object to manage.
+
+| Piece                                                            | What it configures                                                       | Why it is here                                                               |
+| :--------------------------------------------------------------- | :----------------------------------------------------------------------- | :--------------------------------------------------------------------------- |
+| `cloudflare.config.ts` (`triggers.fetch`, `env.ORIGIN_API_BASE`) | Attaches `/mcp` on `example.com` and binds only the public origin URL    | Keeps checkout, `/account`, and write endpoints unreachable from the Worker  |
+| `server.registerTool()` + Zod                                    | Defines read-only tools (such as catalog search and availability lookup) | Validates model-supplied arguments before calling the origin API             |
+| `createMcpHandler` with `allowedHostnames`                       | Builds a fresh stateless server per request and checks the `Host` header | Prevents shared state across requests and locks `/mcp` to your custom domain |
+
+```ts title="cloudflare.config.ts"
+// Route-scoped /mcp Worker
+import { bindings, defineConfig, triggers } from "cf/config";
+
+export default defineConfig({
+	worker: {
+		name: "storefront-mcp",
+		entrypoint: "./src/index.ts",
+		compatibilityDate: "<COMPATIBILITY_DATE>",
+		triggers: [
+			triggers.fetch({ pattern: "example.com/mcp", zone: "example.com" }),
+		],
+		env: {
+			ORIGIN_API_BASE: bindings.text("https://api.example.com"),
+		},
+	},
+});
+```
+
+In `src/index.ts`, a factory function registers read-only tools against `env.ORIGIN_API_BASE`, and `createMcpHandler` serves them on `/mcp`:
+
+```ts title="src/index.ts"
+// Stateless read-only MCP tool over an existing public API
+import { McpServer } from "@modelcontextprotocol/server";
+import { createMcpHandler } from "agents/mcp/server";
+import { env } from "cloudflare:workers";
+import { z } from "zod";
+
+function createServer() {
+	const server = new McpServer({ name: "storefront-mcp", version: "1.0.0" });
+
+	// Production servers typically pair a catalog search tool with an availability lookup
+	server.registerTool(
+		"check_availability",
+		{
+			description: "Check live stock or open timeslots for an item",
+			inputSchema: { itemId: z.string() },
+		},
+		async ({ itemId }) => {
+			const res = await fetch(
+				`${env.ORIGIN_API_BASE}/items/${encodeURIComponent(itemId)}`,
+			);
+			return { content: [{ type: "text", text: await res.text() }] };
+		},
+	);
+
+	return server;
+}
+
+const handler = createMcpHandler(createServer, {
+	allowedHostnames: ["example.com"],
+});
+
+export default {
+	fetch(request, env, ctx) {
+		return handler(request, env, ctx);
+	},
+} satisfies ExportedHandler<Env>;
+```
+
+Preview target switching for `env.ORIGIN_API_BASE` is covered in [Preview resource isolation principles](#preview-resource-isolation-principles). If browser clients connect to `/mcp` directly, also configure `allowedOriginHostnames`. For full SDK installation, tool registration, and handler options, refer to [Build a Remote MCP server](/agents/model-context-protocol/guides/remote-mcp-server/), [MCP Server (`createMcpHandler`)](/agents/model-context-protocol/apis/handler-api/), and [MCP Tools](/agents/model-context-protocol/protocol/tools/).
+
+**Expanding beyond read-only v1:** Keep initial MCP pilots public and read-only. Before adding tools that read personal records or submit writes (such as viewing past bookings or reserving a slot), add OAuth authorization and scope every tool call to the authenticated user. Refer to [MCP Authorization](/agents/model-context-protocol/protocol/authorization/) for the current OAuth integration pattern.
+
+## Isolated Worker Previews and closed-loop verification
+
+Both use cases share the same branch-isolated verification loop. Every branch deploys to its own Preview URL with isolated resources and isolated telemetry, so engineers and coding agents can verify changes end to end and trace runtime failures without touching production or sifting through other branches' logs.
+
+![Figure 4: Isolated branch Worker Previews, staging bindings, and Preview-scoped Workers Observability configured via isPreview in cloudflare.config.ts.](~/assets/images/reference-architecture/incremental-web-application-modernization/04a-preview-isolation.svg "Figure 4: Isolated branch Worker Previews, staging bindings, and Preview-scoped Workers Observability configured via isPreview in cloudflare.config.ts.")
+
+![Figure 5: Seven-step closed-loop verification workflow from cf previews deploy through Browser Run or MCP checks and Preview-scoped trace inspection to production promotion.](~/assets/images/reference-architecture/incremental-web-application-modernization/04b-preview-verification-loop.svg "Figure 5: Seven-step closed-loop verification workflow from cf previews deploy through Browser Run or MCP checks and Preview-scoped trace inspection to production promotion.")
+
+**How it works**
+
+1. **Deploy an isolated Preview per branch:** Running `cf previews deploy` (or pushing a branch connected to [Workers Builds](/workers/ci-cd/builds/build-branches/#configure-preview-builds)) evaluates `cloudflare.config.ts` with `isPreview: true` and creates a persistent branch Preview URL alongside an immutable Deployment URL, leaving production routes untouched. Teams can attach custom Preview domains (such as `feat-waitlist.previews.example.com`) for cookie and CORS testing. Because Preview URLs are publicly reachable by default, gate non-public branches with [Cloudflare Access](/workers/previews/custom-domains/#protect-preview-content).
+2. **Exercise real end-to-end flows:** For UI routes like `/waitlist`, developers or coding agents run [Browser Run](/browser-run/) (via [MCP clients over CDP](/browser-run/cdp/mcp-clients/) or Quick Actions such as `/screenshot`) against the Preview URL with a request debug ID to check rendered output. For `/mcp`, an MCP client or coding agent tests both open-inventory and sold-out prompts against the Preview URL.
+3. **Execute against isolated state and staging dependencies:** Inside the Preview, `ctx.exports.ClaimLock` resolves to a branch-isolated Durable Object namespace, while `isPreview` routes D1 queries, Queue producer sends, and upstream origin API requests to staging resources.
+4. **Emit strictly Preview-scoped telemetry:** Every Preview invocation writes logs, distributed traces, and invocation metrics into an observability scope tied only to that Preview, separate from production traffic and other open pull requests.
+5. **Diagnose runtime failures without production noise:** When Browser Run catches a missing confirmation banner or an MCP tool returns an error, the developer or coding agent matches the failing request path or `cf-ray` header directly to the Preview's trace in the Cloudflare dashboard or through the [Cloudflare API MCP server](/agents/model-context-protocol/cloudflare/servers-for-cloudflare/#cloudflare-api-mcp-server).
+6. **Patch, redeploy, and verify:** Pushing a fix updates the same Preview URL. The developer or agent re-runs browser or MCP checks and confirms clean traces before requesting human review.
+7. **Promote to production:** Merging to `main` deploys the verified Worker to the production route (`example.com/waitlist/*` or `example.com/mcp`) with production bindings and sampling rates.
+
+### Local vs. CI and cloud agent verification
+
+Local interactive agents and automated CI agents follow the same Preview verification loop, but they differ in how they authenticate through Cloudflare Access, drive the browser, and share evidence back to reviewers.
+
+| Stage                  | Local interactive agents                                                                                                                                                                               | CI and cloud agents                                                                                                                                                                                                                                            |
+| :--------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Preview deploy         | Run `cf previews deploy` from the working branch to create or update the branch Preview URL.                                                                                                           | Trigger Previews automatically with [Workers Builds](/workers/ci-cd/builds/build-branches/#configure-preview-builds) or run `cf previews deploy` in CI and read the Preview URL from its JSON output ([CI examples](/workers/previews/examples/)).             |
+| Cloudflare Access auth | Authenticate as the developer with `cf access`, `cloudflared`, Access OAuth 2.0, or an interactive browser login ([Authenticate coding agents](/cloudflare-one/access-controls/authenticate-agents/)). | Authenticate headlessly with an Access [Service Token](/cloudflare-one/access-controls/authenticate-agents/#use-service-tokens) (Service Auth policy) sent as request headers scoped to the Preview hostname.                                                  |
+| Browser and MCP checks | Run a local browser or connect an agent to [Browser Run over CDP](/browser-run/cdp/mcp-clients/), or hand off interactive sign-in with [Human in the Loop](/browser-run/features/human-in-the-loop/).  | Run [Browser Run Quick Actions](/browser-run/quick-actions/screenshot-endpoint/) or [Playwright over CDP](/browser-run/cdp/playwright/) for screenshots and [Session Recording](/browser-run/features/session-recording/), and send scoped requests to `/mcp`. |
+| Review evidence        | Inspect local screenshots, Preview traces, and the branch Preview URL directly before opening or updating the pull request.                                                                            | Let Workers Builds post the Preview URL, then publish captured screenshots or session recordings alongside a verification summary on the pull request.                                                                                                         |
+
+### Isolated observability per Preview
+
+Each Preview maintains its own telemetry boundary across five capabilities:
+
+- **Independent sampling with zero production noise:** Set `headSamplingRate: 1` for Preview logs and traces in `cloudflare.config.ts` while keeping production sampled conservatively. Each Preview has dedicated observability and metrics views in the Cloudflare dashboard.
+- **Browser-to-runtime correlation:** Passing a debug ID or recording the `cf-ray` header in a Browser Run session links a failing screenshot or DOM assertion directly to the matching Worker trace and exception stack.
+- **Programmatic debugging for coding agents:** Agents can query Preview-scoped logs, traces, and metrics through the [Cloudflare API MCP server](/agents/model-context-protocol/cloudflare/servers-for-cloudflare/#cloudflare-api-mcp-server) or the [GraphQL Analytics API](/analytics/graphql-api/), letting them diagnose and patch runtime bugs before human review.
+- **Per-Preview CPU and heap profiling:** Capture CPU and heap flamegraphs on a Preview deployment or its Durable Object instances to catch performance regressions before merge.
+- **Separate telemetry exports:** Attach Preview-specific [Tail Workers](/workers/observability/logs/tail-workers/), OpenTelemetry destinations, or Logpush jobs so branch test traffic never pollutes production dashboards or alerts.
+
+For current Preview observability options, profiling commands, and analytics queries, refer to [Test and debug Previews](/workers/previews/test-and-debug/).
+
+### Preview resource isolation principles
+
+Treat every stateful or external dependency in a Preview as an explicit isolation decision rather than assuming everything isolates automatically. Some Worker primitives provision per-Preview instances automatically (such as Durable Objects accessed through `ctx.exports`), while account-level resources such as D1 databases, Queues, upstream API URLs, and secrets are configured independently.
+
+Pass a function to `defineConfig(({ isPreview }) => ...)` in `cloudflare.config.ts` to switch account-level resources and sampling rates whenever `cf previews deploy` or Workers Builds evaluates a Preview. `exports.ClaimLock` needs no conditional branch because Durable Objects accessed through `ctx.exports` isolate per Preview automatically, while `env` bindings and observability sampling switch explicitly on `isPreview`:
+
+```ts title="cloudflare.config.ts"
+// Preview-scoped bindings and 100% Preview observability
+import { bindings, defineConfig, exports, triggers } from "cf/config";
+
+export default defineConfig(({ isPreview }) => ({
+	worker: {
+		name: "storefront-waitlist",
+		entrypoint: "./src/index.ts",
+		compatibilityDate: "<COMPATIBILITY_DATE>",
+		triggers: [
+			triggers.fetch({
+				pattern: "example.com/waitlist/*",
+				zone: "example.com",
+			}),
+		],
+		exports: {
+			// Auto-isolated per Preview via ctx.exports (no isPreview branch needed)
+			ClaimLock: exports.durableObject({ storage: "sqlite" }),
+		},
+		env: {
+			// Account-level resources switch explicitly to staging in Previews
+			DB: bindings.d1({ name: isPreview ? "waitlist-staging" : "waitlist" }),
+			NOTIFICATIONS: bindings.queue({
+				name: isPreview
+					? "waitlist-notifications-staging"
+					: "waitlist-notifications",
+			}),
+		},
+		observability: {
+			logs: { enabled: true, headSamplingRate: isPreview ? 1 : 0.1 },
+			traces: { enabled: true, headSamplingRate: isPreview ? 1 : 0.1 },
+		},
+	},
+}));
+```
+
+The `/mcp` Worker applies the same `isPreview` pattern to point `env.ORIGIN_API_BASE` at a staging API URL during Previews. Because Preview resource isolation capabilities expand over time, check [Preview resources and isolation](/workers/previews/resources/) as the source of truth for which bindings isolate automatically, which require explicit staging resources, and how event triggers behave in Previews.
+
+**Isolating async delivery in staging:** Keep every stateful and messaging binding aligned with the target environment. Switching `DB` to staging while leaving `NOTIFICATIONS` pointed at a production queue sends test events through production email delivery. Deploy a separate staging consumer Worker bound to `waitlist-notifications-staging` with `triggers.queue()` and `bindings.sendEmail()` that restricts delivery to approved test addresses, and check [Preview resources and isolation](/workers/previews/resources/) for current trigger behavior in Previews.
+
+## Summary
+
+- **Modernize without rewriting:** Route individual new features (`/waitlist/*`) and agent facades (`/mcp`) to Cloudflare Workers while leaving checkout, accounts, and core storefront logic untouched on the existing origin, whether the primary domain proxies through Cloudflare or starts on a dedicated subdomain.
+- **Remove multi-vendor glue code:** Bind D1, Durable Objects, Queues, and Email Service directly in `cloudflare.config.ts` instead of managing separate external database, queue, and email credentials.
+- **Enforce explicit data and environment boundaries:** Keep initial MCP servers stateless and strictly read-only, and route every Preview's bindings to isolated state and staging dependencies.
+- **Debug every branch in isolation:** Preview-scoped Workers Observability gives each branch dedicated logs, traces, metrics, and CPU/heap profiles with zero production noise, so engineers and coding agents can map browser or MCP test failures directly to runtime traces before merge.
+- **Verify end to end before production:** Pair per-branch Worker Previews, Browser Run, and isolated observability so every change is tested against real staging dependencies before production sees a request.
+
+## Get started
+
+Create a `cloudflare.config.ts` Worker project, run it locally, and deploy your first branch Preview with the [`cf` CLI](/cf/get-started/first-worker/):
+
+```sh
+cf init my-worker
+cd my-worker
+cf dev
+cf previews deploy
+```
+
+To jump-start either variant, browse Cloudflare's [starter templates](/workers/get-started/quickstarts/) (including the D1 starter) or follow the [Build a Remote MCP server](/agents/model-context-protocol/guides/remote-mcp-server/) guide.
+
+## Related resources
+
+### Cloudflare product documentation
+
+- [Programmatic configuration (`cloudflare.config.ts`)](/cf/projects/cloudflare-config/)
+- [Worker Previews](/workers/previews/)
+- [Test and debug Previews](/workers/previews/test-and-debug/)
+- [Build a Remote MCP server](/agents/model-context-protocol/guides/remote-mcp-server/)
+- [Markdown for Agents](/fundamentals/reference/markdown-for-agents/)
+
+### Related reference architectures
+
+- [Designing a distributed web performance architecture](/reference-architecture/diagrams/content-delivery/distributed-web-performance-architecture/): Edge caching, Cache Rules, Tiered Cache, Cache Reserve, HTTP/3, and Argo Smart Routing for existing origins.
+- [Fullstack applications](/reference-architecture/diagrams/serverless/fullstack-application/): Greenfield end-to-end applications built natively on the Cloudflare Developer Platform.
+- [Serverless global APIs](/reference-architecture/diagrams/serverless/serverless-global-apis/): Multi-Worker API routing with Service Bindings, KV, D1, and Hyperdrive.
+- [Bot management](/reference-architecture/diagrams/bots/bot-management/): Behavioral bot scoring and WAF mitigation for protecting high-contention origin endpoints.
+
+### Further reading
+
+- [How Lovable migrated lovable.dev away from Next.js](https://lovable.dev/blog/how-we-migrated-lovable-dev-away-from-nextjs): Production walk-through of an incremental migration (400 routes, 42M monthly visitors) using a proxy Worker for staged rollouts, user-journey grouping, and fast rollback.
