@@ -28,11 +28,18 @@ jobs:
         with:
           path: |
             node_modules/.astro/assets
-          key: static
+          key: static-${{ hashFiles('src/assets/**') }}
+          restore-keys: static
       - run: npm run build
         name: Build
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      # Runs before the deploy, so a failed deploy does not discard a complete cache.
+      - uses: actions/cache/save@v4
+        with:
+          path: |
+            node_modules/.astro/assets
+          key: static-${{ hashFiles('src/assets/**') }}
       - name: Deploy to Cloudflare Workers
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -47,9 +54,3 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: npx tsx bin/post-preview-url-comment/index.ts
         continue-on-error: true
-      - uses: actions/cache/save@v4
-        if: always()
-        with:
-          path: |
-            node_modules/.astro/assets
-          key: static
