@@ -19,22 +19,12 @@
  * Output (`data.name`, facets, filtering) is identical → parity preserved.
  */
 import { z } from "astro/zod";
-import {
-	getCollection,
-	type CollectionEntry,
-	getEntry,
-	reference,
-} from "astro:content";
+import { getCollection, getEntry, reference } from "astro:content";
 import ResourcesBySelectorReact from "./ResourcesBySelector";
 import { getDirectoryEntryBySection } from "~/util/directory";
+import { toSelectorResource, type ResourcesData } from "~/util/resources";
 
 type Props = z.input<typeof props>;
-
-type DocsData = keyof CollectionEntry<"docs">["data"];
-type VideosData = keyof CollectionEntry<"stream">["data"];
-type LearningPathsData = keyof CollectionEntry<"learning-paths">["data"];
-
-type ResourcesData = DocsData | VideosData | LearningPathsData;
 
 const props = z.object({
 	types: z.string().array(),
@@ -184,11 +174,15 @@ const facets = resources.reduce(
 	},
 	{} as Record<string, string[]>,
 );
+
+const islandResources = filteredResources.map((resource, i) =>
+	toSelectorResource(resource, resources[i].data.productTitles, filterables),
+);
 ---
 
 <div>
 	<ResourcesBySelectorReact
-		resources={resources}
+		resources={islandResources}
 		facets={facets}
 		filters={filterables}
 		columns={columns}
