@@ -1,0 +1,13 @@
+---
+title: Export Cloudflare One UEBA detections with Logpush
+description: Send Cloudflare One risk events to your security monitoring platform or storage destination with Logpush.
+products:
+  - logpush
+date: 2026-12-28
+---
+
+You can now export Cloudflare One [user and entity behavior analytics (UEBA)](/cloudflare-one/team-and-resources/users/risk-score/) detections with Logpush. Send events to your security information and event management (SIEM) platform or storage destination.
+
+In your SIEM, you can investigate detections alongside other security logs. For example, to investigate impossible travel, use the event's email address and timestamp to find both sign-ins in your [Access authentication logs](/cloudflare-one/insights/logs/dashboard-logs/access-authentication-logs/). Compare the sign-in times and locations.
+
+To get started, [create a Logpush job](/cloudflare-one/insights/logs/logpush/#export-zero-trust-logs-with-logpush) and select the **Zero Trust Risk Events** dataset (`zero_trust_risk_events`). Choose which [event fields](/logs/logpush/logpush-job/datasets/account/zero_trust_risk_events/) to export, such as `UserEmail`, `Timestamp`, `BehaviorID`, and `RiskLevel`.
