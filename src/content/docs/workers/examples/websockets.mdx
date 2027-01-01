@@ -250,7 +250,7 @@ async fn fetch(req: HttpRequest, _env: Env, _ctx: Context) -> Result<worker::Res
 
 ```ts
 import { Hono } from 'hono'
-import { upgradeWebSocket } from 'hono/cloudflare-workers'
+import { upgradeWebSocket } from '@hono/cloudflare-workers'
 
 const app = new Hono()
 
@@ -262,10 +262,10 @@ app.get(
         console.log('Received message from client:', event.data)
         ws.send(`Echo: ${event.data}`)
       },
-      onClose: () => {
+      onClose: (event) => {
         console.log('WebSocket closed:', event)
       },
-      onError: () => {
+      onError: (event) => {
         console.error('WebSocket error:', event)
       },
     }
