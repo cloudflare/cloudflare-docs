@@ -1,28 +1,14 @@
 import { useEffect, useState } from "react";
 import type { ChangeEvent, KeyboardEvent } from "react";
-import type { CollectionEntry } from "astro:content";
 import ReactSelect from "./ReactSelect";
 import { formatDistance } from "date-fns";
 import { setSearchParams } from "~/util/url";
 import { formatContentType } from "~/util/content-type";
+import type { ResourcesData, SelectorResource } from "~/util/resources";
 import Markdown from "react-markdown";
 
-type DocsData = keyof CollectionEntry<"docs">["data"];
-type VideosData = keyof CollectionEntry<"stream">["data"];
-type LearningPathsData = keyof CollectionEntry<"learning-paths">["data"];
-
-type ResourcesData = DocsData | VideosData | LearningPathsData;
-
 interface Props {
-	resources: Array<
-		(
-			| CollectionEntry<"docs">
-			| CollectionEntry<"stream">
-			| CollectionEntry<"learning-paths">
-		) & {
-			data: any & { productTitles?: string[] };
-		}
-	>;
+	resources: SelectorResource[];
 	facets: Record<string, string[]>;
 	filters?: ResourcesData[];
 	columns: number;
@@ -30,6 +16,10 @@ interface Props {
 	showLastUpdated: boolean;
 	filterPlacement: string;
 }
+
+// Filterable fields are only known by name, so read them without a static type
+const getFilterValue = (data: SelectorResource["data"], filter: string) =>
+	(data as unknown as Record<string, unknown>)[filter];
 
 export default function ResourcesBySelector({
 	resources,
@@ -83,7 +73,7 @@ export default function ResourcesBySelector({
 						// Use resolved product titles for products filter
 						filterableValues.push(...resource.data.productTitles);
 					} else {
-						const val = resource.data[filter as keyof typeof resource.data];
+						const val = getFilterValue(resource.data, filter);
 						if (val) {
 							if (
 								Array.isArray(val) &&
@@ -116,8 +106,7 @@ export default function ResourcesBySelector({
 							// Use resolved product titles for products filter
 							resourceValues.push(...resource.data.productTitles);
 						} else {
-							const val =
-								resource.data[filterField as keyof typeof resource.data];
+							const val = getFilterValue(resource.data, filterField);
 							if (val) {
 								if (
 									Array.isArray(val) &&
@@ -350,7 +339,7 @@ export default function ResourcesBySelector({
 
 						if (page.collection === "docs") {
 							const titleItem = page.data.head.find(
-								(item: any) => item.tag === "title",
+								(item) => item.tag === "title",
 							);
 							title = titleItem ? titleItem.content : page.data.title;
 						} else {
