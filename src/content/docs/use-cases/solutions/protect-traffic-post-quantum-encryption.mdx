@@ -36,13 +36,13 @@ When Cloudflare serves your website or API, the visitor connection and the conne
 
 <Steps>
 
-1. Select your zone and go to **Analytics** > **HTTP Traffic**.
+1. Select your zone and go to **Analytics** > **Requests**.
 
-   <DashButton url="/?to=/:account/:zone/analytics/traffic" />
+   <DashButton url="/?to=/:account/:zone/analytics/requests" />
 
-2. Find the **TLS Key Exchange** card. Traffic labeled `X25519MLKEM768` negotiated hybrid key exchange. `X25519` alone is classical.
+2. Find the **Client key exchange mechanism** card. Traffic labeled `X25519MLKEM768` negotiated hybrid key exchange. `X25519` alone is classical.
 
-3. If no traffic uses `X25519MLKEM768`, go to **SSL/TLS** > **Edge Certificates**. Turn **TLS 1.3** on if it is off. If it is already on, check [browser or API client support](/ssl/post-quantum-cryptography/pqc-support/). Retry with a compatible client and check **HTTP Traffic** again.
+3. If no traffic uses `X25519MLKEM768`, go to **SSL/TLS** > **Edge Certificates**. Turn **TLS 1.3** on if it is off. If it is already on, check [browser or API client support](/ssl/post-quantum-cryptography/pqc-support/). Retry with a compatible client and check **Analytics** > **Requests** again.
 
    <DashButton url="/?to=/:account/:zone/ssl-tls/edge-certificates" />
 
@@ -179,9 +179,9 @@ Workers custom domains, `workers.dev`, Pages, and public R2 endpoints use [Cloud
 
    <DashButton url="/?to=/:account/:zone/ssl-tls/edge-certificates" />
 
-2. Open **Analytics** > **HTTP Traffic**. Look for `X25519MLKEM768` in the **TLS Key Exchange** card. If it is absent, follow the [visitor checks](#check-visitor-traffic).
+2. Open **Analytics** > **Requests**. Look for `X25519MLKEM768` in the **Client key exchange mechanism** card. If it is absent, follow the [visitor checks](#check-visitor-traffic).
 
-   <DashButton url="/?to=/:account/:zone/analytics/traffic" />
+   <DashButton url="/?to=/:account/:zone/analytics/requests" />
 
 </Steps>
 
