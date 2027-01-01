@@ -124,6 +124,12 @@ Workers Builds are run in the following environment:
 | **Build Environment** | Ubuntu 24.04 |
 | **Architecture**      | x86_64       |
 
+### System packages and privileges
+
+Builds run as an unprivileged user without `sudo`, `su`, or `apt` access, so you cannot install additional OS-level packages or shared libraries during a build.
+
+If your build requires system-level shared libraries that are not in the [pre-installed packages](#pre-installed-packages) list — for example, launching headless Chromium or Playwright browsers (`playwright install --with-deps` fails with `su: Authentication failure`, and browser binaries fail on missing libraries such as `libatk-1.0.so.0`) — run those steps in an [external CI/CD provider](/workers/ci-cd/external-cicd/) or use [Browser Rendering](/browser-rendering/).
+
 ### Trusted certificates
 
 Build commands use the CA certificates installed in the build image at `/etc/ssl/certs/ca-certificates.crt`. Workers Builds sets the following environment variables so that runtimes with their own bundled CA certificates use them as well, including older versions you select with a [version override](/workers/ci-cd/builds/build-image/#overriding-default-versions):
