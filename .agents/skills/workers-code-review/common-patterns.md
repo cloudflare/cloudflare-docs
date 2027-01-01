@@ -62,7 +62,7 @@ Check for:
 **Mechanical check**: if the project supports it, run oxlint with type-aware linting:
 
 ```bash
-npx oxlint --type-aware --deny typescript/no-floating-promises <file>
+npx vp lint --type-aware --deny typescript/no-floating-promises <file>
 ```
 
 Otherwise, search manually for async method calls (especially `step.do`, `step.sleep`, `step.sleepUntil`, `fetch`) and verify each is `await`ed or explicitly handled.

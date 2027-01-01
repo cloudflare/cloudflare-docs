@@ -43,7 +43,7 @@ Run type-checking and linting. Tool output is evidence, not opinion.
 
 ```bash
 npx tsc --noEmit                    # TypeScript errors
-npx oxlint <files>                  # Lint issues
+npx vp lint <files>                 # Lint issues
 ```
 
 For config files, validate against the latest wrangler config schema (see `wrangler-config.md` for retrieval) and check that all fields, binding types, and values conform.
