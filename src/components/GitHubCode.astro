@@ -41,11 +41,11 @@ const { repo, commit, file, lang, lines, tag, useTypeScriptExample, code } =
 	props.parse(Astro.props);
 
 const res = await fetch(
-	`https://gh-code.developers.cloudflare.com/${repo}/${commit}/${file}`,
+	`https://raw.githubusercontent.com/${repo}/${commit}/${file}`,
 );
 
 if (!res.ok) {
-	throw new Error(`[GitHubCode] Received ${res.status} from Worker.`);
+	throw new Error(`[GitHubCode] Received ${res.status} from GitHub.`);
 }
 
 const content = await res.text();
