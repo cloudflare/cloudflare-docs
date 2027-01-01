@@ -162,6 +162,8 @@ TXT yourdomain.com "v=spf1 include:_spf.mx.cloudflare.net ~all"
 - **Value**: `v=spf1 include:_spf.mx.cloudflare.net ~all`
 - **TTL**: Auto
 
+The Email Routing SPF record is not locked, so you can edit or merge it in **DNS** > **Records** at any time.
+
 :::note[Existing SPF records]
 If you have existing SPF records, merge them: `v=spf1 include:_spf.mx.cloudflare.net include:_spf.google.com ~all`.
 
@@ -219,20 +221,22 @@ Email Sending and Email Routing have separate DNS records and separate settings 
 
 ### Locked DNS records
 
-When Email Service onboarding succeeds, the DNS records it manages are locked to prevent accidental changes that would break mail flow. Locked records show a **Locked** status in the dashboard and cannot be edited or deleted from **DNS** > **Records** until they are unlocked.
+When Email Service onboarding succeeds, most DNS records it manages are locked to prevent accidental changes that would break mail flow. Locked records show a **Locked** status in the dashboard and cannot be edited or deleted from **DNS** > **Records** until they are unlocked.
 
-Only Email Routing records on the root domain (MX, SPF, and DKIM) support unlocking. Email Sending records on the `cf-bounce` subdomain stay managed by Email Service for the lifetime of the domain configuration.
+Email Routing locks its `MX` records (on the root domain and routing subdomains) and the root domain's `cf2024-1._domainkey` DKIM record. Both support unlocking. The Email Routing SPF `TXT` record is not locked and shows an **Unlocked** status in the dashboard, so you can edit or merge it in **DNS** > **Records** at any time.
 
-To unlock an Email Routing record:
+Email Sending records on the `cf-bounce` subdomain (`MX`, SPF, and `cf-bounce._domainkey` DKIM) do not support unlocking and stay managed by Email Service for the lifetime of the domain configuration. The DMARC record on `_dmarc` is never locked.
+
+To unlock Email Routing records:
 
 1. Go to **Compute** > **Email Service** > **Email Routing**.
 
    <DashButton url="/?to=/:account/email-service/routing" />
 
 2. Select the domain, then open **Settings**.
-3. Locate the record in the **DNS records** section and select **Unlock**.
+3. In the **DNS records** section, select **Unlock**. For a routing subdomain, open the subdomain's DNS records view from **Settings** and select **Unlock**.
 
-If you want to migrate to a different email provider without interrupting mail delivery, unlock the routing records first, add the new provider's records alongside them, and verify the new setup. Then remove Cloudflare's unlocked `MX` records and wait at least their TTL (5 minutes when left at `Auto`, or longer if customized) while Email Routing stays enabled so senders with cached records can still deliver mail. Once that TTL expires, disable Email Routing to remove the remaining managed records and stop inbound processing.
+If you want to migrate to a different email provider without interrupting mail delivery, unlock the routing records first, add the new provider's records alongside them, and verify the new setup. Then remove Cloudflare's unlocked `MX` records and wait at least their TTL (5 minutes when left at `Auto`, or longer if customized) while Email Routing stays enabled so senders with cached records can still deliver mail. Once that TTL expires, disable Email Routing to stop inbound processing and remove any remaining locked records and the unmodified default SPF record.
 
 ### `_dc-mx` DNS responses
 
@@ -332,17 +336,19 @@ If your domain enforces [MTA-STS](/email-service/configuration/mta-sts/#change-m
 2. Select the domain to remove, then open **Settings**.
 3. Select **Disable Email Routing** and confirm the action.
 
-Disabling Email Routing on a domain stops processing incoming emails and removes every routing-related DNS record (`MX`, SPF, DKIM) that Email Service added to the root domain.
+Disabling Email Routing on a domain stops inbound processing for that domain and removes its locked Cloudflare `MX` records, unmodified default Cloudflare SPF record (`v=spf1 include:_spf.mx.cloudflare.net ~all`), and locked `cf2024-1._domainkey` DKIM record.
+
+If subdomains in the same zone still use Email Routing, disabling the apex domain stops apex inbound processing and removes apex `MX` records while subdomain forwarding continues. Email Service retains the shared apex SPF and `cf2024-1._domainkey` DKIM records because subdomain forwarding signs under the zone apex. While apex routing is disabled, zone-level Routing status reports as unconfigured even though active subdomains continue forwarding.
 
 If you plan to switch to a different email provider without interrupting mail flow:
 
 1. [Unlock the routing records](#locked-dns-records) and add the new provider's DNS records alongside them.
 2. Verify the new setup, then remove Cloudflare's unlocked `MX` records.
 3. Wait at least the Cloudflare `MX` record TTL (5 minutes if left at `Auto`, or longer if customized) while Email Routing remains enabled so senders with cached records continue delivering mail.
-4. In **Email Routing** > **Settings**, select **Disable Email Routing** to remove the remaining managed SPF and DKIM records and stop inbound processing.
+4. In **Email Routing** > **Settings**, select **Disable Email Routing** to stop inbound processing and clean up any remaining locked Cloudflare records and unmodified default SPF record.
 
 :::note
-Unlocking an Email Service-created record and editing it to point to another provider does not remove its association with Email Service. The record will still be treated as managed by Email Service and will be deleted when you disable Email Routing.
+Disabling Email Routing preserves `MX` records you unlocked or repointed, unlocked `cf2024-1._domainkey` DKIM records, and modified SPF records (for example, merged SPF records that include other providers). During a migration, add separate replacement `MX` records rather than editing Cloudflare's in place so both providers can overlap while cached `MX` records expire, then manually remove any unlocked Cloudflare records or `include:_spf.mx.cloudflare.net` entries you no longer need after disabling.
 :::
 
 ### Move to Email Routing from another provider

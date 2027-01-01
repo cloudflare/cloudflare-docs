@@ -318,6 +318,20 @@ Complaint suppressions appear after Cloudflare receives and validates the provid
 
 Not every failure results in a suppression. Email Service creates automatic entries only for eligible recipient-side failures. Sender authentication, sender reputation, and unrelated infrastructure failures do not suppress the recipient. Check [Email sending logs](/email-service/observability/logs/) for the specific failure.
 
+### Email Routing rejects mail with `452 4.2.1` (suppressed)
+
+When Email Routing rejects an inbound message during SMTP with `452 4.2.1` (`Cannot send emails to this recipient. This email address has been suppressed due to repeated bounces or because it reported your emails as spam`), Cloudflare temporarily blocks delivery to protect IP reputation.
+
+Email Routing returns this same `452 4.2.1` SMTP response both when the matched destination address is suppressed (after repeated delivery failures or spam complaints) and when an authenticated aligned sender address is suppressed.
+
+Email Routing suppressions are separate from the [Email Sending suppression list](/email-service/concepts/suppressions/) and cannot be managed through the Email Sending suppressions API.
+
+To resolve a `452 4.2.1` suppression rejection:
+
+1. Go to **Compute** > **Email Service** > **Email Routing** > **Activity log** and record the sender address, destination address, UTC timestamp, and SMTP response for the rejected message.
+2. Verify that the destination mailbox can accept mail and resolve any mailbox rejection or capacity issue first.
+3. [Contact Cloudflare Support](/support/contacting-cloudflare-support/) with both the sender and destination addresses, the UTC timestamp, and the SMTP response. Because both suppression types return the same SMTP message, Support can confirm which address is suppressed and remove the suppression after the underlying issue is resolved.
+
 ## Conflicts with external mail providers
 
 ### Onboarding fails with "Non-Cloudflare MX records exist"
