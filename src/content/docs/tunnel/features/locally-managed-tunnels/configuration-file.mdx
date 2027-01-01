@@ -49,17 +49,20 @@ Normalization removes dot segments (`.` and `..`) according to [RFC 3986](https:
 
 Version `2026.11.0` and later also removes semicolon-delimited path parameters for ingress matching. Test rules that match paths containing semicolons, as normalization may change which rule matches.
 
-Normalization is off by default in versions `2026.10.0` and `2026.11.0`. To turn it on, set [`--disable-path-normalization=false`](/cloudflare-one/networks/connectors/cloudflare-tunnel/configure-tunnels/run-parameters/#disable-path-normalization) before `run`.
+Normalization is off by default in version `2026.10.0` and later. To turn it on, set [`--disable-path-normalization=false`](/cloudflare-one/networks/connectors/cloudflare-tunnel/configure-tunnels/run-parameters/#disable-path-normalization) before `run`.
 
-Test your path-based routing before the [planned default change](/changelog/post/2026-10-22-cloudflared-path-normalization/). Configurations without rules requiring Access validation are unaffected.
+Test your path-based routing before the [planned default change](/changelog/post/2026-11-12-cloudflared-matrix-path-parameters/). Configurations without rules requiring Access validation are unaffected.
 
-These examples apply when normalization is on and your tunnel has rules requiring Access validation. Incoming paths are shown as received by `cloudflared`:
+Normalization is best effort. It does not resolve paths that are percent-encoded more than once, and your application may interpret a path differently than `cloudflared` does. If public and protected paths share an origin, refer to [Protect with Access](/tunnel/reference/origin-parameters/#access) for what this check covers.
 
-| Incoming path    | Path used for ingress matching | Path sent to origin |
-| ---------------- | ------------------------------ | ------------------- |
-| `/hello/../path` | `/path`                        | `/hello/../path`    |
-| `/hello//path`   | `/hello/path`                  | `/hello//path`      |
-| `/hello\path`    | `/hello/path`                  | `/hello\path`       |
+These examples apply when normalization is on and your tunnel has rules requiring Access validation. The path parameter example requires version `2026.11.0` or later. Incoming paths are shown as received by `cloudflared`:
+
+| Incoming path     | Path used for ingress matching | Path sent to origin |
+| ----------------- | ------------------------------ | ------------------- |
+| `/hello/../path`  | `/path`                        | `/hello/../path`    |
+| `/hello//path`    | `/hello/path`                  | `/hello//path`      |
+| `/hello\path`     | `/hello/path`                  | `/hello\path`       |
+| `/hello;v=1/path` | `/hello/path`                  | `/hello;v=1/path`   |
 
 Here is an example configuration file that specifies several rules:
 
@@ -171,6 +174,10 @@ Matched rule #3
 	hostname: *.example.com
 	service: https://localhost:8000
 ```
+
+:::note
+If any of your rules require Access validation, this command normalizes the URL before matching, even when normalization is off for your running tunnel. The result may differ from the rule your tunnel uses. To make your tunnel match the same way, [turn on normalization](#how-traffic-is-matched).
+:::
 
 ## Update a configuration file
 
