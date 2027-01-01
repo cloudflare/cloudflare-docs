@@ -28,7 +28,8 @@ jobs:
         with:
           path: |
             node_modules/.astro/assets
-          key: static
+          key: static-${{ hashFiles('src/assets/**') }}
+          restore-keys: static
       - run: npm run build
         name: Build
         env:
@@ -48,8 +49,7 @@ jobs:
         run: npx tsx bin/post-preview-url-comment/index.ts
         continue-on-error: true
       - uses: actions/cache/save@v4
-        if: always()
         with:
           path: |
             node_modules/.astro/assets
-          key: static
+          key: static-${{ hashFiles('src/assets/**') }}
