@@ -117,7 +117,7 @@ The available actions depend on the [phase](/ruleset-engine/about/phases/) where
         <p>
           <ul>
             <li>Skip all remaining rules in the current ruleset</li>
-            <li>Skip all remaining rules in the current phase (zone-level only option)</li>
+            <li>Skip all remaining rules in the current phase (custom rules only)</li>
             <li>Skip rulesets</li>
             <li>Skip rules of a ruleset</li>
             <li>Skip phases</li>
@@ -129,10 +129,12 @@ The available actions depend on the [phase](/ruleset-engine/about/phases/) where
           product’s documentation for details.
         </p>
         <p>
-          If you configure a rule with the <em>Skip</em> action at the account level it will only
-          affect rules/phases configured at the account level, not at the zone level.
-          To skip rules/phases at the zone level you must configure a rule with the <em>Skip</em>
-          action at the zone level.
+          For matching requests, a rule that skips phases skips them at both the account and zone
+          levels, whether you configure the rule in the account or in the zone. An account-level
+          exception that skips managed rulesets or their rules also applies to zone-level deployments
+          of the same managed ruleset that run after it. For more information, refer to{" "}
+          <a href="/waf/custom-rules/skip/options/#skip-phases">Skip phases</a> and{" "}
+          <a href="/ruleset-engine/managed-rulesets/create-exception/">Create an exception</a>.
         </p>
       </td>
       <td>
