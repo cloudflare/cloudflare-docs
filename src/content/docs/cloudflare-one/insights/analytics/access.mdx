@@ -1,23 +1,35 @@
 ---
 pcx_content_type: reference
+description: Reference information for Access event analytics in Zero Trust analytics.
+products:
+  - cloudflare-one
 title: Access event analytics
 sidebar:
   order: 3
+tags:
+  - Authentication
 ---
 
-Access event analytics allows you to review login attempts to the applications you protect behind [Access](/cloudflare-one/policies/access/). Access event analytics are powered by [Access audit logs](/cloudflare-one/insights/logs/audit-logs/).
+import { Render } from "~/components";
+
+Access event analytics allows you to review login attempts to the applications you protect behind [Access](/cloudflare-one/access-controls/policies/). Access event analytics are powered by [Access authentication logs](/cloudflare-one/insights/logs/dashboard-logs/access-authentication-logs/).
 
 To view Access event analytics:
 
-1. Log into [Zero Trust](https://one.dash.cloudflare.com).
-2. Go to **Analytics** > **Dashboards**.
+1. In the [Cloudflare dashboard](https://dash.cloudflare.com/), go to **Zero Trust** > **Insights**.
+2. Go to **Dashboards**.
 3. Select **Access event analytics**.
 
-Access Event Analytics aggregates authentication activity based on your [Access policies](/cloudflare-one/policies/access/policy-management/).
+Access Event Analytics aggregates authentication activity based on your [Access policies](/cloudflare-one/access-controls/policies/policy-management/).
+
+<Render file="analytics/access-analytics-comparison" product="cloudflare-one" />
+
+<Render file="analytics/observability-tools-note" product="cloudflare-one" />
 
 ## Available insights
 
-The Access event analytics dashboard includes a chart of Access activity over time. You can view a chronological chart of access events. The Access event analytics dashboard shows when access requests occurred, helping you spot spikes in login attempts.
+The Access event analytics dashboard includes a time-series chart of authentication events, allowing you to identify spikes in login activity over a selected period.
+
 - Events are displayed on the vertical axis.
 - Time (in your local timezone) is shown along the horizontal axis.
 

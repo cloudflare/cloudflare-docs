@@ -1,5 +1,8 @@
 ---
 pcx_content_type: navigation
+description: Logs resources and guides for Zero Trust analytics.
+products:
+  - cloudflare-one
 title: Logs
 sidebar:
   order: 3
@@ -16,17 +19,18 @@ Review detailed logs for your Zero Trust organization.
 
 ## Log retention
 
-Cloudflare Zero Trust logs are stored for a varying period of time based on the service used and plan type:
+Cloudflare stores Zero Trust logs for different periods of time based on the service and plan type:
 
-|                         | Free      | Standard  | Access    | Gateway   | Enterprise   |
-| ----------------------- | --------- | --------- | --------- | --------- | ------------ |
-| **Admin logs**          | 18 months | 18 months | 18 months | 18 months | 18 months    |
-| **Access logs**         | 24 hours  | 30 days   | 30 days   | 24 hours  | 180 days     |
-| **DNS logs**            | 24 hours  | 30 days   | 24 hours  | 30 days   | 180 days[^1] |
-| **Network logs**        | 24 hours  | 30 days   | 24 hours  | 30 days   | 30 days      |
-| **HTTP logs**           | 24 hours  | 30 days   | 24 hours  | 30 days   | 30 days      |
-| **DEX logs**            | 7 days    | 7 days    | 7 days    | 7 days    | 7 days       |
-| **Device posture logs** | 30 days   | 30 days   | 30 days   | 30 days   | 30 days      |
+|                                       | Free      | Standard  | Access    | Gateway   | Enterprise   |
+| ------------------------------------- | --------- | --------- | --------- | --------- | ------------ |
+| **Admin logs**                        | 18 months | 18 months | 18 months | 18 months | 18 months    |
+| **Access logs**                       | 24 hours  | 30 days   | 30 days   | 24 hours  | 180 days     |
+| **DNS logs**                          | 24 hours  | 30 days   | 24 hours  | 30 days   | 180 days[^1] |
+| **Network logs**                      | 24 hours  | 30 days   | 24 hours  | 30 days   | 30 days      |
+| **HTTP logs**                         | 24 hours  | 30 days   | 24 hours  | 30 days   | 30 days      |
+| **DEX logs**                          | 7 days    | 7 days    | 7 days    | 7 days    | 7 days       |
+| **Device posture logs**               | 30 days   | 30 days   | 30 days   | 30 days   | 30 days      |
+| **Cloud & SaaS Security policy logs** | 180 days  | 180 days  | 180 days  | 180 days  | 180 days     |
 
 [^1]: Enterprise users on per query plans cannot store DNS logs via Cloudflare. You can still export logs via [Logpush](/cloudflare-one/insights/logs/logpush/). For more information, contact your account team.
 
@@ -36,11 +40,11 @@ Log Explorer users can store Zero Trust logs directly within Cloudflare in an [R
 
 <Render file="log-explorer-account-datasets" product="logs" />
 
-For more information, refer to [Log Explorer](/log-explorer/).
+For more information, refer to [Log Explorer](/observability/logs/log-explorer/).
 
 ## Customer Metadata Boundary
 
-Cloudflare Zero Trust can be used with the Data Localization Suite to ensure that data storage is restricted to a specific geographic region. For more information refer to [Customer Metadata Boundary](/data-localization/metadata-boundary/).
+You can use Cloudflare Zero Trust with the Data Localization Suite to restrict data storage to a specific geographic region. For more information, refer to [Customer Metadata Boundary](/data-localization/metadata-boundary/).
 
 ## Data privacy
 

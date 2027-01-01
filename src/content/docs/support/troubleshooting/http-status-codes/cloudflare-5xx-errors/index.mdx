@@ -2,9 +2,12 @@
 pcx_content_type: troubleshooting
 title: Cloudflare 5xx errors
 source: null
+description: Troubleshoot Cloudflare 5xx server error codes.
+products:
+  - support
 ---
 
-import { GlossaryTooltip } from "~/components";
+import { GlossaryTooltip, DashButton } from "~/components";
 
 When troubleshooting most `5XX` errors, the correct course of action is to first contact your hosting provider or site administrator to troubleshoot and gather data. The following sections outline:
 
@@ -35,22 +38,25 @@ Error analytics per domain are available within [Zone Analytics](/analytics/acco
 
 To view Error Analytics:
 
-1. Log in to the [Cloudflare dashboard](https://dash.cloudflare.com).
-2. Select your account and domain.
-3. Go to **Analytics & Logs**.
-4. Select **Add filter**, select **Edge status code** or **Origin status code** and choose any `5xx` error code that you want to diagnose.
+1. In the Cloudflare dashboard, select your domain and go to **Analytics** > **Requests**.
 
-### Log Explorer
+   <DashButton url="/?to=/:account/:zone/analytics/requests" />
 
-[Log Explorer](/log-explorer/) provides access to Cloudflare logs with all the context available within the Cloudflare platform. 
-You can monitor security and performance issues with custom dashboards or investigate and troubleshoot issues with log search.
-Log explorer [allows to build queries](/log-explorer/log-search/) filtering for specific Ray ID, which can be useful to investigate HTTP Errors.
+2. Select **Add filter**, select **Status code** or **Origin status code** and choose any `5xx` error code that you want to diagnose.
+
+### Observability Logs
+
+[Log Explorer (Legacy)](/observability/logs/log-explorer/) provides access to Cloudflare logs with all the context available within the Cloudflare platform. If your account has the Log Explorer add-on, go to **Observability** > **Logs** in the dashboard and [build a query](/observability/logs/log-explorer/log-search/) that filters for a specific Ray ID to investigate HTTP errors.
 
 ---
 
 ## Error 500: internal server error
 
 For a complete description of this error refer to the [Error 500](/support/troubleshooting/http-status-codes/cloudflare-5xx-errors/error-500/) page.
+
+## Error 501: not implemented
+
+For a complete description of this error refer to the [Error 501](/support/troubleshooting/http-status-codes/cloudflare-5xx-errors/error-501/) page.
 
 ## Error 502 bad gateway or error 504 gateway timeout
 

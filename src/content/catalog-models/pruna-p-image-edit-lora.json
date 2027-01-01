@@ -1,0 +1,232 @@
+{
+	"model_id": "pruna/p-image-edit-lora",
+	"name": "P-Image-Edit-LoRA",
+	"description": "Pruna's P-Image-Edit-LoRA runs P-Image-Edit with your own LoRA from Hugging Face, so a learned style or edit (anime, retouching, cinematic next shots) applies in one call. Edits 1-5 reference images at $0.01 per image.",
+	"task": "Image-to-Image",
+	"author": "pruna",
+	"modality": "image-to-image",
+	"tags": [
+		"Image Editing",
+		"Image-to-Image",
+		"LoRA"
+	],
+	"context_length": null,
+	"max_output_tokens": null,
+	"schema_version": "1.0.0",
+	"pricing": {
+		"Per image": 0.01
+	},
+	"examples": [
+		{
+			"name": "Photo to Anime Style",
+			"description": "Pruna's official photo-to-anime LoRA restyles a photo as anime in one call. The trigger phrase is the whole prompt.",
+			"input": {
+				"prompt": "transform into anime",
+				"images": [
+					"https://huggingface.co/PrunaAI/p-image-edit-photo-to-anime-lora/resolve/main/images/input_002.png"
+				],
+				"lora_weights": "huggingface.co/PrunaAI/p-image-edit-photo-to-anime-lora/weights.safetensors",
+				"lora_scale": 1
+			},
+			"output": {
+				"image": "https://examples.aig.cloudflare.com/pruna/p-image-edit-lora/photo-to-anime-style.jpg"
+			},
+			"raw_response": {
+				"state": "Completed",
+				"result": {
+					"image": "https://examples.aig.cloudflare.com/pruna/p-image-edit-lora/photo-to-anime-style.jpg"
+				}
+			},
+			"code_snippets": [
+				{
+					"label": "typescript",
+					"language": "typescript",
+					"code": "const response = await env.AI.run(\n  'pruna/p-image-edit-lora',\n  {\n    prompt: 'transform into anime',\n    images: [\n      'https://huggingface.co/PrunaAI/p-image-edit-photo-to-anime-lora/resolve/main/images/input_002.png',\n    ],\n    lora_weights: 'huggingface.co/PrunaAI/p-image-edit-photo-to-anime-lora/weights.safetensors',\n    lora_scale: 1,\n  },\n)\nconsole.log(response)"
+				},
+				{
+					"label": "curl",
+					"language": "bash",
+					"code": "curl https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/ai/run \\\n  --header \"Authorization: Bearer $CLOUDFLARE_API_TOKEN\" \\\n  --header \"Content-Type: application/json\" \\\n  --data '{\n  \"model\": \"pruna/p-image-edit-lora\",\n  \"input\": {\n    \"prompt\": \"transform into anime\",\n    \"images\": [\n      \"https://huggingface.co/PrunaAI/p-image-edit-photo-to-anime-lora/resolve/main/images/input_002.png\"\n    ],\n    \"lora_weights\": \"huggingface.co/PrunaAI/p-image-edit-photo-to-anime-lora/weights.safetensors\",\n    \"lora_scale\": 1\n  }\n}'"
+				}
+			]
+		},
+		{
+			"name": "Cinematic Next Scene",
+			"description": "Pruna's next-scene LoRA writes the next shot of a story from one frame, keeping the subject and setting consistent.",
+			"input": {
+				"prompt": "Next Scene:  The cow is eating grass in the fields",
+				"images": [
+					"https://huggingface.co/PrunaAI/p-image-edit-next-scene-lora/resolve/main/images/input_003.png"
+				],
+				"lora_weights": "huggingface.co/PrunaAI/p-image-edit-next-scene-lora/weights.safetensors",
+				"lora_scale": 2
+			},
+			"output": {
+				"image": "https://examples.aig.cloudflare.com/pruna/p-image-edit-lora/cinematic-next-scene.jpg"
+			},
+			"raw_response": {
+				"state": "Completed",
+				"result": {
+					"image": "https://examples.aig.cloudflare.com/pruna/p-image-edit-lora/cinematic-next-scene.jpg"
+				}
+			},
+			"code_snippets": [
+				{
+					"label": "typescript",
+					"language": "typescript",
+					"code": "const response = await env.AI.run(\n  'pruna/p-image-edit-lora',\n  {\n    prompt: 'Next Scene:  The cow is eating grass in the fields',\n    images: [\n      'https://huggingface.co/PrunaAI/p-image-edit-next-scene-lora/resolve/main/images/input_003.png',\n    ],\n    lora_weights: 'huggingface.co/PrunaAI/p-image-edit-next-scene-lora/weights.safetensors',\n    lora_scale: 2,\n  },\n)\nconsole.log(response)"
+				},
+				{
+					"label": "curl",
+					"language": "bash",
+					"code": "curl https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/ai/run \\\n  --header \"Authorization: Bearer $CLOUDFLARE_API_TOKEN\" \\\n  --header \"Content-Type: application/json\" \\\n  --data '{\n  \"model\": \"pruna/p-image-edit-lora\",\n  \"input\": {\n    \"prompt\": \"Next Scene:  The cow is eating grass in the fields\",\n    \"images\": [\n      \"https://huggingface.co/PrunaAI/p-image-edit-next-scene-lora/resolve/main/images/input_003.png\"\n    ],\n    \"lora_weights\": \"huggingface.co/PrunaAI/p-image-edit-next-scene-lora/weights.safetensors\",\n    \"lora_scale\": 2\n  }\n}'"
+				}
+			]
+		}
+	],
+	"default_example": null,
+	"code_snippets": [],
+	"supports_async": false,
+	"zdr": false,
+	"zdr_comment": null,
+	"external_info": "https://docs.api.pruna.ai/guides/models/p-image-edit-lora",
+	"terms": null,
+	"cover_image_url": null,
+	"metadata": {
+		"LoRA Source": "Hugging Face (trained with p-image-edit-trainer)",
+		"Output Formats": "jpg",
+		"Pricing": "$0.01 per image",
+		"Reference Images": "1-5"
+	},
+	"request_formats": null,
+	"provider_id": "pruna",
+	"providers": null,
+	"provider_details": [
+		{
+			"id": "pruna",
+			"pricing": {
+				"output_image_count": 0.01
+			}
+		}
+	],
+	"model_providers": [
+		{
+			"provider": "pruna",
+			"pricing": {
+				"output_image_count": 0.01
+			},
+			"rates": [
+				{
+					"key": null,
+					"label": null,
+					"description": null,
+					"rates": [
+						{
+							"key": "output_image_count",
+							"label": "Per image",
+							"unit": null,
+							"value": 0.01
+						}
+					]
+				}
+			]
+		}
+	],
+	"banner": null,
+	"pinned": false,
+	"created_at": "2026-12-01 22:52:13",
+	"schema": {
+		"input": {
+			"$schema": "https://json-schema.org/draft/2020-12/schema",
+			"type": "object",
+			"properties": {
+				"prompt": {
+					"type": "string",
+					"minLength": 1,
+					"description": "Edit instruction, including the LoRA's trigger phrase. Refer to inputs as image 1, image 2, ..."
+				},
+				"images": {
+					"minItems": 1,
+					"maxItems": 5,
+					"type": "array",
+					"items": {
+						"type": "string"
+					},
+					"description": "Array of 1-5 input images, main image first. Each entry is an HTTP(S) URL or a base64 data URI (data:image/...;base64,...)."
+				},
+				"lora_weights": {
+					"type": "string",
+					"pattern": "^(https:\\/\\/)?huggingface\\.co\\/[^/\\s]+\\/[^/\\s]+(\\/resolve\\/[^/\\s]+)?\\/\\S+\\.safetensors$",
+					"description": "Hugging Face LoRA trained with p-image-edit-trainer, including the weights file: huggingface.co/<owner>/<model-name>/<file>.safetensors (or the full https://huggingface.co/.../resolve/main/<file>.safetensors link)."
+				},
+				"lora_scale": {
+					"default": 1,
+					"description": "Strength of the LoRA, from -1 to 3.",
+					"type": "number",
+					"minimum": -1,
+					"maximum": 3
+				},
+				"hf_api_token": {
+					"description": "Hugging Face token for a private LoRA. Forwarded verbatim to Pruna, and logged only when payload logging is on.",
+					"type": "string"
+				},
+				"turbo": {
+					"default": true,
+					"description": "Run faster with additional optimizations. For complicated tasks, it is recommended to turn this off.",
+					"type": "boolean"
+				},
+				"aspect_ratio": {
+					"default": "match_input_image",
+					"description": "Output aspect ratio.",
+					"type": "string",
+					"enum": [
+						"match_input_image",
+						"1:1",
+						"16:9",
+						"9:16",
+						"4:3",
+						"3:4",
+						"3:2",
+						"2:3"
+					]
+				},
+				"seed": {
+					"description": "Random seed for reproducible generation.",
+					"type": "integer",
+					"minimum": -9007199254740991,
+					"maximum": 9007199254740991
+				},
+				"disable_safety_checker": {
+					"default": false,
+					"description": "Disable safety checker for generated images.",
+					"type": "boolean"
+				}
+			},
+			"required": [
+				"prompt",
+				"images",
+				"lora_weights",
+				"lora_scale",
+				"turbo",
+				"aspect_ratio",
+				"disable_safety_checker"
+			],
+			"additionalProperties": false
+		},
+		"output": {
+			"$schema": "https://json-schema.org/draft/2020-12/schema",
+			"type": "object",
+			"properties": {
+				"image": {
+					"type": "string",
+					"format": "uri",
+					"description": "Presigned URL for the edited image."
+				}
+			},
+			"required": [
+				"image"
+			],
+			"additionalProperties": false
+		}
+	}
+}

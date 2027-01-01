@@ -1,6 +1,10 @@
 ---
 title: aws-sdk-ruby
+description: Configure the AWS SDK for Ruby to work with Cloudflare R2 object storage.
 pcx_content_type: example
+reviewed: 2022-06-02
+products:
+  - r2
 ---
 
 import { Render } from "~/components";
@@ -22,10 +26,12 @@ Then you can use Ruby to operate on R2 buckets:
 require "aws-sdk-s3"
 
 @r2 = Aws::S3::Client.new(
-  access_key_id: "#{access_key_id}",
-  secret_access_key: "#{secret_access_key}",
-  endpoint: "https://#{cloudflare_account_id}.r2.cloudflarestorage.com",
-  region: "auto",
+  # Retrieve your S3 API credentials for your R2 bucket via API tokens (see: https://developers.cloudflare.com/r2/api/tokens)
+  access_key_id: "#{ACCESS_KEY_ID}",
+  secret_access_key: "#{SECRET_ACCESS_KEY}",
+  # Provide your Cloudflare account ID
+  endpoint: "https://#{ACCOUNT_ID}.r2.cloudflarestorage.com",
+  region: "auto", # Required by SDK but not used by R2
 )
 
 # List all buckets on your account
@@ -43,18 +49,17 @@ puts @r2.list_buckets
 #=> }
 
 # List the first 20 items in a bucket
-puts @r2.list_objects(bucket:"your-bucket", max_keys:20)
+puts @r2.list_objects_v2(bucket: "your-bucket", max_keys: 20)
 
 #=> {
 #=>   :is_truncated => false,
-#=>   :marker => nil,
-#=>   :next_marker => nil,
 #=>   :name => "your-bucket",
 #=>   :prefix => nil,
-#=>   :delimiter =>nil,
+#=>   :delimiter => nil,
 #=>   :max_keys => 20,
 #=>   :common_prefixes => [],
-#=>   :encoding_type => nil
+#=>   :encoding_type => nil,
+#=>   :key_count => 3,
 #=>   :contents => [
 #=>     …,
 #=>     …,

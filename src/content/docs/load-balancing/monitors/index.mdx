@@ -1,5 +1,8 @@
 ---
 pcx_content_type: concept
+description: Health monitors that check origin server availability.
+products:
+  - load-balancing
 title: Monitors
 sidebar:
   order: 5
@@ -11,7 +14,7 @@ import { GlossaryDefinition, Render } from "~/components";
 
 <Render file="health-check-diagram" product="load-balancing" />
 
-Health monitor requests that result in a status change for an endpoint are recorded as events in the Load Balancing event logs.
+Health monitor requests that result in a status change for an endpoint are recorded as events in the Load Balancing [event logs](/load-balancing/reference/load-balancing-analytics/#logs). You can also query these events with the [`lbHealthEvents`](/load-balancing/reference/load-balancing-analytics/#health-events) GraphQL dataset.
 
 :::note
 
@@ -31,6 +34,10 @@ For an up-to-date list of monitor properties, refer to [Monitor properties](/api
 
 For step-by-step guidance, refer to [Create monitors](/load-balancing/monitors/create-monitor/).
 
+### Monitor Groups
+
+Monitor Groups let you combine multiple health monitors into a single logical group to create more accurate, intelligent health checks for your applications. By aggregating results from several monitors, you can better reflect real application health and improve traffic steering resilience. For more details, refer to the [Monitor Groups](/load-balancing/monitors/monitor-groups/) documentation page.
+
 ---
 
 ## Health monitor regions
@@ -42,6 +49,14 @@ When you [attach a monitor to a pool](/load-balancing/monitors/create-monitor/#c
 ### Configurations
 
 <Render file="monitor-health-check-regions-options" product="load-balancing" />
+
+---
+
+## IPv4 and IPv6 probe behavior
+
+Health monitor probes use IPv4 by default. IPv6 probes are only sent if the endpoint address has no `A` records (only `AAAA`). Each endpoint receives one probe per interval — Cloudflare does not probe both IPv4 and IPv6 for the same endpoint.
+
+To enforce probing over IPv6, set the endpoint address to either a raw IPv6 address or a hostname that only has `AAAA` records.
 
 ---
 
@@ -79,6 +94,6 @@ The following table summarizes the different types of monitors available in Clou
 | ------------ | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
 | HTTP/HTTPS   | Public and private | Used for HTTP and HTTPS endpoints with specific protocol attributes.                                                                                                                       | The probe is configured with settings and success criteria such as Method, Simulate Zone, Follow Redirects, Request Headers, and Response Body. The probe then evaluates the configured success criteria using the HTTP protocol. Throughout the configured timeout period, the TCP connection is kept active using [keep-alives](/fundamentals/reference/tcp-connections/#tcp-connections-and-keep-alives), even if no response is received. | Success is based on meeting the configured HTTP success criteria. No response within the configured timeout and retries is considered unhealthy.   |
 | TCP          | Public and private | Checks TCP connectivity by attempting to open a connection to the endpoint.                                                                                                                | The monitor sends a TCP SYN message to the specified port. A successful health check requires receiving a SYN/ACK message to establish the connection. The connection is closed by sending a FIN or RST packet, or by receiving a FIN packet from the endpoint.                                                                                                                                                                               | Failure to establish a TCP connection within the configured timeout and retries is considered unhealthy.                                           |
-| ICMP Ping    | Public and private | Confirms basic Layer 3 (L3) connectivity to the endpoint using ICMP. The endpoints need to be allowed to reply to ICMP packets and any intervening networking equipment must support ICMP. | The monitor sends an ICMP/ICMPv6 echo request (ping) and expects an ICMP/ICMPv6 echo reply from the endpoint.                                                                                                                                                                                                                                                                                                                                 | The endpoint must reply to the ICMP ping within the configured timeout and retries to be considered healthy.                                       |
-| UDP-ICMP     | Public and private | UDP-ICMP monitor works by sending a UDP probe packet after ICMP Ping monitor completes as healthy.                                                                                         | After receiving a successful ICMP reply, the monitor sends a UDP probe packet to the endpoint. If no ICMP Port Unreachable message is received, the endpoint is considered healthy.                                                                                                                                                                                                                                                           | If the monitor receives an ICMP Port Unreachable message within the configured timeout and retries, the endpoint is considered unhealthy.          |
+| ICMP Ping    | Public and Tunnel | Confirms basic Layer 3 (L3) connectivity to the endpoint using ICMP. The endpoints need to be allowed to reply to ICMP packets and any intervening networking equipment must support ICMP. | The monitor sends an ICMP/ICMPv6 echo request (ping) and expects an ICMP/ICMPv6 echo reply from the endpoint.                                                                                                                                                                                                                                                                                                                                 | The endpoint must reply to the ICMP ping within the configured timeout and retries to be considered healthy.                                       |
+| UDP-ICMP     | Public and Tunnel | UDP-ICMP monitor works by sending a UDP probe packet after ICMP Ping monitor completes as healthy.                                                                                         | After receiving a successful ICMP reply, the monitor sends a UDP probe packet to the endpoint. If no ICMP Port Unreachable message is received, the endpoint is considered healthy.                                                                                                                                                                                                                                                           | If the monitor receives an ICMP Port Unreachable message within the configured timeout and retries, the endpoint is considered unhealthy.          |
 | SMTP         | Public             | Verifies SMTP availability at the application layer.                                                                                                                                       | The monitor establishes a TCP connection and sends an SMTP HELO command. It expects a reply with code 250. The monitor then sends an SMTP QUIT command, expecting a reply with code 221. At the end of each interval, the TCP connection is closed by sending a TCP FIN packet.                                                                                                                                                               | The endpoint must respond with correct SMTP codes (250 for HELO, 221 for QUIT) within the configured timeout and retries to be considered healthy. |

@@ -1,10 +1,13 @@
 ---
 pcx_content_type: reference
+description: Block requests with suspicious HTTP headers using Browser Integrity Check.
+products:
+  - waf
 source: https://support.cloudflare.com/hc/en-us/articles/200170086-Understanding-the-Cloudflare-Browser-Integrity-Check
 title: Browser Integrity Check
 ---
 
-import { Render, Tabs, TabItem, Steps } from "~/components";
+import { Render, Steps, DashButton } from "~/components";
 
 <Render file="bic-description" product="waf" />
 
@@ -16,32 +19,29 @@ Browser Integrity Check is enabled by default.
 
 To disable BIC globally for your zone:
 
-<Tabs syncKey="dashNewNav"> <TabItem label="Old dashboard">
-
 <Steps>
 
-1. Log into the [Cloudflare dashboard](https://dash.cloudflare.com).
-2. Select your account and zone.
-3. Go to **Security** > **Settings**.
-4. Turn off **Browser Integrity Check**.
+1. In the Cloudflare dashboard, go to the Security **Settings** page.
+
+   <DashButton url="/?to=/:account/:zone/security/settings" />
+
+2. (Optional) Filter by **DDoS attacks**.
+3. Turn off **Browser integrity check**.
 
 </Steps>
-
-</TabItem> <TabItem label="New dashboard" icon="rocket">
-
-<Steps>
-
-1. Log into the [Cloudflare dashboard](https://dash.cloudflare.com).
-2. Select your account and zone.
-3. Go to **Security** > **Settings** and filter by **DDoS attacks**.
-4. Turn off **Browser integrity check**.
-
-</Steps>
-
-</TabItem> </Tabs>
 
 ### Disable selectively
 
 To disable BIC selectively, you can skip Browser Integrity Check using a [custom rule with a skip action](/waf/custom-rules/skip/).
 
 Also, use a [configuration rule](/rules/configuration-rules/) to selectively enable or disable this feature for certain sections of your website using a filter expression (such as a matching hostname or request URL path).
+
+:::note[Cloudflare-managed hostnames]
+Your Browser Integrity Check setting, custom rules with a skip action, and configuration rules only apply to requests evaluated in your zone.
+
+- Hostnames on Cloudflare-managed zones, such as `*.pages.dev` and `*.workers.dev`, always have Browser Integrity Check turned on. You cannot turn it off for these hostnames.
+- Requests to a custom domain of a Pages project are evaluated again on the `pages.dev` zone. A rule in your zone does not apply to that second evaluation. For more information, refer to [Pages known issues](/pages/platform/known-issues/).
+- A Worker on a [Custom Domain](/workers/configuration/routing/custom-domains/) or [route](/workers/configuration/routing/routes/) in your zone uses your zone's settings.
+
+If an automated client is blocked with [error 1010](/support/troubleshooting/http-status-codes/cloudflare-1xxx-errors/error-1010/), configure it to send a descriptive `User-Agent` header that identifies your application. You do not need to impersonate a browser.
+:::

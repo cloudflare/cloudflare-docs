@@ -1,9 +1,14 @@
 ---
 pcx_content_type: concept
 title: Local Development
+description: Develop and test Cloudflare Queues locally using Wrangler.
 sidebar:
   order: 7
+products:
+  - queues
 ---
+
+import { Render } from "~/components";
 
 Queues support local development workflows using [Wrangler](/workers/wrangler/install-and-update/), the command-line interface for Workers. Wrangler runs the same version of Queues as Cloudflare runs globally.
 
@@ -13,7 +18,9 @@ To develop locally with Queues, you will need:
 
 - [Wrangler v3.1.0](https://blog.cloudflare.com/wrangler3/) or later.
 
-- Node.js version of `18.0.0` or later. Consider using a Node version manager like [Volta](https://volta.sh/) or [nvm](https://github.com/nvm-sh/nvm) to avoid permission issues and change Node versions.
+- A [Node.js version supported by Wrangler](/workers/wrangler/install-and-update/#install-wrangler).
+
+  <Render file="nodejs-version-manager" product="workers" />
 
 - If you are new to Queues and/or Cloudflare Workers, refer to the [Queues tutorial](/queues/get-started/) to install `wrangler` and deploy their first Queue.
 
@@ -34,7 +41,7 @@ Your worker has access to the following bindings:
 
 Local development sessions create a standalone, local-only environment that mirrors the production environment Queues runs in so you can test your Workers _before_ you deploy to production.
 
-Refer to the [`wrangler dev` documentation](/workers/wrangler/commands/#dev) to learn more about how to configure a local development session.
+Refer to the [`wrangler dev` documentation](/workers/wrangler/commands/general/#dev) to learn more about how to configure a local development session.
 
 ## Separating producer & consumer Workers
 Wrangler supports running multiple Workers simultaneously with a single command. If your architecture separates the producer and consumer into distinct Workers, you can use this functionality to test the entire message flow locally.
@@ -64,4 +71,6 @@ When the producer Worker sends messages to the queue, the consumer Worker will a
 :::
 
 ## Known Issues
+
+- Queue producer bindings send to the local queue even if you set `remote: true`.
 - Queues does not support Wrangler remote mode (`wrangler dev --remote`).

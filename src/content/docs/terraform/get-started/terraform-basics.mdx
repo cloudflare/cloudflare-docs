@@ -1,0 +1,36 @@
+---
+title: Terraform basics
+description: Learn the Terraform concepts and commands that the Cloudflare Terraform documentation uses.
+pcx_content_type: concept
+sidebar:
+  order: 4
+products:
+  - terraform
+---
+
+With Terraform, you describe your Cloudflare configuration in files, and Terraform makes the changes in Cloudflare for you. This page explains the concepts and commands used in the rest of this documentation.
+
+## Concepts
+
+- **Providers** are the modules that Terraform uses to communicate with APIs such as Cloudflare's. For more information, refer to the [Cloudflare provider](https://registry.terraform.io/providers/cloudflare/cloudflare/latest/docs).
+- **Configuration files** (ending in `.tf`) define the resources for Terraform to manage, such as a DNS record or a ruleset. For more information, refer to the [Terraform language documentation](https://developer.hashicorp.com/terraform/language).
+- **The state file** maps the resource names defined in your configuration files to the resources that exist in Cloudflare. By default, Terraform uses the `terraform.tfstate` file in your directory, but this can also be a [remote location](https://developer.hashicorp.com/terraform/language/state/remote). For more information, refer to [State](https://developer.hashicorp.com/terraform/language/state).
+
+Terraform can only manage configuration it created or was explicitly told about. To manage configuration you created in the Cloudflare dashboard or with the API, refer to [Bring existing configuration into Terraform](/terraform/configure-resources/bring-existing-configuration-into-terraform/).
+
+When you apply your configuration, Terraform changes Cloudflare to match your files. Manage each resource only in Terraform. For more information, refer to [Best practices](/terraform/best-practices/).
+
+## Commands
+
+| Command           | Description                                                  |
+| ----------------- | ------------------------------------------------------------ |
+| `terraform init`  | Downloads the providers that your configuration uses.        |
+| `terraform plan`  | Shows the changes Terraform would make, without making them. |
+| `terraform apply` | Shows the same changes and makes them after you confirm.     |
+| `terraform show`  | Shows the resources in the state file.                       |
+
+For more information, refer to the [Terraform documentation](https://developer.hashicorp.com/terraform/docs).
+
+## Next steps
+
+To start managing your Cloudflare resources with Terraform, refer to [Configure resources](/terraform/configure-resources/).

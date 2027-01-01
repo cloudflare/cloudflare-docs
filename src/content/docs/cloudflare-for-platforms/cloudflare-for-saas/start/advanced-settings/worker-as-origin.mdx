@@ -1,35 +1,100 @@
 ---
 pcx_content_type: how-to
 title: Workers as your fallback origin
+products:
+  - cloudflare-for-saas
 sidebar:
   order: 4
 head:
   - tag: title
     content: Workers as your fallback origin
 description: Learn how to use a Worker as the fallback origin for your SaaS zone.
-
 ---
+
+import { Render } from "~/components";
 
 If you are building your application on [Cloudflare Workers](/workers/), you can use a Worker as the origin for your SaaS zone (also known as your fallback origin).
 
-1. In your SaaS zone, [create and set a fallback origin](/cloudflare-for-platforms/cloudflare-for-saas/start/getting-started/#1-create-fallback-origin). Ensure the fallback origin only has an [originless DNS record](/dns/troubleshooting/faq/#what-ip-should-i-use-for-parked-domain--redirect-only--originless-setup):
+## How custom hostname traffic reaches your Worker
 
-   * **Example**: `service.example.com AAAA 100::`
+When customers point their domains to your SaaS zone (for example, `mystore.customer.com` CNAMEs to `service.saasprovider.com`), their traffic enters your Cloudflare zone. Any Worker routes configured on your zone will match this incoming traffic.
+
+For example, if you have:
+
+- Your SaaS zone: `saasprovider.com`
+- Your fallback origin: `service.saasprovider.com`
+- Customer's custom hostname: `mystore.customer.com` (pointed to your zone via CNAME)
+- Worker route: `*/*`
+
+When a visitor requests `mystore.customer.com`, Cloudflare routes that request through your zone. The `*/*` route pattern matches all traffic entering your zone, including traffic from custom hostnames like `mystore.customer.com`.
+
+:::note
+You do not need a separate Worker route for each custom hostname. The `*/*` route matches all traffic entering your zone, but a more specific route can override it.
+:::
+
+### When customers also use Cloudflare
+
+When a customer enables Cloudflare proxying on a CNAME record pointing to your SaaS hostname, Worker routes can match that target hostname.
+
+For example, suppose `mystore.customer.com` points to `service.saasprovider.com`, with proxying enabled. Your SaaS zone has these routes:
+
+| Route                  | Worker      |
+| ---------------------- | ----------- |
+| `*/*`                  | SaaS Worker |
+| `*.saasprovider.com/*` | None        |
+
+The more specific `*.saasprovider.com/*` route matches the target hostname, so these requests bypass your Worker. If your fallback origin has no origin server, requests can fail with a `522` error.
+
+To send these requests to your Worker, add the route `service.saasprovider.com/*` and assign your SaaS Worker to it. Other hostnames covered by the exclusion will continue to bypass the Worker.
+
+For more information, refer to [how customer DNS proxy settings affect Worker routing](/cloudflare-for-platforms/workers-for-platforms/configuration/hostname-routing/#o2o-behavior).
+
+## Set up a Worker as your fallback origin
+
+1. In your SaaS zone, [create and set a fallback origin](/cloudflare-for-platforms/cloudflare-for-saas/start/getting-started/#1-create-fallback-origin). Ensure the fallback origin only has an [originless DNS record](/dns/manage-dns-records/how-to/create-dns-records/#originless-setups):
+   - **Example**: `service.example.com AAAA 100::`
 
 2. In that same zone, navigate to **Workers Routes**.
 
 3. Click **Add route**.
 
-4. Decide whether you want traffic bound for your SaaS zone (`example.com`) to go to that Worker:
+4. Configure a route to send traffic to your Worker. Choose one of the following options based on your needs:
+   - **Route all traffic to the Worker** (recommended for most SaaS applications):
+     - **Route**: `*/*`
+     - **Worker**: Select the Worker used for your SaaS application.
 
-   * If *yes*, set the following values:
+     This pattern routes all traffic entering your zone to the Worker, including requests from custom hostnames (for example, `mystore.customer.com`) and requests to your own subdomains (for example, `app.saasprovider.com`).
 
-     * **Route**: `*/*` (routes everything — including custom hostnames — to the Worker).
-     * **Worker**: Select the Worker used for your SaaS application.
+   - **Route all but specific routes to worker**:
+     - **Route**: `*/*`
+     - **Worker**: Select the Worker used for your SaaS application.
+     - Add a second route for your zone's own hostnames with **Worker** set to **None** to exclude them.
 
-   * If *no*, set the following values:
+     For example, if your zone is `saasprovider.com` and you want `api.saasprovider.com` to bypass the Worker, create an additional route `api.saasprovider.com/*` with no Worker assigned. More specific routes take precedence over wildcard routes.
 
-     * **Route**: `*.<zonename>.com/*` (only routes custom hostname traffic to the Worker)
-     * **Worker**: **None**
+    - **Route only custom hostname traffic to the Worker**:
+     - **Route**: `vanity.customer.com`
+     - **Worker**: Select the Worker used for your SaaS application.
 
 5. Click **Save**.
+
+---
+
+:::caution[Zone name restriction]
+
+<Render file="same-name-as-zone" product="cloudflare-for-platforms" />
+
+:::
+
+## Interaction with custom origin server
+
+:::caution
+When a Worker route matches incoming traffic, the request is handled by the Worker. The [`custom_origin_server`](/cloudflare-for-platforms/cloudflare-for-saas/start/advanced-settings/custom-origin/) setting on individual custom hostnames is bypassed because the Worker processes the request before origin resolution occurs.
+
+If you need per-hostname origin routing, implement it within your Worker using `request.headers.get("host")` or `request.cf.hostMetadata` (via [custom metadata](/cloudflare-for-platforms/cloudflare-for-saas/domain-support/custom-metadata/)).
+:::
+
+## Related resources
+
+- [Hostname routing](/cloudflare-for-platforms/workers-for-platforms/configuration/hostname-routing/) - Route traffic with dispatch Workers and handle customers who also use Cloudflare.
+- [Workers routes](/workers/configuration/routing/routes/) - Learn more about route pattern matching and validity rules.

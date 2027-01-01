@@ -1,23 +1,22 @@
 ---
 {}
-
 ---
 
 import { DashButton } from "~/components";
 
-You can determine which users have, or do not have, configuration edit access for Magic products, including Magic Transit, Magic WAN, and Magic Firewall.
+You can determine which users have, or do not have, configuration edit access for Magic products, including Magic Transit, Cloudflare WAN (formerly Magic WAN), and Cloudflare Network Firewall.
 
-For example, if you have multiple Cloudflare products managed by different teams on the same account, you may want to provide select users with edit access and other users with read-only access.
+For example, if multiple teams manage different Cloudflare products on the same account, you can provide select users with edit access and other users with read-only access.
 
 ## Assign permissions
 
-1. In the Cloudflare dashboard, go to the **Members** page.
+1. Go to the **Members** page.
 
 	 <DashButton url="/?to=/:account/members" />
 
-2. Under **Members**, enter an existing user's name and select **Search**.
-3. Expand the menu at the end of the user row.
-4. From the list, locate **Network Services (Magic)**.
+2. In the search bar, enter an existing user's name, and select the three dots next to the user.
+3. Select **View & Edit permission policies**. Then, select the three dots next to the policy, and select **Edit**.
+4. In the search bar, enter `Network Services, Magic`.
 5. Select one of two options:
-   - **Network Services (Magic)** - Enables users to view and edit Magic configurations.
-   - **Network Services (Magic, Read-Only)** - Enables users to view but not modify Magic configurations.
+   - **Network Services Write (Magic)** - Enables users to view and edit Magic configurations.
+   - **Network Services Read (Magic)** - Enables users to view but not modify Magic configurations.

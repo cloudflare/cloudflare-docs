@@ -1,0 +1,231 @@
+{
+	"model_id": "google/gemini-live-1",
+	"name": "Gemini Live 1",
+	"description": "Gemini Live 1 is Google's real-time voice model. It takes streaming audio, text, and images over a WebSocket and answers with natural speech, with barge-in, function calling, configurable thinking, and Google Search grounding.",
+	"task": "websocket",
+	"author": "google",
+	"modality": "websocket",
+	"tags": [
+		"Voice",
+		"Real-time",
+		"Streaming",
+		"Audio",
+		"Multimodal",
+		"Function Calling"
+	],
+	"context_length": 131072,
+	"max_output_tokens": 65536,
+	"schema_version": "1.0.0",
+	"pricing": {
+		"Input text tokens (per 1M)": 0.75,
+		"Input audio tokens (per 1M)": 3,
+		"Input image tokens (per 1M)": 1,
+		"Input video tokens (per 1M)": 1,
+		"Cached input text tokens (per 1M)": 0.0375,
+		"Cached input audio tokens (per 1M)": 0.15,
+		"Cached input image tokens (per 1M)": 0.05,
+		"Cached input video tokens (per 1M)": 0.05,
+		"output_text_tokens": 4.5,
+		"output_audio_tokens": 12,
+		"Reasoning tokens (per 1M)": 4.5
+	},
+	"examples": [
+		{
+			"name": "WebSocket Voice Session",
+			"description": "Real-time voice conversation over a WebSocket. Open the session with a GET request that has WebSocket upgrade headers, send a Gemini Live API setup message, wait for setupComplete, then stream audio, images, or text and play the audio that comes back.",
+			"input": {
+				"websocket": true
+			},
+			"error": {
+				"kind": "unknown",
+				"message": "no __captures__/ directory on disk at packages/integration-tests/tests/examples/google/__captures__/gemini-live-1.test.ts/google-gemini-live-1-websocket-voice-session \u2014 run `just catalog examples` first",
+				"timestamp": "2026-12-22T17:54:55.632Z"
+			},
+			"code_snippets": [
+				{
+					"label": "typescript",
+					"language": "typescript",
+					"code": "// Open the WebSocket session\nconst response = await fetch(\n  `https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/ai/run?model=google/gemini-live-1`,\n  {\n    method: 'GET',\n    headers: {\n      'Authorization': `Bearer $CLOUDFLARE_API_TOKEN`,\n      'Upgrade': 'websocket'\n    }\n  }\n)\n\nconst ws = response.webSocket\nws.accept()\n\n// Gemini Live sends its JSON messages as binary frames\nws.addEventListener('message', (event) => {\n  const text = typeof event.data === 'string' ? event.data : new TextDecoder().decode(event.data)\n  const message = JSON.parse(text)\n\n  if (message.setupComplete) {\n    // The session is ready: stream audio, images, or text\n    ws.send(JSON.stringify({ realtimeInput: { text: 'Hello! What can you do?' } }))\n  }\n  for (const part of message.serverContent?.modelTurn?.parts ?? []) {\n    // Base64 PCM16 audio at 24kHz\n    if (part.inlineData) playAudio(part.inlineData.data)\n  }\n  if (message.serverContent?.turnComplete) {\n    ws.close(1000, 'done')\n  }\n})\n\n// The first message must be setup\nws.send(JSON.stringify({\n  setup: {\n    model: 'models/gemini-live-1',\n    generationConfig: { responseModalities: ['AUDIO'] },\n    outputAudioTranscription: {}\n  }\n}))"
+				},
+				{
+					"label": "curl",
+					"language": "bash",
+					"code": "# WebSocket connections require a WebSocket client; curl does not support them\n# Use wscat, websocat, or a programming language WebSocket library\n\nwscat -c 'wss://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/ai/run?model=google/gemini-live-1' \\\n  -H 'Authorization: Bearer $CLOUDFLARE_API_TOKEN'\n\n# Then send the setup message first:\n# {\"setup\":{\"model\":\"models/gemini-live-1\",\"generationConfig\":{\"responseModalities\":[\"AUDIO\"]}}}"
+				}
+			]
+		}
+	],
+	"default_example": null,
+	"code_snippets": [],
+	"supports_async": false,
+	"zdr": false,
+	"zdr_comment": null,
+	"external_info": "https://ai.google.dev/gemini-api/docs/models/gemini-live-1",
+	"terms": "https://ai.google.dev/gemini-api/terms",
+	"cover_image_url": null,
+	"metadata": {
+		"Input Audio": "PCM16 16kHz",
+		"Latency": "Real-time",
+		"Output Audio": "PCM16 24kHz",
+		"Session Length": "15 minutes audio-only, 2 minutes with video"
+	},
+	"request_formats": null,
+	"provider_id": "google",
+	"providers": null,
+	"provider_details": [
+		{
+			"id": "google-ai-studio",
+			"pricing": {
+				"input_text_tokens": 0.75,
+				"input_audio_tokens": 3,
+				"input_image_tokens": 1,
+				"input_video_tokens": 1,
+				"input_cached_text_tokens": 0.0375,
+				"input_cached_audio_tokens": 0.15,
+				"input_cached_image_tokens": 0.05,
+				"input_cached_video_tokens": 0.05,
+				"output_text_tokens": 4.5,
+				"output_audio_tokens": 12,
+				"output_reasoning_tokens": 4.5
+			}
+		}
+	],
+	"model_providers": [
+		{
+			"provider": "google-ai-studio",
+			"pricing": {
+				"input_text_tokens": 0.75,
+				"input_audio_tokens": 3,
+				"input_image_tokens": 1,
+				"input_video_tokens": 1,
+				"input_cached_text_tokens": 0.0375,
+				"input_cached_audio_tokens": 0.15,
+				"input_cached_image_tokens": 0.05,
+				"input_cached_video_tokens": 0.05,
+				"output_text_tokens": 4.5,
+				"output_audio_tokens": 12,
+				"output_reasoning_tokens": 4.5
+			},
+			"rates": [
+				{
+					"key": null,
+					"label": null,
+					"description": null,
+					"rates": [
+						{
+							"key": "input_text_tokens",
+							"label": "Input text",
+							"unit": "per_1m_tokens",
+							"value": 0.75
+						},
+						{
+							"key": "input_audio_tokens",
+							"label": "Input audio",
+							"unit": "per_1m_tokens",
+							"value": 3
+						},
+						{
+							"key": "input_image_tokens",
+							"label": "Input image",
+							"unit": "per_1m_tokens",
+							"value": 1
+						},
+						{
+							"key": "input_video_tokens",
+							"label": "Input video",
+							"unit": "per_1m_tokens",
+							"value": 1
+						},
+						{
+							"key": "input_cached_text_tokens",
+							"label": "Cached input text",
+							"unit": "per_1m_tokens",
+							"value": 0.0375
+						},
+						{
+							"key": "input_cached_audio_tokens",
+							"label": "Cached input audio",
+							"unit": "per_1m_tokens",
+							"value": 0.15
+						},
+						{
+							"key": "input_cached_image_tokens",
+							"label": "Cached input image",
+							"unit": "per_1m_tokens",
+							"value": 0.05
+						},
+						{
+							"key": "input_cached_video_tokens",
+							"label": "Cached input video",
+							"unit": "per_1m_tokens",
+							"value": 0.05
+						},
+						{
+							"key": "output_text_tokens",
+							"label": "Output text",
+							"unit": "per_1m_tokens",
+							"value": 4.5
+						},
+						{
+							"key": "output_audio_tokens",
+							"label": "Output audio",
+							"unit": "per_1m_tokens",
+							"value": 12
+						},
+						{
+							"key": "output_reasoning_tokens",
+							"label": "Reasoning",
+							"unit": "per_1m_tokens",
+							"value": 4.5
+						}
+					]
+				}
+			],
+			"byok_only": false
+		}
+	],
+	"banner": null,
+	"pinned": false,
+	"created_at": "2026-12-24 16:00:38",
+	"schema": {
+		"input": {
+			"$schema": "https://json-schema.org/draft/2020-12/schema",
+			"type": "object",
+			"properties": {
+				"websocket": {
+					"type": "boolean",
+					"const": true,
+					"description": "Opens a real-time WebSocket session. Send a Gemini Live API `setup` message first, wait for `setupComplete`, then stream audio, text, or images with `realtimeInput` messages."
+				}
+			},
+			"required": [
+				"websocket"
+			],
+			"additionalProperties": false
+		},
+		"output": {
+			"$schema": "https://json-schema.org/draft/2020-12/schema",
+			"type": "object",
+			"properties": {
+				"url": {
+					"type": "string",
+					"description": "WebSocket URL for the realtime connection (e.g., wss://...)"
+				},
+				"headers": {
+					"description": "Optional headers to include when establishing the WebSocket connection (e.g., Authorization)",
+					"type": "object",
+					"propertyNames": {
+						"type": "string"
+					},
+					"additionalProperties": {
+						"type": "string"
+					}
+				}
+			},
+			"required": [
+				"url"
+			],
+			"additionalProperties": false
+		}
+	}
+}

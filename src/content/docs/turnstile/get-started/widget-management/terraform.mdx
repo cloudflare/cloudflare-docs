@@ -1,8 +1,14 @@
 ---
-title: Terraform
+title: Create and manage widgets using Terraform
 pcx_content_type: how-to
+description: Create and manage Turnstile widgets using the Terraform provider.
+products:
+  - turnstile
+tags:
+  - Terraform
 sidebar:
     order: 3
+    label: Terraform
 ---
 
 import { Render } from "~/components"
@@ -70,6 +76,16 @@ resource "cloudflare_turnstile_widget" "api_protection" {
   region     = "world"
 }
 
+# To create a China domain widget, set region = "china".
+# You cannot change a widget's region after creation.
+resource "cloudflare_turnstile_widget" "china_domain_widget" {
+  account_id = var.account_id
+  name       = "Widget for China Domains"
+  domains    = ["example.cn"]
+  mode       = "managed"
+  region     = "china"
+}
+
 # Output the sitekeys for use in your application
 output "login_sitekey" {
   value = cloudflare_turnstile_widget.login_form.sitekey
@@ -77,6 +93,10 @@ output "login_sitekey" {
 
 output "api_sitekey" {
   value = cloudflare_turnstile_widget.api_protection.sitekey
+}
+
+output "china_sitekey" {
+  value = cloudflare_turnstile_widget.china_domain_widget.sitekey
 }
 ```
 
@@ -174,7 +194,7 @@ resource "cloudflare_turnstile_widget" "enterprise_widget" {
 
 ## Import existing widgets
 
-Use [`cf-terraforming`](/terraform/advanced-topics/import-cloudflare-resources/#cf-terraforming) to import existing widgets.
+Use [`cf-terraforming`](/terraform/configure-resources/bring-existing-configuration-into-terraform/) to import existing widgets.
 
 ```shell title="Install cf-terraforming"
 go install github.com/cloudflare/cf-terraforming/cmd/cf-terraforming@latest

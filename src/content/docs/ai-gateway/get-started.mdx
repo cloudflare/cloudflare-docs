@@ -1,9 +1,12 @@
 ---
 pcx_content_type: get-started
 title: Getting started
+description: Set up AI Gateway and send your first request to observe and control AI API traffic.
 reviewed: 2024-06-19
 sidebar:
   order: 2
+products:
+  - ai-gateway
 ---
 
 import {
@@ -13,65 +16,86 @@ import {
 	Render,
 	TabItem,
 	Tabs,
-	Badge,
 } from "~/components";
 
-In this guide, you will learn how to create and use your first AI Gateway.
+In this guide, you will learn how to set up and use your first AI Gateway.
+
+## Get your account ID and authentication token
+
+Before making requests, you need two things:
+
+1. Your **Account ID** — find it in the [Cloudflare dashboard](/fundamentals/account/find-account-and-zone-ids/).
+2. A **Cloudflare API token** — [create an API token](/fundamentals/api/get-started/create-token/) with `AI Gateway - Read`, `AI Gateway - Edit`, and `Workers AI - Read` permissions.
+
+## Send your first request
+
+Run the following command to make your first request through AI Gateway. This example calls a Workers AI model, which requires the `@cf/` model prefix and the `cf-aig-gateway-id` header.
+
+```bash
+# Run `wrangler auth token` to get an auth token to replace $CLOUDFLARE_API_TOKEN,
+# and `wrangler whoami` to replace $CLOUDFLARE_ACCOUNT_ID.
+curl -X POST "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/ai/v1/chat/completions" \
+  --header "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+  --header "cf-aig-gateway-id: default" \
+  --header "Content-Type: application/json" \
+  --data '{
+    "model": "@cf/deepseek-ai/deepseek-v4.1-flash-1214",
+    "messages": [
+      {
+        "role": "user",
+        "content": "What is Cloudflare?"
+      }
+    ]
+  }'
+```
+
+The `cf-aig-gateway-id: default` header routes this Workers AI request through your account's default gateway. If the gateway does not exist, AI Gateway creates it on the first authenticated request. Routing through the gateway provides unified logging, analytics, caching, rate limiting, and security controls. The auto-created gateway uses **Standard billing** by default. To pay with prepaid AI Gateway credits, [set its Workers AI billing setting to **Unified billing**](/ai-gateway/configuration/manage-gateway/#configure-workers-ai-billing).
+
+:::note
+For third-party models, you do not need to specify a gateway — AI Gateway uses `default` as the gateway ID and automatically creates it on the first authenticated request. Workers AI requests always require the `cf-aig-gateway-id` header. For more details, refer to [Default gateway](/ai-gateway/configuration/manage-gateway/#default-gateway).
+:::
+
+<Details header="Create a gateway manually">
+
+You can also create gateways manually with a custom name and configuration through the dashboard or API.
 
 <Render file="create-gateway" product="ai-gateway" />
 
-### Authenticated gateway
+</Details>
 
-When you enable authentication on gateway each request is required to include a valid cloudflare token, adding an extra layer of security. We recommend using an authenticated gateway when storing logs to prevent unauthorized access and protect against invalid requests that can inflate log storage usage and make it harder to find the data you need. [Learn more](/ai-gateway/configuration/authentication/).
+## Provider authentication
 
-## Provider Authentication
+Authenticate with your upstream AI provider using one of the following options:
 
-Authenticate with your upstream provider using one of the following options:
+- **Unified Billing:** Use prepaid AI Gateway credits for Workers AI and supported third-party model providers. Refer to [Unified Billing](/ai-gateway/features/unified-billing/).
+- **BYOK (Store Keys):** Store your own provider API Keys with Cloudflare, and AI Gateway will include them at runtime. Refer to [BYOK](/ai-gateway/configuration/bring-your-own-keys/).
+- **Request headers:** Include your provider API Key in the request headers as you normally would (for example, `Authorization: Bearer <OPENAI_API_KEY>`).
 
-- **Unified Billing:** Use the AI Gateway billing to pay for and authenticate your inference requests. Refer to [Unified Billing](/ai-gateway/features/unified-billing/).
-- **BYOK (Store Keys):** Store your credentials in Cloudflare, and AI Gateway will include them at runtime. Refer to [BYOK](/ai-gateway/configuration/bring-your-own-keys/).
-- **Request headers:** Include your provider key in the request headers as you normally would (for example, `Authorization: Bearer <PROVIDER_API_KEY>`).
+## Integration options
 
-## Integration Options
+### REST API
 
-### Unified API (OpenAI-Compatible) Endpoint
+Call any model — whether hosted on Cloudflare or by a third-party provider — through the same Cloudflare API. No provider SDKs or API keys needed — authentication and billing are handled through your Cloudflare account. Three endpoints are available: `/ai/run` for all modalities, `/ai/v1/chat/completions` for OpenAI SDK compatibility, and `/ai/v1/responses` for agentic workflows.
 
-<Badge text="recommended" variant="success" size="small" />
-<br />
-<br />
-
-The easiest way to get started with AI Gateway is through our OpenAI-compatible `/chat/completions` endpoint. This allows you to use existing OpenAI SDKs and tools with minimal code changes while gaining access to multiple AI providers.
-
-```txt
-https://gateway.ai.cloudflare.com/v1/{account_id}/{gateway_id}/compat/chat/completions
+```bash
+# Run `wrangler whoami` to get your account ID to replace $CLOUDFLARE_ACCOUNT_ID,
+# and `wrangler auth token` to get an auth token to replace $CLOUDFLARE_API_TOKEN.
+curl -X POST "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/ai/v1/chat/completions" \
+  --header "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+  --header "Content-Type: application/json" \
+  --data '{
+    "model": "openai/gpt-6-luna",
+    "messages": [{"role": "user", "content": "What is Cloudflare?"}]
+  }'
 ```
 
-**Key benefits:**
+To run the same model from your terminal with the [Cloudflare CLI (`cf`)](/cf/get-started/), sign in with `cf auth login` and run:
 
-- Drop-in replacement for OpenAI API
-- Works with existing OpenAI SDKs and other OpenAI compliant clients
-- Switch between providers by changing the `model` parameter
-- Dynamic Routing - Define complex routing scenarios requiring conditional logic, conduct A/B tests, set rate / budget limits, etc
-
-#### Example:
-
-```js
-import OpenAI from "openai";
-
-const client = new OpenAI({
-	apiKey: "YOUR_PROVIDER_API_KEY",
-	baseURL:
-		"https://gateway.ai.cloudflare.com/v1/{account_id}/{gateway_id}/compat",
-});
-
-// Use different providers by changing the model parameter
-const response = await client.chat.completions.create({
-	model: "google-ai-studio/gemini-2.0-flash", // or "openai/gpt-4o", "anthropic/claude-3-haiku"
-	messages: [{ role: "user", content: "Hello, world!" }],
-});
+```sh
+cf ai run openai/gpt-6-luna --body '{ "messages": [{ "role": "user", "content": "What is Cloudflare?" }] }'
 ```
 
-Refer to [Unified API](/ai-gateway/usage/chat-completion/) to learn more about OpenAI compatibility.
+Refer to [REST API](/ai-gateway/usage/rest-api/) for details and examples.
 
 ### Provider-specific endpoints
 
@@ -94,5 +118,5 @@ https://gateway.ai.cloudflare.com/v1/{account_id}/{gateway_id}/{provider}
 ## Next steps
 
 - Learn more about [caching](/ai-gateway/features/caching/) for faster requests and cost savings and [rate limiting](/ai-gateway/features/rate-limiting/) to control how your application scales.
-- Explore how to specify model or provider [fallbacks, ratelimits, A/B tests](/ai-gateway/features/dynamic-routing/) for resiliency.
+- Explore how to specify model or provider [fallbacks, rate limits, A/B tests](/ai-gateway/features/routing/dynamic-routing/) for resiliency.
 - Learn how to use low-cost, open source models on [Workers AI](/ai-gateway/usage/providers/workersai/) - our AI inference service.

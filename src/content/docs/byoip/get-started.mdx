@@ -1,40 +1,362 @@
 ---
 title: Get started
 pcx_content_type: get-started
+description: Onboard your IP prefixes to Cloudflare with BYOIP.
+products:
+  - byoip
+tags:
+  - DNS
 sidebar:
   order: 2
 ---
 
-import { GlossaryTooltip } from "~/components";
+import {
+	APIRequest,
+	Tabs,
+	TabItem,
+	GlossaryTooltip,
+	Details,
+	Render,
+	Steps,
+} from "~/components";
 
-Work with your account team to understand everything you need to ensure a smooth transition during the onboarding process.
+Use this guide to onboard your own IP prefixes to Cloudflare. Before you begin, you must contact your account team to confirm that your contract includes BYOIP and that your account has the required service configuration.
 
-Cloudflare requires a service-specific configuration for your prefixes, as well as some requirements common to all BYOIP customers regardless of service type.
+Review the [BYOIP Service-Specific Terms](https://www.cloudflare.com/service-specific-terms-network-services/#bring-your-own-ip-terms) before you onboard a prefix.
 
-## Requirements
-
-The following requirements are common to all products compatible with BYOIP.
-
-You must verify that your [Internet Routing Registry (IRR)](/byoip/concepts/irr-entries/) records are up to date and contain:
-
-    - `route` or `route6` objects matching the exact prefixes you want to onboard
-    - `origin` matching the correct ASN you want to onboard
-
-:::caution[RPKI validation]
-You are not required to use <GlossaryTooltip term="Resource Public Key Infrastructure (RPKI)">Resource Public Key Infrastructure (RPKI)</GlossaryTooltip>. However, if you do, make sure your <GlossaryTooltip term="Route Origin Authorization (ROA)">ROAs</GlossaryTooltip> are accurate. You can use [Cloudflare's RPKI Portal](https://rpki.cloudflare.com/?view=validator) and a second source such as [Routinator](https://rpki-validator.ripe.net/ui/) to double-check your prefixes.
+:::note[Magic Transit]
+If you use [Cloudflare Magic Transit](/magic-transit/), you can also use this guide to onboard your prefix with Cloudflare's ASN or your own ASN. The self-serve flow is not turned on by default for Magic Transit accounts. Contact your account team to turn it on for your account. Turning on the flow can take up to 10 business days. For Magic Transit, the self-serve flow does not support IPv6 prefixes, because they need extra provisioning from Cloudflare. For IPv6 Magic Transit prefixes, contact your account team, and refer to [Configure IPv6 (beta)](/magic-transit/how-to/ipv6/). For the other Magic Transit onboarding steps, refer to [Get started with Magic Transit](/magic-transit/get-started/).
 :::
 
-## Process overview
+## Before you begin
 
-Overall, the steps can be summarized as follows:
+You must meet all of the following requirements. Cloudflare cannot onboard your prefix if any registration, IRR, RPKI, or ownership validation check fails.
 
-1. You revise your [IRRs and ROAs](#requirements) (if applicable) to make sure they are correct.
-2. You prepare a [Letter of Agency (LOA)](/byoip/concepts/loa/) containing both the prefix you are authorizing Cloudflare to announce and which ASN they will be announced under. Cloudflare will present this to our transit partners as evidence that we are allowed to announce the route.
-3. You use the [Upload LOA Document](/api/resources/addressing/subresources/loa_documents/methods/create/) API endpoint to submit the letter under your account and the [Add Prefix](/api/resources/addressing/subresources/prefixes/methods/create/) endpoint to create the prefix in your account with the associated `loa_document_id`.
-4. After receiving the LOA, Cloudflare validates the [requirements](#requirements) and provisions the IPs.
-5. (Optional) You can use [prefix delegations](/byoip/concepts/prefix-delegations/) to share all or part of your prefix with another Cloudflare account.
-6. You use [service bindings](/byoip/service-bindings/)[^1] and [address maps](/byoip/address-maps/)[^2] to control how your IPs are used.
-7. You advertise or withdraw the BGP route for a prefix via the [BGP Prefixes API](/api/resources/addressing/subresources/prefixes/subresources/bgp_prefixes/).
+- You must register your prefix with one of the following Regional Internet Registries (RIRs):
+  - [AFRINIC](https://afrinic.net/)
+  - [APNIC](https://www.apnic.net/)
+  - [ARIN](https://www.arin.net/)
+  - [LACNIC](https://lacnic.net/)
+  - [RIPE](https://www.ripe.net/)
+- Minimum IPv4 prefix size of /24 and/or minimum IPv6 prefix of a /48 with a maximum prefix size of a /32.
+- Your [Internet Routing Registry (IRR)](/byoip/concepts/irr-entries/) records must contain:
+  - A `route` or `route6` object that exactly matches each prefix you want to onboard.
+  - An `origin` that matches the ASN Cloudflare will use to advertise the prefix.
+  - An editable `aut-num` object for your ASN, if you use your own ASN.
+- Your [Route Origin Authorizations (ROAs)](/byoip/concepts/route-filtering-rpki/) must be accurate. You must verify them with [Cloudflare's RPKI Portal](https://rpki.cloudflare.com/?view=validator) and a second source such as [Routinator](https://rpki-validator.ripe.net/ui/).
+- If your ASN has a published [Autonomous System Provider Authorization (ASPA)](/byoip/concepts/route-filtering-rpki/), its provider list must include AS13335. You do not need to publish an ASPA to onboard a prefix.
+- You must have your Cloudflare account ID and an API token with the permissions required by each operation in this guide. If you are unfamiliar with the Cloudflare API, refer to [Cloudflare API fundamentals](/fundamentals/api/).
 
-[^1]: Mappings that control through which pipeline traffic destined for a given IP address will be routed.
-[^2]: Mappings that specify which IP addresses should be used when Cloudflare responds to DNS queries for proxied hostnames.
+Self-service onboarding with your own ASN supports ASNs registered with AFRINIC, APNIC, ARIN, or RIPE. For a LACNIC-registered ASN, contact your account team. This ASN requirement is separate from the supported prefix registries.
+
+:::tip[If a step fails]
+If you cannot add the prefix, or if validation does not pass, refer to [Troubleshoot prefix validation](/byoip/troubleshooting/prefix-validation/). If you cannot create service bindings or advertise the BGP prefix, refer to [Self-serve onboarding API errors](/byoip/troubleshooting/#self-serve-onboarding-api-errors).
+:::
+
+## 1. Add and validate your prefix
+
+### Add your prefix
+
+<Steps>
+
+1. Use the [Add Prefix endpoint](/api/resources/addressing/subresources/prefixes/methods/create/) to add the prefix to the Cloudflare account that will own it.
+
+   Set `asn` to `13335` to use Cloudflare's ASN. To use your own ASN, enter its number without the `AS` prefix. Your IRR route and ROA must authorize the selected ASN.
+
+   <APIRequest
+   	path="/accounts/{account_id}/addressing/prefixes"
+   	method="POST"
+   	json={{
+   		cidr: "203.0.113.0/24",
+   		asn: 13335,
+   		delegate_loa_creation: true,
+   	}}
+   />
+
+   ```json title="Response" {3,16}
+   {
+     "result": {
+       "id": "72823e95d6c64d48a8111fec81179816",
+       "created_at": "2025-02-25T00:34:11.423722Z",
+       "modified_at": "2025-02-25T00:34:11.423722Z",
+       "cidr": "203.0.113.0/24",
+       "account_id": "<ACCOUNT_ID>",
+       "description": "",
+       "approved": "P",
+       "on_demand_enabled": false,
+       "on_demand_locked": false,
+       "advertised": null,
+       "advertised_modified_at": null,
+       "loa_document_id": null,
+       "asn": 13335,
+       "ownership_validation_token": "<OWNERSHIP_VALIDATION_TOKEN>",
+       "delegate_loa_creation": true,
+       "irr_validation_state": "valid",
+       "rpki_validation_state": "pending",
+       "ownership_validation_state": "pending"
+     }
+   }
+   ```
+
+2. Save the prefix `id` and `ownership_validation_token` from the response. You will use them in later steps.
+
+   If you lose the token, use the [Prefix Details endpoint](/api/resources/addressing/subresources/prefixes/methods/get/). The response includes the `ownership_validation_token` field.
+
+</Steps>
+
+When you use your own ASN, the same response's `result` object can also include the following fields:
+
+```json title="Additional fields in result"
+{
+  "asn_ownership_validation_state": "pending",
+  "aspa_validation_state": "pending"
+}
+```
+
+`asn_ownership_validation_state` is omitted when ASN ownership validation does not apply, such as when you use AS13335. Its initial state can be `valid` if the same account previously verified the ASN.
+
+When `aspa_validation_state` is present, its value is `pending`, `valid`, or `invalid`. If the field is omitted, no ASPA validation result is available. Omission does not indicate successful validation or confirm that no ASPA exists. For more information, refer to [Prefix validation checks](/byoip/troubleshooting/prefix-validation/).
+
+:::caution[Do not include `loa_document_id`]
+If you include `loa_document_id` in the request, Cloudflare does not create an ownership validation token. Cloudflare must then verify your uploaded LOA before ownership validation can pass. Until then, the prefix stays in the `P` (pending) state. To use the self-serve flow in this guide, leave out `loa_document_id`.
+
+If you already added the prefix with `loa_document_id`, refer to [No ownership validation token](/byoip/troubleshooting/prefix-validation/#no-ownership-validation-token).
+:::
+
+:::note[Letter of Agency]
+This guide uses automated <GlossaryTooltip term="letter of agency" link="/byoip/concepts/loa/">Letter of Agency (LOA)</GlossaryTooltip> generation. When you set `delegate_loa_creation` to `true`, you authorize Cloudflare to create the LOA on your behalf. Cloudflare creates the LOA after your prefix passes validation. Until then, `loa_document_id` is `null`.
+
+If you cannot authorize Cloudflare to create the LOA, use the manual onboarding process instead of this guide. Contact your account team, and send your LOA with the onboarding request. Manual onboarding can take longer.
+:::
+
+### Validate prefix ownership
+
+Prove ownership by adding the validation token to either your IRR record or reverse DNS. You only need to use one of these methods.
+
+Ownership validation passes only when the RPKI check is `valid` and Cloudflare finds the token.
+
+<Tabs>
+<TabItem label="IRR record">
+
+<Steps>
+
+1. Copy the `ownership_validation_token` returned when you added the prefix.
+2. Add the following value to a `descr` or `remarks` field in the matching `route` or `route6` object. Replace `<OWNERSHIP_VALIDATION_TOKEN>` with your token.
+
+   ```text
+   cf-validation: <OWNERSHIP_VALIDATION_TOKEN>
+   ```
+
+   The object must meet these requirements:
+
+   - It is in the database of your RIR: AFRINIC, APNIC, ARIN, LACNIC, or RIPE. Cloudflare does not check RADB or other IRR databases for the token.
+   - Its prefix matches the prefix you added exactly.
+   - Its `origin` matches the ASN you used when you added the prefix.
+
+   The process for updating an IRR object depends on the registry. Refer to [IRR best practices](/byoip/concepts/irr-entries/best-practices/) for more information.
+
+</Steps>
+
+</TabItem>
+<TabItem label="Reverse DNS">
+
+<Steps>
+
+1. Determine which reverse DNS zones are required for your prefix. IPv4 reverse DNS delegations commonly align on octet boundaries, and IPv6 delegations align on nibble boundaries. A prefix that does not align with the next boundary must be divided into smaller reverse zones.
+
+   <Details header="Examples">
+
+   Use the following formula to determine the number of zones at the next delegation boundary:
+
+   ```text
+   2^(next boundary - current prefix length)
+   ```
+
+   An IPv4 `/23` prefix requires two `/24` reverse zones, one for each half of the prefix.
+
+   The IPv6 prefix `2001:db8::/34` requires four `/36` reverse zones: `2001:db8::/36`, `2001:db8:1000::/36`, `2001:db8:2000::/36`, and `2001:db8:3000::/36`.
+
+   </Details>
+
+2. Create the required reverse DNS zones. If you use Cloudflare for authoritative DNS, refer to [Set up a reverse DNS zone](/dns/additional-options/reverse-zones/#set-up-a-reverse-zone). Otherwise, follow your DNS provider's instructions.
+3. In each reverse zone, create a TXT record named `cf-validation` whose value is the ownership validation token. The value must be the token only. Do not add a `cf-validation:` prefix. Cloudflare checks every reverse zone that the prefix requires.
+
+   ```text
+   cf-validation.<REVERSE_ZONE> IN TXT "<OWNERSHIP_VALIDATION_TOKEN>"
+   ```
+
+4. At your RIR, delegate the reverse zones to the authoritative nameservers that host them.
+
+</Steps>
+
+</TabItem>
+</Tabs>
+
+### Validate ASN ownership
+
+If `asn_ownership_validation_state` is present and is not `valid`, add `cf-validation: <OWNERSHIP_VALIDATION_TOKEN>` to an editable field in your ASN's `aut-num` object. Use the same `ownership_validation_token` returned when you added the prefix. Reverse DNS can prove prefix ownership, but it does not replace the `aut-num` check for ASN ownership.
+
+Cloudflare verifies ASN ownership once per Cloudflare account and ASN. If `asn_ownership_validation_state` is already `valid`, you do not need to update the `aut-num` object.
+
+### Check ASPA authorization
+
+If you publish an ASPA for your ASN, use your RIR's RPKI tooling to confirm its provider list includes AS13335. You can keep other authorized providers. Publishing an ASPA is optional.
+
+### Queue validation
+
+After publishing the required ownership tokens and updating any ASPA, use the [Validate Prefix endpoint](/api/resources/addressing/subresources/prefixes/methods/validate/) to queue validation:
+
+<APIRequest
+	path="/accounts/{account_id}/addressing/prefixes/{prefix_id}/validate"
+	method="POST"
+/>
+
+Checks run asynchronously. Use the [Prefix Details endpoint](/api/resources/addressing/subresources/prefixes/methods/get/) to monitor the results. You do not need to submit repeated validation requests while checks are pending.
+
+The Validate Prefix endpoint is a write request, not a status check. It resets `irr_validation_state` and `rpki_validation_state` to `pending` and restarts the checks. Until the checks finish, Prefix Details returns `pending`.
+
+When all applicable checks pass, the `approved` field returns `"V"`. Checks include IRR, RPKI, prefix ownership, and, when applicable, ASN ownership and ASPA authorization. IRR validation also passes when `irr_validation_state` is `mismatch_less_specific`.
+
+After prefix ownership and any required ASN ownership checks return `valid`, you can remove the token from the IRR, reverse DNS, and `aut-num` records where you added it. Approval allows you to create service bindings. It does not advertise the prefix or activate traffic.
+
+If validation fails, refer to [Troubleshoot prefix validation](/byoip/troubleshooting/prefix-validation/), correct the reported issues, and queue validation again.
+
+### Optional: Delegate the prefix
+
+You can let another Cloudflare account use all or part of the prefix. To create a delegation, refer to [Delegate a prefix](/byoip/delegate-a-prefix/). To learn how delegations work, refer to [Prefix delegations](/byoip/concepts/prefix-delegations/).
+
+:::note
+Only the account that owns the prefix can create and manage service bindings. This is also true for IP addresses that you delegate to another account.
+:::
+
+## 2. Create service bindings
+
+Service bindings determine which Cloudflare service receives traffic destined for an IP address in your prefix. Configure service bindings while the prefix is withdrawn.
+
+### Create the default service binding
+
+Each prefix requires a default service binding that covers the entire prefix. Cloudflare uses this binding for any IP address that does not have a more-specific binding.
+
+<Steps>
+
+1. Use the [List Services endpoint](/api/resources/addressing/subresources/services/methods/list/) to find the `id` of the service that will receive traffic by default.
+2. If necessary, use the [List Prefixes endpoint](/api/resources/addressing/subresources/prefixes/methods/list/) to find the prefix `id`.
+3. Use the [Create Service Binding endpoint](/api/resources/addressing/subresources/prefixes/subresources/service_bindings/methods/create/) to bind the entire prefix to the default service.
+
+   <APIRequest
+   	path="/accounts/{account_id}/addressing/prefixes/{prefix_id}/bindings"
+   	method="POST"
+   	json={{
+   		cidr: "203.0.113.0/24",
+   		service_id: "<DEFAULT_SERVICE_ID>",
+   	}}
+   />
+
+</Steps>
+
+:::note[BGP prefix provisioning]
+Cloudflare automatically creates a corresponding BGP prefix in a withdrawn state. Provisioning takes about five hours. Wait until provisioning is complete before you advertise the BGP prefix.
+:::
+
+:::note[Magic Transit]
+If the default service binding is Magic Transit, Cloudflare unlocks the BGP prefix only after your account has a Magic Transit static route that covers the prefix. Until then, the state of the service binding is `magic_transit_route_missing`. Refer to [Unlock a prefix onboarded with self-serve BYOIP](/magic-transit/get-started/#unlock-a-prefix-onboarded-with-self-serve-byoip).
+:::
+
+:::note[CDN egress]
+
+<Render file="service-bindings-cdn-egress" product="byoip" />
+:::
+
+### Optional: Create more-specific service bindings
+
+Create more-specific bindings to send selected addresses in the prefix to a different service, such as CDN or Spectrum. Refer to [Service bindings](/byoip/service-bindings/) for service-specific configuration requirements.
+
+Cloudflare recommends grouping contiguous IP addresses into the largest appropriate CIDR instead of creating a separate binding for each address.
+
+<Details header="Example">
+
+Suppose `203.0.113.0/24` uses Spectrum by default, but addresses `203.0.113.16` through `203.0.113.23` must use CDN. These eight contiguous addresses form `203.0.113.16/29`, so you can create one CDN binding for that CIDR.
+
+</Details>
+
+Use the [Create Service Binding endpoint](/api/resources/addressing/subresources/prefixes/subresources/service_bindings/methods/create/) to create the more-specific binding.
+
+<APIRequest
+	path="/accounts/{account_id}/addressing/prefixes/{prefix_id}/bindings"
+	method="POST"
+	json={{
+		cidr: "203.0.113.16/29",
+		service_id: "<SERVICE_ID>",
+	}}
+/>
+
+The initial provisioning state in the response is `provisioning`:
+
+```json title="Response" {9}
+{
+	"errors": [],
+	"messages": [],
+	"success": true,
+	"result": {
+		"cidr": "203.0.113.16/29",
+		"id": "<SERVICE_BINDING_ID>",
+		"provisioning": {
+			"state": "provisioning"
+		},
+		"service_id": "<SERVICE_ID>",
+		"service_name": "<SERVICE_NAME>"
+	}
+}
+```
+
+Creating or deleting a service binding takes four to six hours to propagate across Cloudflare's network. Use the [Get Service Binding endpoint](/api/resources/addressing/subresources/prefixes/subresources/service_bindings/methods/get/) to monitor its status. Wait until all bindings are active before you advertise the BGP prefix.
+
+:::note
+A Magic Transit service binding must cover the entire prefix. You cannot bind only part of a prefix to Magic Transit. To send some IP addresses in a Magic Transit prefix to CDN or Spectrum, create more-specific bindings for those IP addresses. For more information, refer to [Service binding scope](/byoip/service-bindings/#scope).
+:::
+
+## 3. Advertise the BGP prefix
+
+Cloudflare creates the BGP prefix in a withdrawn state. While it is withdrawn, you can configure service bindings, but you cannot create an address map that uses its IP addresses.
+
+After the default binding and any more-specific bindings are active, advertise the prefix:
+
+<Steps>
+
+1. Use the [List BGP Prefixes endpoint](/api/resources/addressing/subresources/prefixes/subresources/bgp_prefixes/methods/list/) to get the BGP prefix `id`.
+
+2. Use the [Update BGP Prefix endpoint](/api/resources/addressing/subresources/prefixes/subresources/bgp_prefixes/methods/edit/) to advertise the prefix.
+
+   <APIRequest
+   	path="/accounts/{account_id}/addressing/prefixes/{prefix_id}/bgp/prefixes/{bgp_prefix_id}"
+   	method="PATCH"
+   	json={{
+   		on_demand: { advertised: true },
+   	}}
+   />
+
+</Steps>
+
+Confirm that the prefix is advertised before proceeding. Route propagation across the global Internet can take several minutes.
+
+:::caution
+Before you advertise a production prefix, make sure that its service bindings and service-specific configuration are complete. Advertising an incomplete configuration can disrupt traffic to the prefix.
+:::
+
+## 4. Configure address maps for CDN
+
+If the prefix will be used for CDN ingress, create an address map after the BGP prefix is advertised. An address map determines which BYOIP addresses Cloudflare returns for proxied DNS records in an account or zone.
+
+<Steps>
+
+1. Confirm that the BGP prefix is advertised and that the CDN service binding is active.
+
+2. Create an [address map](/byoip/address-maps/setup/) containing the BYOIP addresses that Cloudflare should return.
+
+3. Associate the address map with the appropriate account or zones.
+
+4. Verify that DNS queries for proxied hostnames return the expected BYOIP addresses before moving production traffic.
+
+</Steps>
+
+Address maps are not required for prefixes used only with services that do not use Cloudflare's proxied DNS responses. For more information, refer to [About address maps](/byoip/address-maps/).

@@ -1,0 +1,9 @@
+---
+{}
+---
+
+:::note[Connect to remote Browser Run during local development]
+
+By default, local development runs Puppeteer, Playwright, CDP, and `.quickAction()` against local Chrome. To connect to Cloudflare's managed Browser Run service instead, set `dev: { remote: true }` on `bindings.browser()` in `cloudflare.config.ts` (or `"remote": true` on the browser binding in Wrangler configuration). For more information, refer to [remote bindings](/workers/local-development/#remote-bindings).
+
+:::

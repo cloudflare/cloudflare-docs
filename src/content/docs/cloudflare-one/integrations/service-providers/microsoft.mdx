@@ -1,0 +1,122 @@
+---
+pcx_content_type: how-to
+description: Microsoft Endpoint Manager in Zero Trust integrations.
+products:
+  - cloudflare-one
+title: Microsoft Endpoint Manager
+tags:
+  - Microsoft
+sidebar:
+  order: 4
+---
+
+import { Render, Steps, TabItem, Tabs } from "~/components";
+
+<Render
+	file="posture/service-provider-intro"
+	params={{ one: "Microsoft" }}
+	product="cloudflare-one"
+/>
+
+## Prerequisites
+
+Device posture with Microsoft Endpoint Manager requires:
+
+- An Intune license
+- Microsoft Endpoint Manager is managing the device.
+- <Render
+  	file="posture/prereqs-warp-is-deployed"
+  	product="cloudflare-one"
+  	params={{
+  		name: "Service providers",
+  		link: "/cloudflare-one/integrations/service-providers/",
+  	}}
+  />
+
+:::note
+Linux devices are not supported. Microsoft Intune does not collect hardware details, including serial numbers, for Linux devices. Cloudflare matches devices using serial numbers, so posture checks return empty results for Linux.
+
+Refer to Microsoft's [device details](https://learn.microsoft.com/en-us/intune/device-management/inventory-and-status/device-details) documentation.
+:::
+
+## 1. Obtain Microsoft Graph settings
+
+The following values are required:
+
+- Client secret
+- Application (client) ID
+- Direct (tenant) ID
+
+To retrieve those values:
+
+1. Log in to your Microsoft Dashboard.
+2. Go to **App Registrations** and select **New Registrations**.
+3. Copy the `Application (client) ID` value to a safe place. This will be your Client ID.
+4. Copy the `Directory (tenant) ID` value to a safe place. This will be your Customer ID.
+5. Go to **Certificates & Secrets** and select **New client secret**.
+6. Fill in a description and how long the secret should be valid.
+7. After completing the form, immediately copy the resulting secret. This will be your Client Secret.
+8. Go to **API Permissions** and select **Add permission**.
+9. Select **Microsoft Graph**.
+10. Select **Application permissions**.
+11. Add `DeviceManagementManagedDevices.Read.All`.
+12. If the permission status shows **Not granted**, select **Grant admin consent**.
+
+## 2. Add Intune as a service provider
+
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Dashboard">
+
+<Render
+	file="posture/add-service-provider"
+	product="cloudflare-one"
+	params={{ provider: "Microsoft Endpoint Manager" }}
+/>
+
+5. Enter the **Client ID**, **Client secret** and **Customer ID** as you noted down above.
+6. Select a **Polling frequency** for how often Cloudflare One should query Microsoft Graph API for information.
+7. Select **Test and save**.
+
+</TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+Install the [Cloudflare CLI (`cf`)](/cf/get-started/) and sign in with `cf auth login`, or set `CLOUDFLARE_API_TOKEN` to an API token with **Zero Trust Write** permission.
+
+<Steps>
+1. Save the client secret to a file named `client-secret.txt` so the value does not appear in your shell history. `cf` sends the file contents exactly, so make sure the file does not end with a newline. Then add the service provider with [`cf zero-trust devices posture integrations create`](/cloudflare-one/team-and-resources/devices/cli-commands/#cf-zero-trust-devices-posture-integrations-create):
+
+   ```sh
+   cf zero-trust devices posture integrations create \
+     --name "Microsoft Intune" \
+     --type intune \
+     --integration-config-client-id "<CLIENT_ID>" \
+     --integration-config-client-secret="$(cat client-secret.txt)" \
+     --integration-config-customer-id "<CUSTOMER_ID>" \
+     --interval 1h
+   rm client-secret.txt
+   ```
+
+   - `--integration-config-client-id`: The Application (client) ID.
+   - `--integration-config-client-secret`: The client secret, read from `client-secret.txt`.
+   - `--integration-config-customer-id`: The Directory (tenant) ID.
+   - `--interval`: The **Polling frequency**, in minutes (`m`) or hours (`h`), for example `30m` or `1h`.
+
+2. Note the `id` in the output. `create` tests the credentials before it saves the integration, and returns an error if Cloudflare cannot reach the service provider.
+</Steps>
+
+</TabItem>
+</Tabs>
+
+## 3. Configure the posture check
+
+<Render
+	file="posture/configure-posture-check"
+	product="cloudflare-one"
+	params={{ one: "Microsoft Endpoint Manager" }}
+/>
+
+## Device posture attributes
+
+The Microsoft Endpoint Manager device posture check relies on information from the Microsoft Graph API. Refer to Microsoft's [ComplianceState](https://docs.microsoft.com/en-us/graph/api/resources/intune-devices-compliancestate?view=graph-rest-1.0) and [List managedDevices](https://docs.microsoft.com/en-us/graph/api/intune-devices-manageddevice-list?view=graph-rest-1.0) documentation for a list of properties returned by the API.
+
+To learn more about how to control ComplianceState, refer to Microsoft's [compliance policies guide](https://docs.microsoft.com/en-us/mem/intune/protect/device-compliance-get-started).

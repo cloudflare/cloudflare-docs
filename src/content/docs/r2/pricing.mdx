@@ -1,18 +1,19 @@
 ---
 pcx_content_type: concept
 title: Pricing
+description: R2 pricing for storage, Class A and Class B operations, and free tier details.
 sidebar:
   order: 13
+products:
+  - r2
 ---
-
-import { InlineBadge } from "~/components";
 
 R2 charges based on the total volume of data stored, along with two classes of operations on that data:
 
 1. [Class A operations](#class-a-operations) which are more expensive and tend to mutate state.
 2. [Class B operations](#class-b-operations) which tend to read existing state.
 
-For the Infrequent Access storage class, [data retrieval](#data-retrieval) fees apply. There are no charges for egress bandwidth for any storage class.
+For the Infrequent Access storage class, [data retrieval](#data-retrieval) fees apply. There are no charges for egress for any storage class.
 
 All included usage is on a monthly basis.
 
@@ -24,13 +25,27 @@ To learn about potential cost savings from using R2, refer to the [R2 pricing ca
 
 ## R2 pricing
 
-|                                    | Standard storage         | Infrequent Access storage <InlineBadge preset="beta" /> |
-| ---------------------------------- | ------------------------ | ------------------------------------------------------- |
-| Storage                            | $0.015 / GB-month        | $0.01 / GB-month                                        |
-| Class A Operations                 | $4.50 / million requests | $9.00 / million requests                                |
-| Class B Operations                 | $0.36 / million requests | $0.90 / million requests                                |
-| Data Retrieval (processing)        | None                     | $0.01 / GB                                              |
-| Egress (data transfer to Internet) | Free [^1]                | Free [^1]                                               |
+:::note[Standard storage pricing change]
+R2 Standard storage pricing is changing from $0.015 / GB-month to $0.0185 / GB-month:
+
+- **New pay-as-you-go subscriptions:** If you subscribe or re-subscribe on or after January 1, 2027, you pay $0.0185 / GB-month from the start.
+- **Existing pay-as-you-go subscriptions:** If your subscription started before January 1, 2027, you keep the $0.015 / GB-month rate until March 15, 2027, then pay $0.0185 / GB-month.
+- **Contract customers:** Your current contract rates stay the same until your contract renews.
+
+All other R2 rates stay the same, and egress remains free.
+:::
+
+|                                    | Standard storage         | Infrequent Access storage |
+| ---------------------------------- | ------------------------ | ------------------------- |
+| Storage                            | $0.0185 / GB-month       | $0.01 / GB-month          |
+| Class A Operations                 | $4.50 / million requests | $9.00 / million requests  |
+| Class B Operations                 | $0.36 / million requests | $0.90 / million requests  |
+| Data Retrieval (processing)        | None                     | $0.01 / GB                |
+| Egress (data transfer to Internet) | Free [^1]                | Free [^1]                 |
+| Bandwidth | Default: up to 100 Gbps upload and 100 Gbps download per account [^2] | Default: up to 100 Gbps upload and 100 Gbps download per account [^2] |
+| Buckets per account | First 100,000 included + $0.10 per additional bucket per month | First 100,000 included + $0.10 per additional bucket per month |
+
+The bucket allowance is shared across all storage classes and applies regardless of your Workers plan. Refer to [R2 limits](/r2/platform/limits/) for bucket creation limits and how to request a limit increase.
 
 :::caution[Billable unit rounding]
 Cloudflare rounds up your usage to the next billing unit.
@@ -40,7 +55,7 @@ For example:
 - If you have performed one million and one operations, you will be billed for two million operations.
 - If you have used 1.1 GB-month, you will be billed for 2 GB-month.
 - If you have retrieved data (for infrequent access storage) for 1.1 GB, you will be billed for 2 GB.
-:::
+  :::
 
 ### Free tier
 
@@ -65,7 +80,7 @@ For example:
 
 - Storing 1 GB constantly for 30 days will be charged as 1 GB-month.
 - Storing 3 GB constantly for 30 days will be charged as 3 GB-month.
-- Storing 1 GB for 5 days, then 3 GB for the remaining 25 days will be charged as `1 GB * 5/30 month + 3 GB * 25/30 month = 2.66 GB-month`
+- Storing 1 GB for 5 days and 3 GB for the remaining 25 days uses approximately 2.67 GB-month (`(1 GB × 5 + 3 GB × 25) / 30`). Cloudflare rounds this up to 3 GB-month before applying included usage and rates.
 
 For objects stored in Infrequent Access storage, you will be charged for the object for the minimum storage duration even if the object was deleted or moved before the duration specified.
 
@@ -81,6 +96,17 @@ Class B Operations include `HeadBucket`, `HeadObject`, `GetObject`, `UsageSummar
 
 Free operations include `DeleteObject`, `DeleteBucket` and `AbortMultipartUpload`.
 
+### Bandwidth
+
+Each Cloudflare account has a default R2 bandwidth limit of up to 100 Gbps for uploads and 100 Gbps for downloads. For more details, refer to [R2 bandwidth limits](/r2/platform/limits/#bandwidth).
+
+If your workload needs faster throughput for data ingestion or delivery, high-bandwidth options are available:
+
+- **Reserved bandwidth:** Guaranteed bandwidth through dedicated network links, reserved for your usage. Dedicated network links are available in increments of 100 Gbps.
+- **Higher bandwidth limit:** [Request a higher R2 bandwidth limit](/r2/platform/limits/#request-a-bandwidth-increase) across locations in Cloudflare's shared network.
+
+For reserved bandwidth, contact the [Cloudflare Sales team](https://www.cloudflare.com/plans/enterprise/contact/) or your account team.
+
 ### Data retrieval
 
 Data retrieval fees apply when you access or retrieve data from the Infrequent Access storage class. This includes any time objects are read or copied.
@@ -89,16 +115,16 @@ Data retrieval fees apply when you access or retrieve data from the Infrequent A
 
 For objects stored in Infrequent Access storage, you will be charged for the object for the minimum storage duration even if the object was deleted, moved, or replaced before the specified duration.
 
-| Storage class                                          | Minimum storage duration |
-| ------------------------------------------------------ | ------------------------ |
-| Standard storage                                       | None                     |
-| Infrequent Access storage<InlineBadge preset="beta" /> | 30 days                  |
+| Storage class             | Minimum storage duration |
+| ------------------------- | ------------------------ |
+| Standard storage          | None                     |
+| Infrequent Access storage | 30 days                  |
 
-## R2 Data Catalog pricing
+<a id="r2-data-catalog-pricing"></a>
 
-R2 Data Catalog is in **public beta**, and any developer with an [R2 subscription](/r2/pricing/) can start using it. Currently, outside of standard R2 storage and operations, you will not be billed for your use of R2 Data Catalog. We will provide at least 30 days' notice before we make any changes or start charging for usage.
+## Basin Catalog pricing
 
-To learn more about our thinking on future pricing, refer to the [R2 Data Catalog announcement blog](https://blog.cloudflare.com/r2-data-catalog-public-beta).
+Basin Catalog charges for catalog operations and compaction data processed, in addition to standard R2 storage and operations. For full details, refer to [Basin Catalog pricing](/basin-catalog/platform/pricing/).
 
 ## Data migration pricing
 
@@ -120,29 +146,31 @@ To learn about potential cost savings from using R2, refer to the [R2 pricing ca
 
 ## R2 billing examples
 
+[R2 Standard storage pricing is increasing](/changelog/post/2026-12-08-r2-pricing-update/) to $0.0185 / GB-month on January 1, 2027, and these examples use the new rate. Existing pay-as-you-go subscriptions move to the new rate on March 15, 2027.
+
 ### Standard storage example
 
 If a user writes 1,000 objects in R2 **Standard storage** for 1 month with an average size of 1 GB and reads each object 1,000 times during the month, the estimated cost for the month would be:
 
-|                             | Usage                                                         | Free Tier    | Billable Quantity | Price       |
-| --------------------------- | ------------------------------------------------------------- | ------------ | ----------------- | ----------- |
-| Storage                     | (1,000 objects) \* (1 GB per object) = 1,000 GB-months        | 10 GB-months | 990 GB-months     | $14.85      |
-| Class A Operations          | (1,000 objects) \* (1 write per object) = 1,000 writes        | 1 million    | 0                 | $0.00       |
-| Class B Operations          | (1,000 objects) \* (1,000 reads per object) = 1 million reads | 10 million   | 0                 | $0.00       |
-| Data retrieval (processing) | (1,000 objects) \* (1 GB per object) = 1,000 GB               | NA         | None              | $0.00       |
-| **TOTAL**                   |                                                               |              |                   | **$14.85**  |
+|                             | Usage                                                         | Free Tier    | Billable Quantity | Price      |
+| --------------------------- | ------------------------------------------------------------- | ------------ | ----------------- | ---------- |
+| Storage                     | (1,000 objects) \* (1 GB per object) = 1,000 GB-months        | 10 GB-months | 990 GB-months     | $18.32     |
+| Class A Operations          | (1,000 objects) \* (1 write per object) = 1,000 writes        | 1 million    | 0                 | $0.00      |
+| Class B Operations          | (1,000 objects) \* (1,000 reads per object) = 1 million reads | 10 million   | 0                 | $0.00      |
+| Data retrieval (processing) | (1,000 objects) \* (1 GB per object) = 1,000 GB               | NA           | None              | $0.00      |
+| **TOTAL**                   |                                                               |              |                   | **$18.32** |
 
 ### Infrequent access example
 
-If a user writes 1,000 objects in R2 Infrequent Access storage with an average size of 1 GB, stores them for 5 days, and then deletes them (delete operations are free), and during those 5 days each object is read 1,000 times, the estimated cost for the month would be:
+If a user writes 1,000 objects in R2 Infrequent Access storage with an average size of 1 GB, stores them for 5 days, and then deletes them (delete operations are free), and during those 5 days each object is read in full directly from R2 1,000 times, the estimated cost for the month would be:
 
-|                             | Usage                                                         | Free Tier    | Billable Quantity | Price       |
-| --------------------------- | ------------------------------------------------------------- | ------------ | ----------------- | ----------- |
-| Storage                     | (1,000 objects) \* (1 GB per object) = 1,000 GB-months        | NA           | 1,000 GB-months   | $10.00      |
-| Class A Operations          | (1,000 objects) \* (1 write per object) = 1,000 writes        | NA           | 1,000             | $9.00       |
-| Class B Operations          | (1,000 objects) \* (1,000 reads per object) = 1 million reads | NA           | 1 million         | $0.90       |
-| Data retrieval (processing) | (1,000 objects) \* (1 GB per object) = 1,000 GB               | NA           | 1,000 GB          | $10.00      |
-| **TOTAL**                   |                                                               |              |                   | **$29.90**  |
+|                             | Usage                                                         | Free Tier | Billable Quantity | Price      |
+| --------------------------- | ------------------------------------------------------------- | --------- | ----------------- | ---------- |
+| Storage                     | (1,000 objects) \* (1 GB per object) = 1,000 GB-months        | NA        | 1,000 GB-months   | $10.00     |
+| Class A Operations          | (1,000 objects) \* (1 write per object) = 1,000 writes        | NA        | 1,000             | $9.00      |
+| Class B Operations          | (1,000 objects) \* (1,000 reads per object) = 1 million reads | NA        | 1 million         | $0.90      |
+| Data retrieval (processing) | (1,000 objects) \* (1,000 reads per object) \* (1 GB per read) = 1,000,000 GB               | NA        | 1,000,000 GB          | $10,000.00     |
+| **TOTAL**                   |                                                               |           |                   | **$10,019.90** |
 
 Note that the minimal storage duration for infrequent access storage is 30 days, which means the billable quantity is 1,000 GB-months, rather than 167 GB-months.
 
@@ -159,12 +187,23 @@ If a user writes 100,000 files with an average size of 100 KB object and reads 1
 
 ## Cloudflare billing policy
 
-To learn more about how usage is billed, refer to [Cloudflare Billing Policy](/billing/billing-policy/).
+To learn more about how usage is billed, refer to [Cloudflare Billing Policy](/billing/understand/billing-policy/).
 
 ## Frequently asked questions
 
-### Will I be charged for unauthorized requests to my R2 bucket?
+### Will I be charged for failed requests to my R2 bucket?
 
-No. You are not charged for operations when the caller does not have permission to make the request (HTTP 401 `Unauthorized` response status code).
+Requests that fail during authentication or authorization are not charged. This includes:
+
+- HTTP 401 (`Unauthorized`) — missing or invalid credentials.
+- HTTP 403 when caused by an authentication failure such as `SignatureDoesNotMatch`, `ExpiredRequest`, or `RequestTimeTooSkewed`.
+- HTTP 403 (`AccessDenied`) when valid credentials do not have permission to perform the operation.
+
+Some requests that pass authentication and authorization but fail for other reasons are counted and billed according to the operation's class. For example:
+
+- A `PutObject` returning HTTP 412 (`PreconditionFailed`) due to a conditional header like `If-None-Match` counts as a Class A operation.
+- A `PutObject` returning HTTP 400 (`BadDigest`) due to a mismatched `Content-MD5` counts as a Class A operation.
 
 [^1]: Egressing directly from R2, including via the [Workers API](/r2/api/workers/), [S3 API](/r2/api/s3/), and [`r2.dev` domains](/r2/buckets/public-buckets/#enable-managed-public-access) does not incur data transfer (egress) charges and is free. If you connect other metered services to an R2 bucket, you may be charged by those services.
+
+[^2]: The bandwidth limit is shared across all storage classes in an account. For faster throughput options, including reserved bandwidth and higher bandwidth limits, refer to [Bandwidth](#bandwidth).

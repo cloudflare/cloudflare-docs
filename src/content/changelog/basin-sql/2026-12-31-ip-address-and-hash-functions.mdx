@@ -1,0 +1,33 @@
+---
+title: Basin SQL adds IP address and hash functions
+description: Validate, normalize, and filter IP addresses and compute XXH3 hashes in Basin SQL queries.
+products:
+  - basin-sql
+  - basin
+date: 2026-12-31
+---
+
+[Basin SQL](/basin-sql/) now supports functions for IP addresses and XXH3 hashes. You can filter and group network data, such as request logs, without complex and fragile parsing logic.
+
+The new functions are:
+
+- `ip_in_cidr`: Checks whether an address is in a CIDR range
+- `ip_is_private`: Checks whether an address is private
+- `ip_normalize`: Converts an address to its canonical text form
+- `ip_version`: Returns `4` or `6`
+- `is_ipv4`: Checks whether a string is a valid IPv4 address
+- `is_ipv6`: Checks whether a string is a valid IPv6 address
+- `xxh3`: Returns the 64-bit non-cryptographic XXH3 hash of a string
+
+The IP functions accept IPv4 and IPv6 addresses stored as strings. For example, this query counts requests per normalized address in a CIDR range:
+
+```sql
+SELECT ip_normalize(client_ip) AS ip, COUNT(*) AS requests
+FROM my_namespace.access_logs
+WHERE ip_in_cidr(client_ip, '2001:db8::/32')
+GROUP BY ip_normalize(client_ip)
+ORDER BY requests DESC
+LIMIT 10
+```
+
+For details and examples, refer to [Network functions](/basin-sql/sql-reference/scalar-functions/#network-functions) and [Hash functions](/basin-sql/sql-reference/scalar-functions/#hash-functions).

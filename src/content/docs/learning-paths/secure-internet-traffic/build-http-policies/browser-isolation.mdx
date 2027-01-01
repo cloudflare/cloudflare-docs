@@ -3,6 +3,13 @@ title: Configure Browser Isolation
 pcx_content_type: learning-unit
 sidebar:
   order: 4
+description: Set up Remote Browser Isolation.
+products:
+  - gateway
+  - cloudflare-one
+  - dlp
+  - casb
+  - browser-isolation
 ---
 
 import { GlossaryDefinition, TabItem, Tabs, APIRequest } from "~/components";
@@ -25,7 +32,7 @@ You can control potential risk and shape user behavior without applying heavy-ha
 
 <Tabs syncKey="dashPlusAPI"> <TabItem label="Dashboard">
 
-1. In [Zero Trust](https://one.dash.cloudflare.com/), go to **Gateway** > **Firewall policies**.
+1. In the [Cloudflare dashboard](https://dash.cloudflare.com/), go to **Zero Trust** > **Traffic controls** > **Firewall policies**.
 
 2. In the **HTTP** tab, select **Add a policy**.
 
@@ -99,9 +106,9 @@ In this context, if some traffic is unknown to your organization, Cloudflare wil
 
 - Block security risks:
 
-  | Selector       | Operator | Value                | Action |
-  | -------------- | -------- | -------------------- | ------ |
-  | Security Risks | in       | _All Security Risks_ | Block  |
+  | Selector            | Operator | Value                | Action |
+  | ------------------- | -------- | -------------------- | ------ |
+  | Security Categories | in       | _All Security Risks_ | Block  |
 
 - Isolate all other traffic:
 
@@ -143,7 +150,7 @@ In this context, if some traffic is unknown to your organization, Cloudflare wil
 		name: "Block security risks",
 		precedence: 0,
 		traffic:
-			"http.request.uri.security_category in {68 178 80 83 176 175 117 131 134 151 153}",
+			"any(http.request.uri.security_category[*] in {68 178 80 83 176 175 117 131 134 151 153})",
 		rule_settings: {
 			block_page_enabled: false,
 			block_reason: "",

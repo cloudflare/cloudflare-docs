@@ -1,5 +1,6 @@
 ---
-title: Hyperdrive
+title: Hyperdrive (Postgres & MySQL)
+description: Accelerate access to your existing databases from Cloudflare Workers with Hyperdrive's global connection pooling and query caching.
 order: 0
 
 pcx_content_type: overview
@@ -8,18 +9,20 @@ sidebar:
 head:
   - tag: title
     content: Overview
+products:
+  - hyperdrive
 ---
 
 import {
 	CardGrid,
 	Description,
 	Feature,
+	LinkButton,
 	LinkTitleCard,
 	Plan,
 	RelatedProduct,
-	Tabs,
-	TabItem,
-	LinkButton,
+	TypeScriptExample,
+	WranglerConfig,
 } from "~/components";
 
 <Description>
@@ -32,125 +35,169 @@ Turn your existing regional database into a globally distributed database.
 
 Hyperdrive is a service that accelerates queries you make to existing databases, making it faster to access your data from across the globe from [Cloudflare Workers](/workers/), irrespective of your users' location.
 
-Hyperdrive supports any Postgres or MySQL database, including those hosted on AWS, Google Cloud, Azure, Neon and PlanetScale. Hyperdrive also supports Postgres-compatible databases like CockroachDB and Timescale.
+Hyperdrive supports any Postgres or MySQL database, including those hosted on AWS, Google Cloud, Azure, Supabase, Neon, and PlanetScale. Hyperdrive also supports Postgres-compatible databases like CockroachDB and Timescale.
 You do not need to write new code or replace your favorite tools: Hyperdrive works with your existing code and tools you use.
 
-Use Hyperdrive's connection string from your Cloudflare Workers application with your existing Postgres drivers and object-relational mapping (ORM) libraries:
+Use Hyperdrive's connection details from your Cloudflare Workers application with your existing database drivers and object-relational mapping (ORM) libraries.
 
-<Tabs>
-	<TabItem label="PostgreSQL">
-	<Tabs>
-	<TabItem label="index.ts">
+## Examples
+
+### PostgreSQL
+
+<TypeScriptExample filename="src/index.ts">
 ```ts
-import postgres from 'postgres';
+import { Client } from "pg";
 
 export default {
 	async fetch(request, env, ctx): Promise<Response> {
-		// Hyperdrive provides a unique generated connection string to connect to
-		// your database via Hyperdrive that can be used with your existing tools
-		const sql = postgres(env.HYPERDRIVE.connectionString);
+		// Create a new client instance for each request. Hyperdrive maintains the
+		// underlying database connection pool, so creating a new client is fast.
+		const client = new Client({
+			connectionString: env.HYPERDRIVE.connectionString,
+		});
 
-    	try {
-    		// Sample SQL query
-    		const results = await sql`SELECT * FROM pg_tables`;
-    		return Response.json(results);
-    	} catch (e) {
-    		return Response.json({ error: e instanceof Error ? e.message : e }, { status: 500 });
-    	}
-    },
+		try {
+			// Connect to the database
+			await client.connect();
+			// Sample SQL query
+			const result = await client.query("SELECT * FROM pg_tables");
 
+			return Response.json(result.rows);
+		} catch (e) {
+			return Response.json(
+				{ error: e instanceof Error ? e.message : e },
+				{ status: 500 },
+			);
+		}
+	},
 } satisfies ExportedHandler<{ HYPERDRIVE: Hyperdrive }>;
-
 ```
+</TypeScriptExample>
 
-    </TabItem>
-    <TabItem label="wrangler.jsonc">
-```json
-	{
-		"$schema": "node_modules/wrangler/config-schema.json",
-		"name": "WORKER-NAME",
-		"main": "src/index.ts",
-		"compatibility_date": "2025-02-04",
-		"compatibility_flags": [
-			"nodejs_compat"
-		],
-		"observability": {
-			"enabled": true
+<WranglerConfig
+	cfConfig={`import { bindings, defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "worker-name",
+		entrypoint,
+		compatibilityDate: "$today",
+		observability: {
+			enabled: true,
 		},
-		"hyperdrive": [
-			{
-				"binding": "HYPERDRIVE",
-				"id": "<YOUR_HYPERDRIVE_ID>",
-				"localConnectionString": "<ENTER_LOCAL_CONNECTION_STRING_FOR_LOCAL_DEVELOPMENT_HERE>"
-			}
-		]
-	}
+		env: {
+			HYPERDRIVE: bindings.hyperdrive({
+				id: "<YOUR_HYPERDRIVE_ID>",
+				dev: {
+					connectionString: "<ENTER_LOCAL_CONNECTION_STRING_FOR_LOCAL_DEVELOPMENT_HERE>",
+				},
+			}),
+		},
+	},
+});`}
+>
+```jsonc
+{
+	"$schema": "./node_modules/wrangler/config-schema.json",
+	"name": "worker-name",
+	"main": "src/index.ts",
+	"upload_source_maps": true,
+	"compatibility_date": "$today",
+	"compatibility_flags": ["nodejs_compat"],
+	"observability": {
+		"enabled": true
+	},
+	"hyperdrive": [
+		{
+			"binding": "HYPERDRIVE",
+			"id": "<YOUR_HYPERDRIVE_ID>",
+			"localConnectionString": "<ENTER_LOCAL_CONNECTION_STRING_FOR_LOCAL_DEVELOPMENT_HERE>"
+		}
+	]
+}
 ```
+</WranglerConfig>
 
-</TabItem>
-</Tabs>
-</TabItem>
-<TabItem label="MySQL">
-	<Tabs>
-	<TabItem label="index.ts">
+### MySQL
+
+<TypeScriptExample filename="src/index.ts">
 ```ts
-import { createConnection  } from 'mysql2/promise';
+import { createConnection } from "mysql2/promise";
 
 export default {
-  async fetch(request, env, ctx): Promise<Response> {
-    const connection = await createConnection({
-		 host: env.HYPERDRIVE.host,
-		 user: env.HYPERDRIVE.user,
-		 password: env.HYPERDRIVE.password,
-		 database: env.HYPERDRIVE.database,
-		 port: env.HYPERDRIVE.port,
+	async fetch(request, env, ctx): Promise<Response> {
+		// Create a new connection on each request. Hyperdrive maintains the
+		// underlying database connection pool, so creating a new connection is fast.
+		const connection = await createConnection({
+			host: env.HYPERDRIVE.host,
+			user: env.HYPERDRIVE.user,
+			password: env.HYPERDRIVE.password,
+			database: env.HYPERDRIVE.database,
+			port: env.HYPERDRIVE.port,
 
-     // This is needed to use mysql2 with Workers
-     // This configures mysql2 to use static parsing instead of eval() parsing (not available on Workers)
-     disableEval: true
-  });
+			// Required to use mysql2 with Workers.
+			// Configures mysql2 to use static parsing instead of eval() parsing.
+			disableEval: true,
+		});
 
-  const [results, fields] = await connection.query('SHOW tables;');
+		const [results, fields] = await connection.query("SHOW tables;");
 
-  return new Response(JSON.stringify({ results, fields }), {
-    headers: {
-      'Content-Type': 'application/json',
-      'Access-Control-Allow-Origin': '\*',
-    },
-  });
-}} satisfies ExportedHandler<Env>;
-
+		return new Response(JSON.stringify({ results, fields }), {
+			headers: {
+				"Content-Type": "application/json",
+				"Access-Control-Allow-Origin": "*",
+			},
+		});
+	},
+} satisfies ExportedHandler<{ HYPERDRIVE: Hyperdrive }>;
 ```
+</TypeScriptExample>
 
-    </TabItem>
-    <TabItem label="wrangler.jsonc">
-```json
-	{
-		"$schema": "node_modules/wrangler/config-schema.json",
-		"name": "WORKER-NAME",
-		"main": "src/index.ts",
-		"compatibility_date": "2025-02-04",
-		"compatibility_flags": [
-			"nodejs_compat"
-		],
-		"observability": {
-			"enabled": true
+<WranglerConfig
+	cfConfig={`import { bindings, defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "worker-name",
+		entrypoint,
+		compatibilityDate: "$today",
+		observability: {
+			enabled: true,
 		},
-		"hyperdrive": [
-			{
-				"binding": "HYPERDRIVE",
-				"id": "<YOUR_HYPERDRIVE_ID>",
-				"localConnectionString": "<ENTER_LOCAL_CONNECTION_STRING_FOR_LOCAL_DEVELOPMENT_HERE>"
-			}
-		]
-	}
+		env: {
+			HYPERDRIVE: bindings.hyperdrive({
+				id: "<YOUR_HYPERDRIVE_ID>",
+				dev: {
+					connectionString: "<ENTER_LOCAL_CONNECTION_STRING_FOR_LOCAL_DEVELOPMENT_HERE>",
+				},
+			}),
+		},
+	},
+});`}
+>
+```jsonc
+{
+	"$schema": "./node_modules/wrangler/config-schema.json",
+	"name": "worker-name",
+	"main": "src/index.ts",
+	"upload_source_maps": true,
+	"compatibility_date": "$today",
+	"compatibility_flags": ["nodejs_compat"],
+	"observability": {
+		"enabled": true
+	},
+	"hyperdrive": [
+		{
+			"binding": "HYPERDRIVE",
+			"id": "<YOUR_HYPERDRIVE_ID>",
+			"localConnectionString": "<ENTER_LOCAL_CONNECTION_STRING_FOR_LOCAL_DEVELOPMENT_HERE>"
+		}
+	]
+}
 ```
-
-</TabItem>
-</Tabs>
-
-</TabItem>
-</Tabs>
+</WranglerConfig>
 
 <LinkButton href="/hyperdrive/get-started/">Get started</LinkButton>
 
@@ -176,7 +223,7 @@ Hyperdrive allows you to connect to any MySQL database.
 
 </Feature>
 
-<Feature header="Query Caching" href="/hyperdrive/configuration/query-caching/" cta="Learn about Query Caching">
+<Feature header="Query Caching" href="/hyperdrive/concepts/query-caching/" cta="Learn about Query Caching">
 
 Default-on caching for your most popular queries executed against your database.
 
@@ -188,13 +235,7 @@ Default-on caching for your most popular queries executed against your database.
 
 <RelatedProduct header="Workers" href="/workers/" product="workers">
 
-Build serverless applications and deploy instantly across the globe for exceptional performance, reliability, and scale.
-
-</RelatedProduct>
-
-<RelatedProduct header="Pages" href="/pages/" product="pages">
-
-Deploy dynamic front-end applications in record time.
+Build full-stack and serverless applications and deploy instantly across the globe for exceptional performance, reliability, and scale.
 
 </RelatedProduct>
 

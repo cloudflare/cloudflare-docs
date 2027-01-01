@@ -1,13 +1,13 @@
 ---
 {}
-
 ---
 
-import { Tabs, TabItem, Details, APIRequest } from '~/components';
+import { CURL, Details, Steps, TabItem, Tabs } from "~/components";
 
 <Tabs syncKey="dashPlusAPI"> <TabItem label="Dashboard">
 
-1. In [Zero Trust](https://one.dash.cloudflare.com), go to **Access** > **Service Auth** > **Service Tokens**.
+<Steps>
+1. In the [Cloudflare dashboard](https://dash.cloudflare.com/), go to **Zero Trust** > **Access controls** > **Service credentials** > **Service Tokens**.
 
 2. Select **Create Service Token**.
 
@@ -15,24 +15,55 @@ import { Tabs, TabItem, Details, APIRequest } from '~/components';
 
 4. Choose a **Service Token Duration**. This sets the expiration date for the token.
 
-5. Select **Generate token**. You will see the generated Client ID and Client Secret for the service token, as well as their respective request headers.
+5. (Optional) In **Tags**, select **Add tag** and enter a key-value pair, such as `environment: production`. You can add up to five tags.
 
-6. Copy the Client Secret.
+6. Select **Generate token**. You will see the generated Client ID and Client Secret for the service token, as well as their respective request headers.
+
+7. Copy the Client Secret.
 
    :::caution
    This is the only time Cloudflare Access will display the Client Secret. If you lose the Client Secret, you must generate a new service token.
    :::
+</Steps>
+
+</TabItem> <TabItem label="Cloudflare CLI (cf)">
+
+Install the [Cloudflare CLI (`cf`)](/cf/get-started/) and sign in with `cf auth login`, or set `CLOUDFLARE_API_TOKEN` to an API token with **Access: Service Tokens Write** permission.
+
+<Steps>
+1. Create the service token with [`cf zero-trust access service-tokens create`](/cloudflare-one/access-controls/cli-commands/#cf-zero-trust-access-service-tokens-create):
+
+   ```sh
+   cf zero-trust access service-tokens create \
+     --name "CI/CD token" \
+     --duration 8760h \
+     --tags '{"environment":"production"}'
+   ```
+
+   - `--duration`: The **Service Token Duration**, in hours, for example `8760h` for one year. Use `forever` for a token that does not expire. Defaults to `8760h`.
+   - `--tags`: (Optional) Up to five key-value tags.
+
+2. Copy the `client_id` and `client_secret` values in the output.
+
+   :::caution
+   This is the only time Cloudflare Access will display the Client Secret. If you lose the Client Secret, you must generate a new service token.
+   :::
+</Steps>
 
 </TabItem> <TabItem label="API">
 
 1. Make a `POST` request to the [Access Service Tokens](/api/resources/zero_trust/subresources/access/subresources/service_tokens/methods/create/) endpoint:
 
-	<APIRequest
-		path="/accounts/{account_id}/access/service_tokens"
+	<CURL
+		url="https://api.cloudflare.com/client/v4/accounts/{account_id}/access/service_tokens"
 		method="POST"
+		headers={{ Authorization: "Bearer $CLOUDFLARE_API_TOKEN" }}
 			json={{
 			name: "CI/CD token",
-			duration: "8760h"
+			duration: "8760h",
+			tags: {
+				environment: "production",
+			},
 		}}
 	/>
 

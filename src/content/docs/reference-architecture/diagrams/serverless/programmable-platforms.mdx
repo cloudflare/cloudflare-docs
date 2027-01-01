@@ -1,9 +1,7 @@
 ---
 title: Programmable Platforms
 pcx_content_type: reference-architecture-diagram
-products:
-  - workers-for-platforms
-  - KV
+products: [workers-for-platforms, kv]
 sidebar:
   order: 1
   label: Programmable Platforms
@@ -29,7 +27,7 @@ The Workers for Platforms architecture consists of several key components that w
 
 3. **Egress Control**: controlling outbound connections to ensure compliant behaviour.
 
-4. **Utilizing Storage & Data Resources**: leveraging databases & storage to build even richer end-user expierences at scale.
+4. **Utilizing Storage & Data Resources**: leveraging databases & storage to build even richer end-user experiences at scale.
 
 5. **Observability Tools**: Logging and metrics collection services to monitor platform performance and troubleshoot issues.
 
@@ -37,9 +35,9 @@ The Workers for Platforms architecture consists of several key components that w
 
 ![Figure 1: Workers for Platforms: Main Flow](~/assets/images/reference-architecture/programmable-platforms/programmable-platforms-1.svg "Figure 1: Workers for Platforms: Main Flow")
 
-1. **Client Request**: Send request from a client application to the platform's [Dynamic Dispatch Worker](/cloudflare-for-platforms/workers-for-platforms/reference/how-workers-for-platforms-works/#dynamic-dispatch-worker).
+1. **Client Request**: Send request from a client application to the platform's [Dynamic Dispatch Worker](/cloudflare-for-platforms/workers-for-platforms/how-workers-for-platforms-works/#dynamic-dispatch-worker).
 
-2. **Routing**: Identify the correct workload to execute and route the request to the respective [User Worker](/cloudflare-for-platforms/workers-for-platforms/reference/how-workers-for-platforms-works/#user-workers) in the [Dispatch Namespace](/cloudflare-for-platforms/workers-for-platforms/reference/how-workers-for-platforms-works/#dispatch-namespace). Each customer's workload runs in an isolated User Worker with its own resources and security boundaries.
+2. **Routing**: Identify the correct workload to execute and route the request to the respective [User Worker](/cloudflare-for-platforms/workers-for-platforms/how-workers-for-platforms-works/#user-workers) in the [Dispatch Namespace](/cloudflare-for-platforms/workers-for-platforms/how-workers-for-platforms-works/#dispatch-namespace). Each customer's workload runs in an isolated User Worker with its own resources and security boundaries.
 
 ## Invocation & Metadata Flow
 
@@ -57,7 +55,7 @@ For many use cases, it makes sense to retrieve additional metadata, user data, o
 
 ![Figure 3: Workers for Platforms: Egress Control](~/assets/images/reference-architecture/programmable-platforms/programmable-platforms-3.svg "Figure 3: Workers for Platforms: Egress Control")
 
-Data observability and control is crucial for security. [Outbound Workers](/cloudflare-for-platforms/workers-for-platforms/configuration/outbound-workers/) allow for interception of all outgoing requests in User Worker scripts.
+Data observability and control is crucial for security. [Outbound Workers](/cloudflare-for-platforms/workers-for-platforms/configuration/outbound-workers/) allow for interception of outgoing `fetch()` requests in User Worker scripts. Requests made through bindings are [not intercepted](/cloudflare-for-platforms/workers-for-platforms/configuration/outbound-workers/#requests-that-outbound-workers-do-not-intercept).
 
 1. **Worker Invocation**: Route requests to the appropriate User Worker in the Dispatch Namespace. Optionally pass additional parameters to the Outbound Worker during User Worker invocation.
 

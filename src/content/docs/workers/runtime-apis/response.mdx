@@ -3,8 +3,11 @@ pcx_content_type: configuration
 title: Response
 head: []
 description: Interface that represents an HTTP response.
-
+products:
+  - workers
 ---
+
+import { TypeScriptExample } from "~/components";
 
 The `Response` interface represents an HTTP response and is part of the Fetch API.
 
@@ -142,6 +145,67 @@ A `FixedLengthStream` is an identity `TransformStream` that permits only a fixed
 Using any other type of `ReadableStream` as the body of a response will result in chunked encoding being used.
 
 ***
+
+## Modify a fetched `Response`
+
+### Immutable headers
+
+HTTP responses from `fetch()`, including `fetch()` calls on service bindings and Durable Object stubs, have immutable headers. Calling `response.headers.set()`, `response.headers.append()`, or `response.headers.delete()` on them throws a `TypeError`.
+
+To edit the headers, create a new response with `new Response(response.body, response)` before you consume the body. The constructor reuses the body stream and copies the status, status text, and headers. Passing the original response as the initializer also preserves its `cf` properties, body encoding setting, and any attached `webSocket`. A plain `ResponseInit` object such as `{ status, headers }` does not inherit options you omit.
+
+### WebSocket upgrades (`101 Switching Protocols`)
+
+If an upstream response has an attached `webSocket` and you do not need to change its headers, return it directly. If you need to change the headers, use `new Response(response.body, response)` to keep the socket. Constructing a response with status `101` without a `webSocket` throws a `RangeError`. Calling `response.clone()` on a WebSocket upgrade response throws a `TypeError`.
+
+This example adds a header to HTTP responses and passes WebSocket upgrades through unchanged:
+
+<TypeScriptExample filename="src/index.ts">
+```ts
+export default {
+	async fetch(request): Promise<Response> {
+		const response = await fetch(request);
+
+		if (response.webSocket) {
+			return response;
+		}
+
+		const mutableResponse = new Response(response.body, response);
+		mutableResponse.headers.set("X-Frame-Options", "DENY");
+
+		return mutableResponse;
+	},
+} satisfies ExportedHandler;
+```
+</TypeScriptExample>
+
+***
+
+## Differences
+
+The Workers implementation of the `Response` interface includes several extensions to the web standard `Response` API. These differences are intentional and provide additional functionality specific to the Workers runtime.
+
+:::note[TypeScript users]
+Workers type definitions (from `@cloudflare/workers-types` or generated via [`wrangler types`](/workers/wrangler/commands/workers/#types)) define a `Response` type that includes Workers-specific properties like `cf` and `webSocket`. This type is not directly compatible with the standard `Response` type from `lib.dom.d.ts`. If you are working with code that uses both Workers types and standard web types, you may need to use type assertions.
+:::
+
+### The `cf` property
+
+Workers adds an optional `cf` property to the `Response` object. This property can be set in the `ResponseInit` options and is used for informational purposes by consumers of the Response. It does not affect Workers behavior.
+
+### The `webSocket` property
+
+Workers adds a `webSocket` property to the `Response` object to support WebSocket connections. This property is present in successful WebSocket handshake responses. Refer to [WebSockets](/workers/runtime-apis/websockets/) for more information.
+
+### The `encodeBody` option
+
+Workers adds an `encodeBody` option in `ResponseInit` that controls how the response body is compressed. Set this to `"manual"` when serving pre-compressed data to prevent automatic compression.
+
+### The `headers` property
+
+The `headers` property returns a Workers-specific [`Headers`](/workers/runtime-apis/headers/) object that includes additional methods like `getAll()` for `Set-Cookie` headers. Refer to the [Headers documentation](/workers/runtime-apis/headers/#differences) for details on how the Workers `Headers` implementation differs from the web standard.
+
+---
 
 ## Related resources
 

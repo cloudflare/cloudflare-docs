@@ -1,5 +1,6 @@
 ---
 title: 5 - Junk email folder and administrative quarantine
+description: Configure Office 365 to deliver suspicious messages to junk and threats to admin quarantine.
 pcx_content_type: integration-guide
 reviewed: 2023-01-12
 sidebar:
@@ -7,6 +8,8 @@ sidebar:
 head:
   - tag: title
     content: Deliver emails to the junk email folder - Office 365
+products:
+  - email-security
 ---
 
 import { Render } from "~/components";
@@ -40,7 +43,7 @@ In this tutorial, you will learn to deliver `SUSPICIOUS` and `BULK` messages to 
 	file="deployment/o365-use-case-transport-rules"
 	product="email-security"
 	params={{
-		one: "Email Security Deliver to Junk Email folder`",
+		one: "Email security Deliver to Junk Email folder`",
 		two: "`SUSPICIOUS`, `BULK`",
 		three:
 			"_Modify the message properties_ > _Set the Spam Confidence Level (SCL)_ > _5_",

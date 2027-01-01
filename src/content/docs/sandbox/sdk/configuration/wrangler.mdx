@@ -1,0 +1,336 @@
+---
+title: Wrangler configuration
+description: Set up Wrangler bindings, Durable Objects, and container settings for Sandbox SDK 0.x.
+pcx_content_type: configuration
+sidebar:
+  order: 1
+products:
+  - sandbox
+  - durable-objects
+  - containers
+head:
+  - tag: title
+    content: "Wrangler configuration (Sandbox SDK 0.x)"
+---
+
+import {
+	CliVariant,
+	CliVariants,
+	PackageManagers,
+	WranglerConfig,
+	Render,
+} from "~/components";
+
+<Render file="sdk-0x-note" product="sandbox" params={{ href: "/sandbox/", title: "Sandboxes" }} />
+
+## Minimal configuration
+
+The minimum required configuration for using Sandbox SDK:
+
+<WranglerConfig
+	cfConfig={`import { bindings, defineConfig, defineContainer, exports } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+const sandbox = defineContainer({
+	name: "my-sandbox-worker-sandbox",
+	image: {
+		dockerfile: "./Dockerfile",
+	},
+});
+
+export default defineConfig({
+	worker: {
+		name: "my-sandbox-worker",
+		entrypoint,
+		compatibilityDate: "$today",
+		compatibilityFlags: ["nodejs_compat"],
+		env: {
+			Sandbox: bindings.durableObject({
+				worker: "my-sandbox-worker",
+				exportName: "Sandbox",
+			}),
+		},
+		exports: {
+			Sandbox: exports.durableObject({
+				storage: "sqlite",
+				container: sandbox,
+			}),
+		},
+	},
+	containers: [sandbox],
+});`}
+>
+```jsonc
+{
+	"name": "my-sandbox-worker",
+	"main": "src/index.ts",
+	"upload_source_maps": true,
+	"compatibility_date": "$today",
+	"compatibility_flags": ["nodejs_compat"],
+	"containers": [
+		{
+			"class_name": "Sandbox",
+			"image": "./Dockerfile",
+		},
+	],
+	"durable_objects": {
+		"bindings": [
+			{
+				"class_name": "Sandbox",
+				"name": "Sandbox",
+			},
+		],
+	},
+	"migrations": [
+		{
+			"new_sqlite_classes": ["Sandbox"],
+			"tag": "v1",
+		},
+	],
+}
+```
+</WranglerConfig>
+
+## Required settings
+
+The Sandbox SDK is built on Cloudflare Containers.
+
+<CliVariants>
+<CliVariant cli="wrangler">
+
+Your configuration requires three sections:
+
+1. **containers** - Define the container image (your runtime environment)
+2. **durable_objects.bindings** - Bind the Sandbox Durable Object to your Worker
+3. **migrations** - Initialize the Durable Object class
+
+For detailed configuration options, refer to the [Containers configuration documentation](/workers/wrangler/configuration/#containers).
+
+</CliVariant>
+<CliVariant cli="cf">
+
+Your configuration requires three sections:
+
+1. **`defineContainer()`** (passed to `containers`) - Define the container image and runtime settings.
+2. **`exports.durableObject()`** (under `worker.exports`) - Register the `Sandbox` Durable Object class with SQLite storage and attach the container.
+3. **`bindings.durableObject()`** (under `worker.env`) - Bind `env.Sandbox` so `getSandbox(env.Sandbox, ...)` and `proxyToSandbox(request, env)` can access the Durable Object namespace.
+
+For detailed configuration options, refer to the [Cloudflare CLI configuration reference](/cf/projects/cloudflare-config/).
+
+</CliVariant>
+</CliVariants>
+
+## Backup storage
+
+To use the [backup and restore API](/sandbox/sdk/api/backups/), you need an R2 bucket binding and presigned URL credentials. The container uploads and downloads backup archives directly to/from R2 using presigned URLs, which requires R2 API token credentials.
+
+### 1. Create the R2 bucket
+
+<PackageManagers
+	type="exec"
+	pkg="wrangler"
+	args="r2 bucket create my-backup-bucket"
+	cfCommand="cf r2 buckets create --name my-backup-bucket"
+/>
+
+### 2. Add the binding and environment variables
+
+<WranglerConfig
+	cfConfig={`import { bindings, defineConfig, defineContainer, exports } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+const sandbox = defineContainer({
+	name: "my-sandbox-worker-sandbox",
+	image: {
+		dockerfile: "./Dockerfile",
+	},
+});
+
+export default defineConfig({
+	worker: {
+		name: "my-sandbox-worker",
+		entrypoint,
+		compatibilityDate: "$today",
+		compatibilityFlags: ["nodejs_compat"],
+		env: {
+			Sandbox: bindings.durableObject({
+				worker: "my-sandbox-worker",
+				exportName: "Sandbox",
+			}),
+			BACKUP_BUCKET_NAME: bindings.text("my-backup-bucket"),
+			CLOUDFLARE_ACCOUNT_ID: bindings.text("<YOUR_ACCOUNT_ID>"),
+			BACKUP_BUCKET: bindings.r2({ name: "my-backup-bucket" }),
+			R2_ACCESS_KEY_ID: bindings.secret(),
+			R2_SECRET_ACCESS_KEY: bindings.secret(),
+		},
+		exports: {
+			Sandbox: exports.durableObject({
+				storage: "sqlite",
+				container: sandbox,
+			}),
+		},
+	},
+	containers: [sandbox],
+});`}
+>
+```jsonc
+{
+	"vars": {
+		"BACKUP_BUCKET_NAME": "my-backup-bucket",
+		"CLOUDFLARE_ACCOUNT_ID": "<YOUR_ACCOUNT_ID>",
+	},
+	"r2_buckets": [
+		{
+			"binding": "BACKUP_BUCKET",
+			"bucket_name": "my-backup-bucket",
+		},
+	],
+}
+```
+</WranglerConfig>
+
+### 3. Set R2 API credentials as secrets
+
+<CliVariants>
+<CliVariant cli="wrangler">
+
+<PackageManagers type="exec" pkg="wrangler" args="secret put R2_ACCESS_KEY_ID" />
+
+<PackageManagers
+	type="exec"
+	pkg="wrangler"
+	args="secret put R2_SECRET_ACCESS_KEY"
+/>
+
+</CliVariant>
+<CliVariant cli="cf">
+
+Put `R2_ACCESS_KEY_ID` and `R2_SECRET_ACCESS_KEY` in an uncommitted JSON or `.env` file and upload them when deploying with [`cf deploy --secrets-file`](/cf/projects/#deploy):
+
+```sh
+cf deploy --secrets-file <SECRETS_FILE>
+```
+
+</CliVariant>
+</CliVariants>
+
+Create an R2 API token in the [Cloudflare dashboard](https://dash.cloudflare.com/) under **R2** > **Overview** > **Manage R2 API Tokens**. The token needs **Object Read & Write** permissions for your backup bucket.
+
+The SDK uses these credentials to generate presigned URLs that allow the container to transfer backup archives directly to and from R2. For a complete setup walkthrough, refer to the [backup and restore guide](/sandbox/sdk/guides/backup-restore/).
+
+## Troubleshooting
+
+### Binding not found
+
+**Error**: `TypeError: env.Sandbox is undefined`
+
+**Solution**: Ensure your Worker configuration declares the `Sandbox` Durable Object binding (and exports the `Sandbox` class with its container):
+
+<WranglerConfig
+	cfConfig={`import { bindings, defineConfig, defineContainer, exports } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+const sandbox = defineContainer({
+	name: "my-sandbox-worker-sandbox",
+	image: {
+		dockerfile: "./Dockerfile",
+	},
+});
+
+export default defineConfig({
+	worker: {
+		name: "my-sandbox-worker",
+		entrypoint,
+		compatibilityDate: "$today",
+		compatibilityFlags: ["nodejs_compat"],
+		env: {
+			Sandbox: bindings.durableObject({
+				worker: "my-sandbox-worker",
+				exportName: "Sandbox",
+			}),
+		},
+		exports: {
+			Sandbox: exports.durableObject({
+				storage: "sqlite",
+				container: sandbox,
+			}),
+		},
+	},
+	containers: [sandbox],
+});`}
+>
+```jsonc
+{
+	"durable_objects": {
+		"bindings": [
+			{
+				"class_name": "Sandbox",
+				"name": "Sandbox",
+			},
+		],
+	},
+}
+```
+</WranglerConfig>
+
+### Missing migrations
+
+**Error**: Durable Object not initialized
+
+**Solution**: Register the `Sandbox` class with SQLite storage:
+
+<WranglerConfig
+	cfConfig={`import { bindings, defineConfig, defineContainer, exports } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+const sandbox = defineContainer({
+	name: "my-sandbox-worker-sandbox",
+	image: {
+		dockerfile: "./Dockerfile",
+	},
+});
+
+export default defineConfig({
+	worker: {
+		name: "my-sandbox-worker",
+		entrypoint,
+		compatibilityDate: "$today",
+		compatibilityFlags: ["nodejs_compat"],
+		env: {
+			Sandbox: bindings.durableObject({
+				worker: "my-sandbox-worker",
+				exportName: "Sandbox",
+			}),
+		},
+		exports: {
+			Sandbox: exports.durableObject({
+				storage: "sqlite",
+				container: sandbox,
+			}),
+		},
+	},
+	containers: [sandbox],
+});`}
+>
+```jsonc
+{
+	"migrations": [
+		{
+			"new_sqlite_classes": ["Sandbox"],
+			"tag": "v1",
+		},
+	],
+}
+```
+</WranglerConfig>
+
+## Related resources
+
+- [Deploy a Sandbox application](/sandbox/sdk/guides/deploy/) - Deploy and keep package and image aligned
+- [Deploy Containers](/containers/guides/deploy/) - Containers deploy path
+- [Transport modes](/sandbox/sdk/configuration/transport/) - Configure HTTP, WebSocket, and RPC transport
+- [Wrangler documentation](/workers/wrangler/) - Complete Wrangler reference
+- [Durable Objects setup](/durable-objects/get-started/) - DO-specific configuration
+- [Dockerfile reference](/sandbox/sdk/configuration/dockerfile/) - Custom container images
+- [Environment variables](/sandbox/sdk/configuration/environment-variables/) - Passing configuration to sandboxes
+- [Get Started guide](/sandbox/sdk/get-started/) - Initial setup walkthrough

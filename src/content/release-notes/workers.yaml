@@ -3,9 +3,84 @@ link: "/workers/platform/changelog/"
 productName: Workers
 productLink: "/workers/"
 entries:
+  - publish_date: "2026-11-05"
+    description: |-
+      - Updated V8 to version 15.8.
+  - publish_date: "2026-11-02"
+    description: |-
+      - The Temporal API is available with the `temporal` compatibility flag, or a compatibility date of 2026-12-01 or later.
+  - publish_date: "2026-10-22"
+    description: |-
+      - Hyperdrive bindings expose `ip`, and `node:dns` resolves a binding's host to it.
+      - Workers traces now include spans for `queue.metrics()` calls.
+  - publish_date: "2026-10-17"
+    description: |-
+      - Updated V8 to version 15.7.
+  - publish_date: "2026-10-14"
+    description: |-
+      - Updated V8 to version 15.6.
+  - publish_date: "2026-09-28"
+    description: |-
+      - Updated v8 to version 15.5.
+  - publish_date: "2026-09-14"
+    description: |-
+      - Updated v8 to version 15.4.
+  - publish_date: "2026-08-28"
+    description: |-
+      - Updated v8 to version 15.3.
+  - publish_date: "2026-08-20"
+    description: |-
+      - Increased the Durable Object Dynamic Worker concurrency limit from 4 to 10.
+  - publish_date: "2026-08-18"
+    description: |-
+      - Updated v8 to version 15.2.
+  - publish_date: "2026-07-16"
+    description: |-
+      - Updated v8 to version 15.1.
+  - publish_date: "2026-06-04"
+    description: |-
+      - Updated v8 to version 15.0.
+  - publish_date: "2026-05-13"
+    description: |-
+      - Fixed a regression where passing an array for to/cc/bcc on the SendEmail builder produced "Invalid email address" errors.
+  - publish_date: "2026-04-27"
+    description: |-
+      - Updated v8 to version 14.8.
+  - publish_date: "2026-04-17"
+    description: |-
+      - Updated v8 to version 14.7.
+      - Allow passing custom limits for dynamic workers.
+  - publish_date: "2026-03-20"
+    description: |-
+      - Updated v8 to version 14.6.
+  - publish_date: "2026-01-29"
+    description: |-
+      - Updated v8 to version 14.5.
+  - publish_date: "2026-01-13"
+    description: |-
+      - Updated v8 to version 14.4.
+  - publish_date: "2025-12-19"
+    description: |-
+      - Allow null name when creating dynamic workers.
+  - publish_date: "2025-11-25"
+    description: |-
+      - Updated v8 to version 14.3.
+  - publish_date: "2025-10-25"
+    description: |-
+      - The maximum WebSocket message size limit has been increased from 1 MiB to 32 MiB.
+  - publish_date: "2025-10-22"
+    description: |-
+      - Warnings which were previously only visible via the devtools console in preview sessions are now also sent to the tail Worker, if one is attached.
+  - publish_date: "2025-10-17"
+    description: |-
+      - Updated v8 to version 14.2.
+      - Backported an optimization to `JSON.parse()`. More details are [available in this blog post](https://blog.cloudflare.com/unpacking-cloudflare-workers-cpu-performance-benchmarks/#json-parsing) and [the upstream patch](https://chromium-review.googlesource.com/c/v8/v8/+/7027411).
   - publish_date: "2025-09-18"
     description: |-
       - Updated v8 to version 14.1.
+  - publish_date: "2025-09-11"
+    description: |-
+      - The node:fs and Web File System APIs are now available within Workers.
   - publish_date: "2025-08-21"
     description: |-
       - Updated v8 to version 14.0.
@@ -55,7 +130,7 @@ entries:
       - [Workers Builds](/workers/ci-cd/builds/) now supports building projects that use **pnpm 10** as the package manager. If your build previously failed due to this unsupported version, retry your build. No config changes needed.
   - publish_date: "2025-02-13"
     description: |-
-      - [Smart Placement](/workers/configuration/smart-placement/) no longer runs Workers in the same location as D1 databases they are bound to. The same [placement logic](/workers/configuration/smart-placement/#understand-how-smart-placement-works) now applies to all Workers that use Smart Placement, regardless of whether they use D1 bindings.
+      - [Smart Placement](/workers/configuration/placement/) no longer runs Workers in the same location as D1 databases they are bound to. The same [placement logic](/workers/configuration/placement/#understand-how-smart-placement-works) now applies to all Workers that use Smart Placement, regardless of whether they use D1 bindings.
   - publish_date: "2025-02-11"
     description: |-
       - When Workers generate an "internal error" exception in response to certain failures, the exception message may provide a reference ID that customers can include in support communication for easier error identification.  For example, an exception with the new message might look like: `internal error; reference = 0123456789abcdefghijklmn`.
@@ -120,18 +195,13 @@ entries:
       - The `internal_writable_stream_abort_clears_queue` compatibility flag will ensure that certain `WritableStream` `abort()` operations are handled immediately rather than lazily, ensuring that the stream is appropriately aborted when the consumer of the stream is no longer active.
   - publish_date: "2024-07-19"
     description: |-
-      - Workers with the [mTLS](/workers/runtime-apis/bindings/mtls/) binding now support [Gradual Deployments](/workers/configuration/versions-and-deployments/gradual-deployments/).
+      - Workers with the [mTLS](/workers/runtime-apis/bindings/mtls/) binding now support [Gradual Deployments](/workers/versions-and-deployments/gradual-deployments/).
   - publish_date: "2024-07-18"
     description: |-
       - Added a new `truncated` flag to [Tail Worker](/workers/observability/logs/tail-workers/) events to indicate when the event buffer is full and events are being dropped.
   - publish_date: "2024-07-17"
     description: |-
       - Updated v8 to version 12.7.
-  - publish_date: "2024-07-11"
-    description: |-
-      - Added community contributed tutorial on how to create [custom access control for files in R2 using D1 and Workers](https://web.archive.org/web/20250714020752/https://developers.cloudflare.com/developer-spotlight/tutorials/custom-access-control-for-files/).
-      - Added community contributed tutorial on how to [send form submissions using Astro and Resend](https://web.archive.org/web/20250715071959/https://developers.cloudflare.com/developer-spotlight/tutorials/handle-form-submission-with-astro-resend/).
-      - Added community contributed tutorial on how to [create a sitemap from Sanity CMS with Workers](https://web.archive.org/web/20250713111832/https://developers.cloudflare.com/developer-spotlight/tutorials/create-sitemap-from-sanity-cms/).
   - publish_date: "2024-07-03"
     description: |-
       - The [`node:crypto`](/workers/runtime-apis/nodejs/crypto/) implementation now includes the scrypt(...) and scryptSync(...) APIs.
@@ -139,7 +209,7 @@ entries:
       - Fixed a bug where when writing to an HTTP Response body would sometimes hang when the client disconnected (and sometimes throw an exception). It will now always throw an exception.
   - publish_date: "2024-07-01"
     description: |-
-      - When using [Gradual Deployments](/workers/configuration/versions-and-deployments/gradual-deployments/), you can now use [version overrides](/workers/configuration/versions-and-deployments/gradual-deployments/#version-overrides) to send a request to a specific version of your Worker.
+      - When using [Gradual Deployments](/workers/versions-and-deployments/gradual-deployments/), you can now use [version overrides](/workers/versions-and-deployments/version-overrides/) to send a request to a specific version of your Worker.
   - publish_date: "2024-06-28"
     description: |-
       - Fixed a bug which caused `Date.now()` to return skewed results if called before the first I/O of the first request after a Worker first started up. The value returned would be offset backwards by the amount of CPU time spent starting the Worker (compiling and running global scope), making it seem like the first I/O (e.g. first fetch()) was slower than it really was. This skew had nothing to do with Spectre mitigations; it was simply a longstanding bug.
@@ -158,7 +228,7 @@ entries:
       - Blob and Body objects now include a new `bytes()` method, reflecting [recent](https://w3c.github.io/FileAPI/#bytes-method-algo) [additions](https://fetch.spec.whatwg.org/#dom-body-bytes) to web standards.
   - publish_date: "2024-06-03"
     description: |-
-      - Workers with [Smart Placement](/workers/configuration/smart-placement/) enabled now support [Gradual Deployments](/workers/configuration/versions-and-deployments/gradual-deployments/).
+      - Workers with [Smart Placement](/workers/configuration/placement/) enabled now support [Gradual Deployments](/workers/versions-and-deployments/gradual-deployments/).
   - publish_date: "2024-05-17"
     description: |-
       - Updated v8 to version 12.6.

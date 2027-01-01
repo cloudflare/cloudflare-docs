@@ -1,0 +1,23 @@
+---
+title: Precursor adds interstitial outcome charts
+description: View how often Precursor shows, bypasses, or suppresses interstitial Challenges over time and by path in Security Analytics.
+date: 2026-12-18
+---
+
+You can now view Precursor Interstitial outcomes in the Cloudflare dashboard under **Security** > **Analytics** > **Sessions**. These charts help you measure how often visitors see an interstitial Challenge, whether they pass or fail it, and which paths would be affected if you change your **Show Interstitial** setting or **Interstitial Rules**.
+
+Three new charts are available on the **Sessions** tab for time ranges within the last 7 days across all plans:
+
+- **Interstitials shown over time**: Tracks requests where Cloudflare showed a Precursor Interstitial, split by **Passed** (the visitor completed the interstitial) and **Failed** (the visitor failed the interstitial or left it unsolved). Compare the share of interstitials visitors passed before and after an interstitial rule change.
+
+![Interstitials shown over time chart showing total interstitials shown, passed, and failed](~/assets/images/cloudflare-challenges/precursor-interstitials-shown.png)
+
+- **Interstitials not shown over time**: Tracks requests where Cloudflare did not show an interstitial, split by **Bypassed** (the request already had valid Precursor clearance) and **Suppressed** (the request had no valid clearance and the **Show Interstitial** setting was off). Use the suppressed count to estimate how many requests might receive an interstitial if you turn on **Show Interstitial**.
+
+![Interstitials not shown over time chart showing total bypassed and suppressed requests](~/assets/images/cloudflare-challenges/precursor-interstitials-not-shown.png)
+
+- **Interstitial outcomes by path**: Ranks top request paths by total requests and shows the breakdown across all four outcomes. Use this view to identify which endpoints trigger or suppress interstitials before adjusting your **Interstitial Rules**.
+
+![Interstitial outcomes by path chart showing top request paths split by interstitial outcome](~/assets/images/cloudflare-challenges/precursor-interstitial-outcomes-by-path.png)
+
+For more information, refer to the [Precursor documentation](/cloudflare-challenges/precursor/#visibility-in-security-analytics).

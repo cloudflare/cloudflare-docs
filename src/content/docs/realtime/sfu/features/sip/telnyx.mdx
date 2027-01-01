@@ -1,0 +1,96 @@
+---
+title: Route a Telnyx number to Cloudflare
+description: Connect a Telnyx phone number to a Realtime SFU app or RealtimeKit meeting with a TeXML Bin, then test two-way audio.
+pcx_content_type: integration-guide
+sidebar:
+  label: Telnyx setup
+  order: 2.4
+products:
+  - realtime
+---
+
+import { Render, Steps } from "~/components";
+
+Route incoming calls to a Realtime SFU app or RealtimeKit meeting. When someone calls your number, a Telnyx application reads a [TeXML Bin](https://developers.telnyx.com/docs/voice/programmable-voice/texml-bin-quickstart) and dials your Cloudflare Session Initiation Protocol (SIP) address.
+
+## Prerequisites
+
+You need:
+
+- A voice-capable Telnyx number and an [outbound voice profile](https://support.telnyx.com/en/articles/4320411-more-about-outbound-voice-profiles).
+- A [Telnyx API key](https://developers.telnyx.com/docs/development/api-fundamentals/authentication), `curl`, and `jq` to store the SIP password.
+- The [SIP address, username, and password](/realtime/sfu/features/sip/providers/#route-a-phone-number) for your Realtime SFU app or RealtimeKit meeting.
+
+## Store the SIP password
+
+Use a [TeXML secret](https://developers.telnyx.com/api-reference/texml-rest-commands/create-a-texml-secret) to keep the password out of the XML. Choose an unused name. Reusing a name replaces the secret for every bin that references it.
+
+<Steps>
+
+1. In a private terminal, export your Telnyx API key as `TELNYX_API_KEY` and your Cloudflare SIP password as `SIP_PASSWORD`. Do not use your SFU App Secret or webhook signing secret.
+2. Create the secret in the Telnyx account that owns the number:
+
+   ```sh
+   jq -n '{
+     name: "cloudflare_sip_password",
+     value: env.SIP_PASSWORD
+   }' | curl -fsS https://api.telnyx.com/v2/texml/secrets \
+       --header "Authorization: Bearer $TELNYX_API_KEY" \
+       --header "Content-Type: application/json" \
+       --data-binary @-
+   ```
+
+3. Confirm the response contains the secret name and `REDACTED` as its value.
+
+</Steps>
+
+## Create a TeXML Bin
+
+<Steps>
+
+1. In the Telnyx Mission Control Portal, go to **Voice** > **Programmable Voice** > **TeXML Bin** and create a bin.
+2. Enter the following XML. [`answerOnBridge="true"`](https://developers.telnyx.com/docs/voice/programmable-voice/texml-verbs/dial) keeps the phone ringing until Cloudflare answers.
+
+   ```xml
+   <?xml version="1.0" encoding="UTF-8"?>
+   <Response>
+     <Dial answerOnBridge="true">
+       <Sip
+         username="SIP_USER"
+         password="{{#secret}}cloudflare_sip_password{{/secret}}"
+       >sip:SIP_USER@sip.rtc.live.cloudflare.com;transport=tls</Sip>
+     </Dial>
+     <Hangup/>
+   </Response>
+   ```
+
+3. Replace `SIP_USER` in both places with your Cloudflare SIP username. Keep the template markers around the secret name in `password`. Telnyx substitutes the password when it runs the bin.
+4. Compare the address between the `<Sip>` tags with `sipUri` (Realtime SFU) or `data.sip.sip_uri` (RealtimeKit). Use `sip:` instead of `sips:` and append `;transport=tls`. Preserve any other address parameters.
+5. Save the bin as `cloudflare-dial-in.xml`.
+
+</Steps>
+
+Transport Layer Security (TLS) encrypts signaling only. Audio between Telnyx and Cloudflare uses [unencrypted RTP](/realtime/sfu/features/sip/providers/#audio-requirements).
+
+## Connect the number
+
+Each incoming call to your number starts an outbound SIP call from Telnyx to Cloudflare. This is why the application needs an outbound voice profile.
+
+<Steps>
+
+1. In **Programmable Voice**, [create a TeXML application](https://support.telnyx.com/en/articles/4374050-configuring-call-control-texml-applications-voice-api) named `Cloudflare dial-in`.
+2. For the [webhook URL](https://developers.telnyx.com/docs/voice/programmable-voice/texml-fundamentals), select *TeXML bin URL* and choose `cloudflare-dial-in.xml`. Set **Voice Method** to *POST*.
+3. In **Outbound settings**, select your **Outbound Voice Profile**. Save the application.
+4. In **Numbers** > **My Numbers**, assign your phone number to the `Cloudflare dial-in` application.
+
+</Steps>
+
+For Realtime SFU, keep your [webhook URL](/realtime/sfu/features/sip/webhooks/) on the Cloudflare SIP configuration. Telnyx reads the bin for dialing instructions. Cloudflare sends call events to your backend.
+
+## Test the route
+
+<Render file="sfu/test-sip-route" product="realtime" />
+
+If Telnyx reports [error `10016`](https://developers.telnyx.com/docs/development/api-fundamentals/api-errors) for the SIP destination, check the address in the bin. TeXML can reject `sips:` before contacting Cloudflare. Use `sip:` with `;transport=tls` instead.
+
+If SIP `401` repeats, check the username and secret name. After rotating the SIP password, update the TeXML secret with the new value. For other symptoms, [troubleshoot SIP dial-in](/realtime/sfu/observability/sip/).

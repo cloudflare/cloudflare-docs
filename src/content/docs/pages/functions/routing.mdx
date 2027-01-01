@@ -1,11 +1,15 @@
 ---
 pcx_content_type: reference
 title: Routing
+description: Learn how Pages Functions uses file-based routing to map URL patterns to function files.
 sidebar:
   order: 2
+products:
+  - pages
 ---
 
-import { Details, FileTree, PagesBuildPresetsTable, DashButton } from "~/components";
+import { Details, FileTree, DashButton } from "~/components";
+import PagesBuildPresetsTable from "~/components/cf/PagesBuildPresetsTable.astro";
 
 Functions utilize file-based routing. Your `/functions` directory structure determines the designated routes that your Functions will run on. You can create a `/functions` directory with as many levels as needed for your project's use case. Review the following directory:
 
@@ -156,7 +160,7 @@ This file will include three different properties:
 
 :::note
 
-Wildcards match any number of path segments (slashes). For example, `/users/*` will match everything after the`/users/` path.
+Wildcards match any number of path segments (slashes). For example, `/users/*` will match everything after the `/users/` path.
 
 :::
 
@@ -183,6 +187,20 @@ Below is another example of a `_routes.json` file. Any route inside the `/build`
 	"exclude": ["/build/*"]
 }
 ```
+
+A wildcard can also appear before a file extension, and it matches at any depth. This is useful when static files and Function routes share a path, such as an API that serves pre-rendered `.json` files alongside routes handled by a Function.
+
+With the following `_routes.json`, `/api/users/1.json` and `/api/users/1/posts.json` are served as static assets without invoking the Function. `/api/users/1` and `/api/search` still invoke it.
+
+```json
+{
+	"version": 1,
+	"include": ["/api/*"],
+	"exclude": ["/api/*.json"]
+}
+```
+
+This rule excludes every `.json` path under `/api/`, including any `.json` response your Function generates dynamically. For example, a request to `/api/export.json` will not reach your Function, even if no matching static file exists.
 
 ## Fail open / closed
 

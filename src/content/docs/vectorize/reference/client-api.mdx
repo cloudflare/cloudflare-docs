@@ -1,11 +1,20 @@
 ---
 title: Vectorize API
+description: Vectorize Workers binding API for inserting, upserting, querying, and managing vectors.
 pcx_content_type: concept
 sidebar:
   order: 2
+products:
+  - vectorize
 ---
 
-import { Render, WranglerConfig } from "~/components";
+import {
+	CliVariant,
+	CliVariants,
+	PackageManagers,
+	Render,
+	WranglerConfig,
+} from "~/components";
 
 This page covers the Vectorize API available within [Cloudflare Workers](/workers/), including usage examples.
 
@@ -67,7 +76,7 @@ let matches = await env.YOUR_INDEX.query(queryVector, {
 
 #### topK
 
-The `topK` can be configured to specify the number of matches returned by the query operation. Vectorize now supports an upper limit of `100` for the `topK` value. However, for a query operation with `returnValues` set to `true` or `returnMetadata` set to `all`, `topK` would be limited to a maximum value of `20`.
+The `topK` can be configured to specify the number of matches returned by the query operation. Vectorize now supports an upper limit of `100` for the `topK` value. However, for a query operation with `returnValues` set to `true` or `returnMetadata` set to `all`, `topK` is limited to a maximum value of `50`.
 
 #### returnMetadata
 
@@ -75,7 +84,7 @@ The `returnMetadata` field provides three ways to fetch vector metadata while qu
 
 1. `none`: Do not fetch metadata.
 2. `indexed`: Fetched metadata only for the indexed metadata fields. There is no latency overhead with this option, but long text fields may be truncated.
-3. `all`: Fetch all metadata associated with a vector. Queries may run slower with this option, and `topK` would be limited to 20.
+3. `all`: Fetch all metadata associated with a vector. Queries may run slower with this option, and `topK` is limited to 50.
 
 :::note[`topK` and `returnMetadata` for legacy Vectorize indexes]
 
@@ -129,17 +138,42 @@ Retrieves the configuration of a given index directly, including its configured 
 
 ### List Vectors
 
+:::note[Python SDK availability]
+
+The `client.vectorize.indexes.list_vectors()` method is not yet available in the current release of the [Cloudflare Python SDK](https://pypi.org/project/cloudflare/). While the method appears in the [API reference](/api/python/resources/vectorize/subresources/indexes/methods/list_vectors/), it has not been included in a published SDK version as of v4.3.1. In the meantime, you can use the [REST API](/api/resources/vectorize/subresources/indexes/methods/list_vectors/), the [Cloudflare CLI (`cf`)](/vectorize/reference/cli-commands/#cf-vectorize-vectors-list), or Wrangler to list vectors.
+
+:::
+
 List all vector identifiers in an index using paginated requests, returning up to 1000 vector identifiers per page.
 
+<CliVariants>
+<CliVariant cli="wrangler">
+
 ```sh
-wrangler vectorize list-vectors <index-name> [--count=<number>] [--cursor=<cursor-string>]
+npx wrangler vectorize list-vectors <INDEX_NAME> [--count=<NUMBER>] [--cursor=<CURSOR_STRING>]
 ```
 
-**Parameters:**
+The command accepts the following arguments and options:
 
-- `<index-name>` - The name of your Vectorize index
-- `--count` (optional) - Number of vector IDs to return per page. Must be between 1 and 1000 (default: 100)
-- `--cursor` (optional) - Pagination cursor from the previous response to continue listing from that position
+- `<INDEX_NAME>` — The name of your Vectorize index.
+- `--count` (optional) — Number of vector IDs to return per page. Must be between 1 and 1,000 (default: 100).
+- `--cursor` (optional) — Pagination cursor from the previous response to continue listing from that position.
+
+</CliVariant>
+<CliVariant cli="cf">
+
+```sh
+cf vectorize vectors list --index-name <INDEX_NAME> [--result-count <NUMBER>] [--cursor <CURSOR_STRING>]
+```
+
+The command accepts the following options:
+
+- `--index-name` — The name of your Vectorize index.
+- `--result-count` (optional) — Maximum number of vector IDs to return per page. Must be between 1 and 1,000 (default: 100).
+- `--cursor` (optional) — Pagination cursor from the previous response to continue listing from that position.
+
+</CliVariant>
+</CliVariants>
 
 For detailed guidance on pagination behavior and best practices, refer to [List vectors best practices](/vectorize/best-practices/list-vectors/).
 
@@ -147,56 +181,52 @@ For detailed guidance on pagination behavior and best practices, refer to [List 
 
 Enable metadata filtering on the specified property. Limited to 10 properties.
 
-<Render file="vectorize-wrangler-version" product="vectorize" />
-
-Run the following `wrangler vectorize` command:
-
-```sh
-wrangler vectorize create-metadata-index <index-name> --property-name='some-prop' --type='string'
-```
+<PackageManagers
+	type="exec"
+	pkg="wrangler"
+	args="vectorize create-metadata-index <INDEX_NAME> --property-name='some-prop' --type='string'"
+	cfCommand="cf vectorize metadata-indexes create <INDEX_NAME> --property-name some-prop --index-type string"
+/>
 
 ### Delete Metadata Index
 
 Allow Vectorize to delete the specified metadata index.
 
-<Render file="vectorize-wrangler-version" product="vectorize" />
-
-Run the following `wrangler vectorize` command:
-
-```sh
-wrangler vectorize delete-metadata-index <index-name> --property-name='some-prop'
-```
+<PackageManagers
+	type="exec"
+	pkg="wrangler"
+	args="vectorize delete-metadata-index <INDEX_NAME> --property-name='some-prop'"
+	cfCommand="cf vectorize metadata-indexes delete <INDEX_NAME> --property-name some-prop"
+/>
 
 ### List Metadata Indexes
 
 List metadata properties on which metadata filtering is enabled.
 
-<Render file="vectorize-wrangler-version" product="vectorize" />
-
-Run the following `wrangler vectorize` command:
-
-```sh
-wrangler vectorize list-metadata-index <index-name>
-```
+<PackageManagers
+	type="exec"
+	pkg="wrangler"
+	args="vectorize list-metadata-index <INDEX_NAME>"
+	cfCommand="cf vectorize metadata-indexes list --index-name <INDEX_NAME>"
+/>
 
 ### Get Index Info
 
 Get additional details about the index.
 
-<Render file="vectorize-wrangler-version" product="vectorize" />
-
-Run the following `wrangler vectorize` command:
-
-```sh
-wrangler vectorize info <name>
-```
+<PackageManagers
+	type="exec"
+	pkg="wrangler"
+	args="vectorize info <INDEX_NAME>"
+	cfCommand="cf vectorize info <INDEX_NAME>"
+/>
 
 ## Vectors
 
 A vector represents the vector embedding output from a machine learning model.
 
 - `id` - a unique `string` identifying the vector in the index. This should map back to the ID of the document, object or database identifier that the vector values were generated from.
-- `namespace` - an optional partition key within a index. Operations are performed per-namespace, so this can be used to create isolated segments within a larger index.
+- `namespace` - an optional partition key within an index. Operations are performed per-namespace, so this can be used to create isolated segments within a larger index.
 - `values` - an array of `number`, `Float32Array`, or `Float64Array` as the vector embedding itself. This must be a dense array, and the length of this array must match the `dimensions` configured on the index.
 - `metadata` - an optional set of key-value pairs that can be used to store additional metadata alongside a vector.
 
@@ -216,22 +246,58 @@ let vectorExample = {
 
 [Bindings](/workers/runtime-apis/bindings/) allow you to attach resources, including Vectorize indexes or R2 buckets, to your Worker.
 
-Bindings are defined in either the [Wrangler configuration file](/workers/wrangler/configuration/) associated with your Workers project, or via the Cloudflare dashboard for your project.
+Bindings are defined in [`cloudflare.config.ts`](/cf/projects/cloudflare-config/), your [Wrangler configuration file](/workers/wrangler/configuration/), or the Cloudflare dashboard for your project.
 
 Vectorize indexes are bound by name. A binding for an index named `production-doc-search` would resemble the below:
 
-<WranglerConfig>
+<WranglerConfig
+	cfConfig={`import { bindings, defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
 
-```toml
-[[vectorize]]
-binding = "PROD_SEARCH" # the index will be available as env.PROD_SEARCH in your Worker
-index_name = "production-doc-search"
+export default defineConfig({
+	worker: {
+		name: "my-worker",
+		entrypoint,
+		compatibilityDate: "$today",
+		env: {
+			PROD_SEARCH: bindings.vectorize({ name: "production-doc-search" }),
+		},
+	},
+});`}
+>
+
+```jsonc
+{
+	"vectorize": [
+		{
+			"binding": "PROD_SEARCH", // the index will be available as env.PROD_SEARCH in your Worker
+			"index_name": "production-doc-search",
+		},
+	],
+}
 ```
 
 </WranglerConfig>
 
-Refer to the [bindings documentation](/workers/wrangler/configuration/#vectorize-indexes) for more details.
+:::note[Local development]
+
+Vectorize does not have a local simulation. To connect to your Vectorize index during local development, set `dev: { remote: true }` on `bindings.vectorize()` in `cloudflare.config.ts`, or `"remote": true` on the binding in your Wrangler configuration file.
+
+:::
+
+For more information, refer to [Declare bindings](/cf/projects/cloudflare-config/#declare-bindings) or [Vectorize indexes in Wrangler configuration](/workers/wrangler/configuration/#vectorize-indexes).
 
 ## TypeScript Types
 
+<CliVariants>
+<CliVariant cli="wrangler">
+
 <Render file="wrangler-typegen" product="workers" />
+
+</CliVariant>
+<CliVariant cli="cf">
+
+If you use TypeScript, run `cf workers types` whenever you modify `cloudflare.config.ts` to regenerate types for your bindings. For more information, refer to [Generate types](/cf/projects/#generate-types).
+
+</CliVariant>
+</CliVariants>

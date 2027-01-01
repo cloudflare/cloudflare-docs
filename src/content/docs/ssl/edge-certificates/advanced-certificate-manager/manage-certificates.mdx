@@ -1,5 +1,7 @@
 ---
 pcx_content_type: how-to
+products:
+  - ssl
 title: Manage advanced certificates
 sidebar:
   order: 1
@@ -8,29 +10,31 @@ description: Learn how to create, delete and perform other operations to manage
   your Cloudflare Advanced SSL certificates.
 ---
 
-import { AvailableNotifications, Render, TabItem, Tabs } from "~/components";
+import { AvailableNotifications, Render, TabItem, Tabs, DashButton } from "~/components";
 
 ## Create a certificate
 
 If you are using an existing [Universal SSL certificate](/ssl/edge-certificates/universal-ssl/), Cloudflare will automatically replace this certificate once you finish ordering your advanced certificate.
 
-Once you order a certificate, you can review the [certificate's status](/ssl/reference/certificate-statuses/) in the dashboard at **SSL/TLS** > **Edge Certificates** or via the API with a [GET request](/api/resources/ssl/subresources/certificate_packs/methods/list/).
+Once you order a certificate, you can review the [certificate's status](/ssl/reference/certificate-statuses/) on the [**Edge Certificates**](https://dash.cloudflare.com/?to=/:account/:zone/ssl-tls/edge-certificates) page or via the API with a [GET request](/api/resources/ssl/subresources/certificate_packs/methods/list/).
 
 <Tabs syncKey="dashPlusAPI"> <TabItem label="Dashboard">
 
 To create a new advanced certificate in the dashboard:
 
-1. Log in to your Cloudflare account and select a domain.
-2. Go to **SSL/TLS** > **Edge Certificates**.
-3. Select **Order Advanced Certificate**.
-4. If Cloudflare does not have your billing information, you will need to enter that information.
-5. Enter the following information:
+1. In the Cloudflare dashboard, go to the **Edge Certificates** page.
+
+   <DashButton url="/?to=/:account/:zone/ssl-tls/edge-certificates" />
+
+2. Select **Order Advanced Certificate**.
+3. If Cloudflare does not have your billing information, you will need to enter that information.
+4. Enter the following information:
    - Certificate authority
    - Certificate hostnames
      - For hostnames longer than 64 characters, use the API.
    - Validation method
    - Certificate validity period
-6. Select **Save**.
+5. Select **Save**.
 
 </TabItem> <TabItem label="API">
 
@@ -54,10 +58,12 @@ If you need certificates for hostnames longer than 64 characters ([RFC 5280](htt
 
 To delete an advanced certificate in the dashboard:
 
-1. Log in to your Cloudflare account and select a domain.
-2. Select **SSL/TLS** > **Edge Certificates**.
-3. Select a certificate.
-4. Select **Delete Certificate**.
+1. In the Cloudflare dashboard, go to the **Edge Certificates** page.
+
+   <DashButton url="/?to=/:account/:zone/ssl-tls/edge-certificates" />
+
+2. Select a certificate.
+3. Select **Delete Certificate**.
 
 </TabItem> <TabItem label="API">
 
@@ -65,11 +71,19 @@ To delete a certificate using the API, send a [DELETE request](/api/resources/ss
 
 </TabItem> </Tabs>
 
+:::note[Certificate revocation]
+Deleting a certificate removes it from Cloudflare's network immediately. Cloudflare does not automatically submit a revocation request to the CA. Because the certificate is not revoked, it does not appear in the CA's CRL. Where the CA runs an OCSP responder, it reports the certificate as good until it expires. If you need explicit CA revocation, contact [Cloudflare Support](https://support.cloudflare.com).
+:::
+
 ---
 
 ## Restart validation
 
-To restart validation for a certificate in a `validation_timed_out` status, send a [PATCH request](/api/resources/ssl/subresources/certificate_packs/methods/edit/) to the API.
+The Cloudflare dashboard does not have a **Retry** or **Re-validate** button for Advanced Certificate Manager certificates. Use the API depending on your certificate's status:
+
+- **Pending Validation** — The certificate is waiting for DCV to complete. Use the [Edit SSL Certificate Pack Validation Method](/api/resources/ssl/subresources/verification/methods/edit/) endpoint with the same `validation_method` currently in use. Refer to [Request another DCV attempt](/ssl/edge-certificates/changing-dcv-method/troubleshooting/#request-another-dcv-attempt) for full instructions.
+
+- **Validation timed out** — Send a [PATCH request](/api/resources/ssl/subresources/certificate_packs/methods/edit/) to the API to restart validation.
 
 ---
 

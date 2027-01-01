@@ -1,6 +1,6 @@
 ---
 title: Build Agents on Cloudflare
-
+description: Build and host AI agents on Cloudflare. Run an agent harness in a Durable Object, add capabilities such as state, WebSockets, and scheduling with the Agents SDK Lifecycle, and give the agent tools.
 pcx_content_type: overview
 tags:
   - AI
@@ -11,120 +11,68 @@ head:
     content: Agents
 ---
 
-import {
-	CardGrid,
-	Description,
-	Feature,
-	LinkButton,
-	LinkTitleCard,
-	PackageManagers,
-	Plan,
-	RelatedProduct,
-	Render,
-	TabItem,
-	Tabs,
-	TypeScriptExample,
-	WranglerConfig,
-} from "~/components";
+import { RelatedProduct, Render } from "~/components";
+import AgentsPlatformDiagram from "~/components/cf/AgentsPlatformDiagram.astro";
 
-The Agents SDK enables you to build and deploy AI-powered agents that can autonomously perform tasks, communicate with clients in real time, call AI models, persist state, schedule tasks, run asynchronous workflows, browse the web, query data from your database, support human-in-the-loop interactions, and [a lot more](/agents/api-reference/).
+Build and host AI agents on Cloudflare. Connect chat, voice, email, Slack, and webhooks to a durable agent, and give it tools such as a workspace, a browser, web search, MCP servers, and payments.
 
-### Ship your first Agent
+When you host agents on Cloudflare, each agent has a durable identity, local SQL storage, real-time connections, scheduled work, and recoverable execution.
 
-To use the Agent starter template and create your first Agent with the Agents SDK:
+Deploy once and Cloudflare runs your agents across its global network, scaling to tens of millions of instances. No infrastructure to manage, no sessions to reconstruct, no state to externalize.
 
-```sh
-# install it
-npm create cloudflare@latest agents-starter -- --template=cloudflare/agents-starter
-# and deploy it
-npx wrangler@latest deploy
-```
+<AgentsPlatformDiagram />
 
-Head to the guide on [building a chat agent](/agents/getting-started/build-a-chat-agent) to learn how the starter project is built and how to use it as a foundation for your own agents.
+Agents on Cloudflare are composed from four parts:
 
-If you're already building on [Workers](/workers/), you can install the `agents` package directly into an existing project:
+- **The runtime is a Durable Object, the Lifecycle, and capabilities.** Each agent is a [Durable Object](/durable-objects/), and [routing](/agents/runtime/routing/) sends each request to the right one. The Agents SDK [Lifecycle](/agents/runtime/lifecycle/) runs inside the Durable Object, handles its requests, alarms, and WebSocket events, and starts the [capabilities](/agents/runtime/capabilities/) you add to it with `.use()`. Capabilities include [`WebSockets`](/agents/runtime/capabilities/websockets/), [`State`](/agents/runtime/capabilities/state/), [`Scheduler`](/agents/runtime/capabilities/scheduler/), and [`MCPClientManager`](/agents/runtime/capabilities/mcp-client-manager/).
+- **The harness is the capability that runs the agent loop.** A harness calls models, runs tools, handles tool results, streams responses, and decides whether to continue. It is the unit of compute for an agent, and the Agents SDK exists to make harnesses run well on Cloudflare. Use the [Pi harness](/agents/harnesses/pi/), which runs the [Pi](https://pi.dev/) agent loop durably and keeps a run going after the object is evicted.
+- **Tools** let the agent act. For a durable file system and code execution, give the agent a [workspace](/agents/tools/filesystem/) from Cloudflare Computer. The Agents SDK also includes [web fetch](/agents/tools/web-fetch/), [web search](/agents/tools/web-search/), [browser automation](/agents/tools/browser/), [sandboxed code execution](/agents/tools/sandbox/), [AI Search](/agents/tools/ai-search/), [MCP servers](/agents/tools/mcp/), [payments](/agents/tools/payments/), and [Code Mode](/agents/tools/codemode/).
+- **Communication channels** define how users and systems reach your agent, such as [chat](/agents/agent-class/communication-channels/chat/), [voice](/agents/agent-class/communication-channels/voice/), [email](/agents/agent-class/communication-channels/email/), [Slack](/agents/agent-class/communication-channels/slack/), [webhooks](/agents/agent-class/communication-channels/webhooks/), and other event sources. These guides use the [`Agent` class](/agents/agent-class/), a preset Durable Object with the Lifecycle and a set of capabilities already installed.
 
-```sh
-npm i agents
-```
+Agents publish structured events, such as state changes, schedules, and MCP connections, that you can use for [observability](/agents/runtime/observability/).
 
-And then define your first Agent by creating a class that extends the `Agent` class:
+### Get started
 
-<TypeScriptExample>
+Build your first agent with the Pi harness. The [Pi harness](/agents/harnesses/pi/) runs the [Pi](https://pi.dev/) agent loop durably in a Durable Object. It uses the Lifecycle's job queue to schedule future work, so a run continues after the object is evicted. No API keys are required. The examples use [Workers AI](/workers-ai/) through the `AI` binding.
 
-```ts
-import { Agent, AgentNamespace } from "agents";
+<Render file="pi-install" product="agents" />
 
-export class MyAgent extends Agent {
-	// Define methods on the Agent:
-	// https://developers.cloudflare.com/agents/api-reference/agents-api/
-	//
-	// Every Agent has built in state via this.setState and this.sql
-	// Built-in scheduling via this.schedule
-	// Agents support WebSockets, HTTP requests, state synchronization and
-	// can run for seconds, minutes or hours: as long as the tasks need.
-}
-```
+To start from a complete app with a browser UI, a Cloudflare Computer workspace, and code execution, deploy the Pi harness example:
 
-</TypeScriptExample>
+[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/cloudflare/agents/tree/main/examples/next/harnesses/pi)
 
-Lastly, add the [Durable Objects](/durable-objects/) binding to your wrangler file:
+To build it step by step, follow [Build your first Durable Agent](/agents/getting-started/quick-start/). To learn the Lifecycle, [`State`](/agents/runtime/capabilities/state/), and [`WebSockets`](/agents/runtime/capabilities/websockets/) without a model, refer to [Learn the runtime](/agents/getting-started/learn-the-runtime/). To add the Lifecycle to a Worker you already have, refer to [Add to an existing project](/agents/getting-started/add-to-existing-project/).
 
-<WranglerConfig>
-```toml
-[[durable_objects.bindings]]
-name = "MyAgent"
-class_name = "MyAgent"
+### Example agents
 
-[[migrations]]
-tag = "v1"
-new_sqlite_classes = ["MyAgent"]
+The Pi agent runs on the Pi harness. The other examples build on the [`Agent` class](/agents/agent-class/) preset.
 
-```
-</WranglerConfig>
+<RelatedProduct header="Pi agent" href="/agents/harnesses/pi/" product="agents">
 
-Dive into the [Agent SDK reference](/agents/api-reference/agents-api/) to learn more about how to use the Agents SDK package and defining an `Agent`.
-
-### Why build agents on Cloudflare?
-
-We built the Agents SDK with a few things in mind:
-
-- **Batteries (state) included**: Agents come with [built-in state management](/agents/api-reference/store-and-sync-state/), with the ability to automatically sync state between an Agent and clients, trigger events on state changes, and read+write to each Agent's SQL database.
-- **Communicative**: You can connect to an Agent via [WebSockets](/agents/api-reference/websockets/) and stream updates back to client in real-time. Handle a long-running response from a reasoning model, the results of an [asynchronous workflow](/agents/api-reference/run-workflows/), or build a chat app that builds on the `useAgent` hook included in the Agents SDK.
-- **Extensible**: Agents are code. Use the [AI models](/agents/api-reference/using-ai-models/) you want, bring-your-own headless browser service, pull data from your database hosted in another cloud, add your own methods to your Agent and call them.
-
-Agents built with Agents SDK can be deployed directly to Cloudflare and run on top of [Durable Objects](/durable-objects/) — which you can think of as stateful micro-servers that can scale to tens of millions — and are able to run wherever they need to. Run your Agents close to a user for low-latency interactivity, close to your data for throughput, and/or anywhere in between.
-
----
-
-### Build on the Cloudflare Platform
-
-<RelatedProduct header="Workers" href="/workers/" product="workers">
-
-Build serverless applications and deploy instantly across the globe for exceptional performance, reliability, and scale.
+Build an agent on the Pi harness, with tools, sessions, and recovery after eviction.
 
 </RelatedProduct>
 
-<RelatedProduct header="AI Gateway" href="/ai-gateway/" product="ai-gateway">
+<RelatedProduct header="Chat agent" href="/agents/examples/chat-agent/" product="workers-ai">
 
-Observe and control your AI applications with caching, rate limiting, request retries, model fallback, and more.
-
-</RelatedProduct>
-
-<RelatedProduct header="Vectorize" href="/vectorize/" product="vectorize">
-
-Build full-stack AI applications with Vectorize, Cloudflare’s vector database. Adding Vectorize enables you to perform tasks such as semantic search, recommendations, anomaly detection or can be used to provide context and memory to an LLM.
+Build a streaming AI chat agent with tools and human-in-the-loop approvals.
 
 </RelatedProduct>
 
-<RelatedProduct header="Workers AI" href="/workers-ai/" product="workers-ai">
+<RelatedProduct header="Slack agent" href="/agents/examples/slack-agent/" product="agents">
 
-Run machine learning models, powered by serverless GPUs, on Cloudflare's global network.
+Build an agent that replies to direct messages and mentions in Slack.
 
 </RelatedProduct>
 
-<RelatedProduct header="Workflows" href="/workflows/" product="workflows">
+<RelatedProduct header="Voice agent" href="/agents/examples/voice-agent/" product="stream">
 
-Build stateful agents that guarantee executions, including automatic retries, persistent state that runs for minutes, hours, days, or weeks.
+Build a real-time voice agent with speech-to-text and text-to-speech.
+
+</RelatedProduct>
+
+<RelatedProduct header="Email agent" href="/agents/examples/email-agent/" product="email-routing">
+
+Build an agent that sends, receives, routes, and replies to email.
 
 </RelatedProduct>

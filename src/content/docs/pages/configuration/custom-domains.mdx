@@ -1,15 +1,20 @@
 ---
 pcx_content_type: how-to
 title: Custom domains
+description: Add custom domains and subdomains to your Cloudflare Pages project.
+products:
+  - pages
 ---
 
 import { Render, DashButton, Steps } from "~/components";
 
-When deploying your Pages project, you may wish to point custom domains (or subdomains) to your site.
+When deploying your Pages project, you can point custom domains (or subdomains) to your site. For custom domains on Cloudflare Workers, refer to [Workers Custom Domains](/workers/configuration/routing/custom-domains/).
 
 ## Add a custom domain
 
 <Render file="custom-domain-steps" product="pages" />
+
+You can attach a custom domain to a Pages project before its first deployment because Cloudflare provisions `<YOUR_SITE>.pages.dev` at project creation. However, the custom domain cannot serve site content until a production deployment exists.
 
 ### Add a custom apex domain
 
@@ -37,13 +42,19 @@ If you do not want to point your nameservers to Cloudflare, you must create a cu
 | ------- | ------------------ | ----------------------- |
 | `CNAME` | `shop.example.com` | `<YOUR_SITE>.pages.dev` |
 
-If your site is already managed as a Cloudflare zone, the CNAME record will be added automatically after you confirm your DNS record.
+If your site is already managed as a Cloudflare zone and you add the domain through the Cloudflare dashboard, Cloudflare adds the `CNAME` record automatically after you confirm your DNS record.
 
 :::note
 
 To ensure a custom domain is added successfully, you must go through the [Add a custom domain](#add-a-custom-domain) process described above. Manually adding a custom CNAME record pointing to your Cloudflare Pages site - without first associating the domain (or subdomains) in the Cloudflare Pages dashboard - will result in your domain failing to resolve at the CNAME record address, and display a [`522` error](/support/troubleshooting/http-status-codes/cloudflare-5xx-errors/error-522/).
 
 :::
+
+### Add a custom domain using the API
+
+When you add a custom domain through the Pages REST API (`POST /accounts/{account_id}/pages/projects/{project_name}/domains`), Cloudflare attaches the domain to your Pages project only. Unlike the dashboard workflow, the API does not automatically create a `CNAME` DNS record in your Cloudflare zone.
+
+To route traffic to your Pages project, create the `CNAME` record separately using the [Create DNS Record](/api/resources/dns/subresources/records/methods/create/) API endpoint, pointing your custom domain to `<YOUR_SITE>.pages.dev`.
 
 ## Delete a custom domain
 
@@ -79,6 +90,22 @@ To disable access to your project's provided `*.pages.dev` subdomain:
 2. Redirect the `*.pages.dev` URL associated with your production Pages project to a custom domain. You can use the account-level [Bulk Redirect](/rules/url-forwarding/bulk-redirects/) feature to redirect your `*.pages.dev` URL to a custom domain.
 </Steps>
 
+## Zone settings
+
+When a [proxied CNAME record](/dns/proxy-status/) points your custom domain to Pages, requests pass through your zone before reaching your Pages project. Your configured Web Application Firewall (WAF), Redirect Rules, Transform Rules, Cache Rules, and Bot Management settings apply according to your plan and configuration.
+
+A block, redirect, or cached response in your zone can end a request before it reaches Pages. Requests that continue to Pages also use Cloudflare-managed Pages settings.
+
+Some settings are managed separately from your zone:
+
+| Setting                                                          | Pages behavior                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| ---------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Minimum Transport Layer Security (TLS) version and cipher suites | Pages manages the [minimum TLS version](/ssl/edge-certificates/additional-options/minimum-tls/#availability) and [cipher suites](/ssl/edge-certificates/additional-options/cipher-suites/#limitations) for custom domains. You cannot override these settings through your zone. To use your zone's settings, [migrate your site from Pages to Workers](/workers/static-assets/migration-guides/migrate-from-pages/) and configure a [Workers Custom Domain](/workers/configuration/routing/custom-domains/#add-a-custom-domain). |
+| Browser Integrity Check                                          | Pages can block a request even when you turn off or skip Browser Integrity Check in your zone. Refer to [Browser Integrity Check on Pages](/pages/platform/known-issues/#browser-integrity-check-on-pages).                                                                                                                                                                                                                                                                                                                       |
+| Early Hints                                                      | Pages enables Early Hints independently of your zone's setting. Refer to [Early Hints](/pages/configuration/early-hints/#disable-early-hints-on-pages).                                                                                                                                                                                                                                                                                                                                                                           |
+
+With a DNS-only record or an external DNS provider, requests do not pass through your zone's HTTP settings. Pages-managed settings still apply.
+
 ## Caching
 
 For guidelines on caching, refer to [Caching and performance](/pages/configuration/serving-pages/#caching-and-performance).
@@ -93,7 +120,7 @@ This can cause issues when adding a [custom domain](/pages/configuration/custom-
 
 To resolve this, add the necessary CAA records to allow Cloudflare to issue a certificate for your custom domain.
 
-```
+```txt
 example.com.            300     IN      CAA     0 issue "letsencrypt.org"
 example.com.            300     IN      CAA     0 issue "pki.goog; cansignhttpexchanges=yes"
 example.com.            300     IN      CAA     0 issue "ssl.com"
@@ -102,11 +129,11 @@ example.com.            300     IN      CAA     0 issuewild "pki.goog; cansignht
 example.com.            300     IN      CAA     0 issuewild "ssl.com"
 ```
 
-Refer to the [Certification Authority Authorization (CAA) FAQ](/ssl/edge-certificates/troubleshooting/caa-records/) for more information.
+Refer to the [Certification Authority Authorization (CAA) FAQ](/ssl/faq/#caa-records) for more information.
 
 ### Change DNS entry away from Pages and then back again
 
-Once a custom domain is set up, if you change the DNS entry to point to something else (for example, your origin), the custom domain will become inactive. If you then change that DNS entry to point back at your custom domain, anybody using that DNS entry to visit your website will get errors until it becomes active again. If you want to redirect traffic away from your Pages project temporarily instead of changing the DNS entry, it would be better to use an [Origin rule](/rules/origin-rules/) or a [redirect rule](/rules/url-forwarding/single-redirects/create-dashboard/) instead.
+Once a custom domain is set up, if you change the DNS entry to point to something else (for example, your origin), the custom domain will become inactive. If you then change that DNS entry to point back at your Pages project (`<YOUR_SITE>.pages.dev`), anybody using that DNS entry to visit your website will get errors until it becomes active again. If you want to redirect traffic away from your Pages project temporarily instead of changing the DNS entry, it is better to use an [Origin Rule](/rules/origin-rules/) or a [Redirect Rule](/rules/url-forwarding/single-redirects/create-dashboard/) instead.
 
 ## Relevant resources
 

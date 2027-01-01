@@ -1,22 +1,25 @@
 ---
 pcx_content_type: how-to
 title: Public buckets
+description: Expose R2 bucket contents to the Internet via a custom domain or r2.dev subdomain.
 sidebar:
   order: 2
+products:
+  - r2
 ---
 
 import { Render } from "~/components";
 
 Public Bucket is a feature that allows users to expose the contents of their R2 buckets directly to the Internet. By default, buckets are never publicly accessible and will always require explicit user permission to enable.
 
-Public buckets can be set up in either one of two ways:
+Public buckets can be set up in either of two ways:
 
 - Expose your bucket as a custom domain under your control.
 - Expose your bucket using a Cloudflare-managed `https://r2.dev` subdomain for non-production use cases.
 
 These options can be used independently. Enabling custom domains does not require enabling `r2.dev` access.
 
-To use features like WAF custom rules, caching, access controls, or bot management, you must configure your bucket behind a custom domain. These capabilities are not available when using the `r2.dev` development url.
+To use features like [WAF custom rules](/waf/custom-rules/), caching, access controls, or [Bot Management](/bots/get-started/bot-management/), you must configure your bucket behind a custom domain. These capabilities are not available when using the `r2.dev` development url.
 
 :::note
 
@@ -24,13 +27,15 @@ Currently, public buckets do not let you list the bucket contents at the root of
 
 :::
 
+To test public object access on your machine, use the [local public bucket endpoint](/r2/local-development/#serve-objects-publicly). It does not require enabling public access on a deployed bucket.
+
 ## Custom domains
 
 ### Caching
 
 Domain access through a custom domain allows you to use [Cloudflare Cache](/cache/) to accelerate access to your R2 bucket.
 
-Configure your cache to use [Smart Tiered Cache](/cache/how-to/tiered-cache/#smart-tiered-cache) to have a single upper tier data center next to your R2 bucket.
+Configure your cache to use [Smart Tiered Cache](/cache/how-to/tiered-cache/#smart-tiered-cache) to have a single upper-tier data center next to your R2 bucket.
 
 :::note
 
@@ -44,18 +49,36 @@ For more information on default Cache behavior and how to customize it, refer to
 
 To restrict access to your custom domain's bucket, use Cloudflare's existing security products.
 
-- [Cloudflare Zero Trust Access](/cloudflare-one/applications/configure-apps): Protects buckets that should only be accessible by your teammates. Refer to [Protect an R2 Bucket with Cloudflare Access](/r2/tutorials/cloudflare-access/) tutorial for more information.
+- [Cloudflare Zero Trust Access](/cloudflare-one/access-controls/): Protects buckets that should only be accessible by your teammates. Refer to [Protect an R2 Bucket with Cloudflare Access](/r2/tutorials/cloudflare-access/) tutorial for more information.
 - [Cloudflare WAF Token Authentication](/waf/custom-rules/use-cases/configure-token-authentication/): Restricts access to documents, files, and media to selected users by providing them with an access token.
 
 :::caution
 
 Disable public access to your [`r2.dev` subdomain](#disable-public-development-url) when using products like WAF or Cloudflare Access. If you do not disable public access, your bucket will remain publicly available through your `r2.dev` subdomain.
 
+Access policies and WAF rules are checked before the cache, but they are not part of the cache key. Cloudflare caches responses to authorized requests like any other response, including objects with a [default cached file extension](/cache/concepts/default-cache-behavior/#default-cached-file-extensions) such as `.pdf` or `.png` that have no `Cache-Control` header. If you later remove the Access application, anyone can read those cached responses until they expire. If you loosen the policy, newly allowed users can read them too, including versions you have since overwritten or deleted.
+
+To keep protected objects out of the cache, set `Cache-Control: private` or `no-store` on them, and make sure no [Cache Rule](/cache/how-to/cache-rules/) or [Page Rule](/rules/page-rules/) overrides it. The new header does not change responses that are already cached. To remove or loosen a policy safely, set the header, [purge the cache](/cache/how-to/purge-cache/), and only then change the policy.
+
 :::
 
-### Minimum TLS Version
+### Minimum TLS Version & Cipher Suites
 
-To specify the minimum TLS version of a custom hostname of an R2 bucket, you can issue an API call to edit [R2 custom domain settings](/api/resources/r2/subresources/buckets/subresources/domains/subresources/custom/methods/update/).
+To customise the minimum TLS version or cipher suites of a custom hostname of an R2 bucket, you can issue an API call to edit [R2 custom domain settings](/api/resources/r2/subresources/buckets/subresources/domains/subresources/custom/methods/update/). You will need to add the optional `minTLS` and `ciphers` parameters to the request body. For a list of the cipher suites you can specify, refer to [Supported cipher suites](/ssl/edge-certificates/additional-options/cipher-suites/supported-cipher-suites/).
+
+### HTTP protocol support
+
+R2 custom domains support HTTP/1.1 and HTTP/2. R2 enables HTTP/2
+by default when you connect a custom domain.
+
+Turning off the zone-level **HTTP/2** setting does not turn off
+HTTP/2 for R2 custom domains.
+
+Turning on the zone-level **HTTP/3** setting does not enable
+HTTP/3 for R2 custom domains.
+
+The R2 dashboard and public R2 API do not provide a setting
+to turn HTTP/2 on or off.
 
 ## Add your domain to Cloudflare
 
@@ -82,8 +105,14 @@ A zone hold would prevent the custom subdomain from activating.
 
 ## Disable domain access
 
-Disabling a domain will turn off public access to your bucket through that domain. Access through other domains or the managed `r2.dev` subdomain are unaffected.
+Disabling a domain stops requests through that domain from reaching your bucket. Access through other domains or the managed `r2.dev` subdomain is unaffected.
 The specified domain will also remain connected to R2 until you remove it or delete the bucket.
+
+:::caution
+
+Disabling a domain does not purge [Cloudflare Cache](/cache/). Responses already cached for the domain continue to be served until they expire, or longer if the objects set `stale-while-revalidate`. To stop serving them immediately, [purge the cache by hostname](/cache/how-to/purge-cache/purge-by-hostname/) after you disable the domain.
+
+:::
 
 To disable a domain:
 
@@ -95,6 +124,12 @@ To disable a domain:
 ## Remove domain
 
 Removing a custom domain will disconnect it from your bucket and delete its configuration from the dashboard. Your bucket will remain publicly accessible through any other enabled access method, but the domain will no longer appear in the connected domains list.
+
+:::note
+
+Removing a domain does not purge [Cloudflare Cache](/cache/). Responses cached for the domain stay in the cache until they expire. Before you connect the domain again, to this bucket or another one, or point the hostname at any other origin, [purge the cache by hostname](/cache/how-to/purge-cache/purge-by-hostname/).
+
+:::
 
 To remove a domain:
 
@@ -109,14 +144,14 @@ Expose the contents of this R2 bucket to the internet through a Cloudflare-manag
 
 :::note
 
-Public access through `r2.dev` subdomains are rate limited and should only be used for development purposes.
+Public access through `r2.dev` subdomains is rate-limited and should only be used for development purposes.
 
-To enable access management, Cache and bot management features, you must set up a custom domain when enabling public access to your bucket.
+To enable access management, cache, and bot management features, you must set up a custom domain when enabling public access to your bucket.
 
 Avoid creating a CNAME record pointing to the `r2.dev` subdomain. This is an **unsupported access path**, and we cannot guarantee consistent reliability or performance. For production use, [add your domain to Cloudflare](#add-your-domain-to-cloudflare) instead.
 :::
 
-### Enable public development url
+### Enable public development URL
 
 When you enable public development URL access for your bucket, its contents become available on the internet through a Cloudflare-managed `r2.dev` subdomain.
 
@@ -128,9 +163,9 @@ To enable access through `r2.dev` for your buckets:
 4. In **Allow Public Access?**, confirm your choice by typing `allow` to confirm and select **Allow**.
 5. You can now access the bucket and its objects using the Public Bucket URL.
 
-To verify that your bucket is publicly accessible, check that **Public URL Access** shows **Allowed** in you bucket settings.
+To verify that your bucket is publicly accessible, check that **Public URL Access** shows **Allowed** in your bucket settings.
 
-### Disable public development url
+### Disable public development URL
 
 Disabling public development URL access removes your bucket's exposure through the `r2.dev` subdomain. The bucket and its objects will no longer be accessible via the Public Bucket URL.
 

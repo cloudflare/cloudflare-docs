@@ -1,86 +1,146 @@
 ---
 title: Cloudflare Realtime
+description: Build live audio, video, and data applications with Cloudflare Realtime, or broadcast live video with Stream.
 pcx_content_type: overview
 sidebar:
   order: 1
 head:
   - tag: title
     content: Overview
+products:
+  - realtime
 ---
 
 import {
-	Description,
-	LinkButton,
-	RelatedProduct,
 	CardGrid,
+	GuideCard,
+	GuideCardGrid,
 	LinkTitleCard,
 } from "~/components";
+import RealtimeProductChooser from "~/components/realtime/RealtimeProductChooser.astro";
 
-<Description>
+Build live applications where people, AI systems, and devices communicate in real time over [Cloudflare's global network](https://www.cloudflare.com/network/).
 
-Build Realtime apps with lowest latency - at any scale!
+<RealtimeProductChooser />
 
-</Description>
+## What you can build
 
-Cloudflare Realtime is a comprehensive suite of products designed to help you build powerful, scalable real-time applications. It has three main offerings:
+<GuideCardGrid>
+	<GuideCard
+		product="RealtimeKit"
+		title="In-app meetings"
+		description="Add audio or video calls to your web or mobile app with prebuilt screens and controls."
+		href="/realtime/realtimekit/quickstart/"
+		icon="ph:video-camera"
+		headingLevel={3}
+	/>
+	<GuideCard
+		product="RealtimeKit"
+		title="Virtual classrooms"
+		description="Set instructor and student permissions, then split a class into breakout rooms. Record or transcribe sessions when needed."
+		href="/realtime/realtimekit/humans/ui-kit/breakout-rooms/"
+		icon="ph:graduation-cap"
+		headingLevel={3}
+	/>
+	<GuideCard
+		product="RealtimeKit"
+		title="Live events"
+		description="Add reactions, chat, and polls to a live event."
+		href="/realtime/realtimekit/webinar/"
+		icon="ph:broadcast"
+		headingLevel={3}
+	/>
+	<GuideCard
+		product="Realtime SFU"
+		title="Embedded devices"
+		description="Send audio and telemetry from an ESP32 to browsers, with controls for one authorized operator. Use the same design for robot gateways."
+		href="/realtime/sfu/examples/embedded-devices/"
+		icon="ph:cpu"
+		headingLevel={3}
+	/>
+	<GuideCard
+		product="Realtime SFU"
+		title="Cloud gaming"
+		description="Stream a game from a Container to browsers, then send keyboard and pointer input back over DataChannels."
+		href="/realtime/sfu/examples/cloud-gaming/"
+		icon="ph:game-controller"
+		headingLevel={3}
+	/>
+	<GuideCard
+		product="Realtime SFU"
+		title="AI audio pipelines"
+		description="Transcribe microphone audio with Workers AI, then send generated speech to browsers through WebSocket media adapters."
+		href="/realtime/sfu/examples/ai-audio/"
+		icon="ph:waveform"
+		headingLevel={3}
+	/>
+</GuideCardGrid>
 
-### RealtimeKit
+## Realtime primitives
 
-Cloudflare [RealtimeKit](/realtime/realtimekit/) allows you to integrate programmable and easily customizable live video and voice into your web, mobile, and desktop applications. With just a few lines of code, you can enable live video communication, voice calls, and interactive live streaming.
+To connect a phone number, [receive SIP calls in your application](/realtime/sfu/features/sip/) or [add phone dial-in to a RealtimeKit meeting](/realtime/realtimekit/sip-dial-in/).
 
-At its core, RealtimeKit is powered by the [Realtime SFU](/realtime/sfu/), which efficiently routes video and audio streams between participants. RealtimeKit provides a set of user-friendly SDKs and APIs that act as a layer on top of the SFU, so you don't have to handle the complexities of media track management, peer management, and other intricate WebRTC-related tasks.
+<CardGrid class="xl:grid-cols-3">
+	<LinkTitleCard
+		title="Cloudflare TURN"
+		href="/realtime/turn/"
+		icon="ph:arrows-left-right"
+	>
+		Relay WebRTC traffic through Cloudflare when a NAT or firewall prevents a
+		direct connection.
+	</LinkTitleCard>
+	<LinkTitleCard
+		title="WebSocket adapter"
+		href="/realtime/sfu/features/media-transport-adapters/websocket-adapter/"
+		icon="ph:plugs-connected"
+	>
+		Send PCM audio in either direction between Realtime SFU and a WebSocket
+		service, or receive video as JPEG frames.
+	</LinkTitleCard>
+	<LinkTitleCard
+		title="DataChannels"
+		href="/realtime/sfu/features/datachannels/"
+		icon="ph:chat-circle-dots"
+	>
+		Exchange chat, sensor updates, and control events between WebRTC endpoints.
+	</LinkTitleCard>
+</CardGrid>
 
-### Realtime SFU
+## Frequently asked questions
 
-The [Realtime SFU (Selective Forwarding Unit)](/realtime/sfu/) is a powerful media server that efficiently routes video and audio streams between participants, and underpins the RealtimeKit. The Realtime SFU runs on [Cloudflare's global cloud network](https://www.cloudflare.com/network/) in hundreds of cities worldwide. For developers with WebRTC expertise, the SFU can be used independently to build highly custom applications that require full control over media streams. This is recommended only for those who want to leverage Cloudflare's network with their own WebRTC logic.
+### Should I use RealtimeKit or Realtime SFU?
 
-### TURN Service
+If you are new to [WebRTC](https://www.cloudflare.com/learning/video-streaming/how-webrtc-works/) and want to add audio or video meetings to your app, use [RealtimeKit](/realtime/realtimekit/). It includes [web and mobile SDKs](/realtime/realtimekit/humans/sdk-selection/) with [prebuilt UI](/realtime/realtimekit/humans/ui-kit/). Cloudflare handles signaling and media routing, and you can add managed [recording](/realtime/realtimekit/recording-guide/) or [transcription](/realtime/realtimekit/ai/transcription/).
 
-The [TURN service](/realtime/turn/) is a managed service that acts as a relay for WebRTC traffic. It ensures connectivity for users behind restrictive firewalls or NATs by providing a public relay point for media streams.
+If you have WebRTC experience and need control over [what each endpoint publishes or receives](/realtime/sfu/concepts/sessions-tracks/), use [Realtime SFU](/realtime/sfu/). Your application handles [signaling, permissions, session state, and track discovery](/realtime/sfu/concepts/architecture/). Cloudflare runs the SFU and forwards media to subscribers.
 
-## Related products
+### How does TURN fit into WebRTC?
 
-<RelatedProduct header="Workers AI" href="/workers-ai/" product="workers-ai">
+A [TURN server](/realtime/turn/what-is-turn/) relays traffic when a NAT or firewall prevents two WebRTC endpoints from connecting directly. If a direct connection works, TURN stays out of the path.
 
-Run machine learning models, powered by serverless GPUs, on Cloudflare’s global network.
+RealtimeKit configures [Cloudflare TURN](/realtime/turn/) for you. Realtime SFU includes access to the same service. You can also use Cloudflare TURN with your own SFU or peer-to-peer application by [generating TURN credentials](/realtime/turn/generate-credentials/).
 
-</RelatedProduct>
+Cloudflare TURN uses [Anycast](https://www.cloudflare.com/learning/cdn/glossary/anycast-network/), so you do not have to deploy regional TURN servers or load balancers.
 
-<RelatedProduct header="Stream" href="/stream/" product="stream">
+### For webinars, should I use RealtimeKit or Stream Live?
 
-Cloudflare Stream lets you or your end users upload, store, encode, and deliver live and on-demand video with one API, without configuring or maintaining infrastructure.
+Use [RealtimeKit webinars](/realtime/realtimekit/webinar/) when attendees join as participants. They might speak, appear on camera, or move into [breakout rooms](/realtime/realtimekit/humans/ui-kit/breakout-rooms/).
 
-</RelatedProduct>
+Use [Stream Live](/stream/stream-live/) when a small group of presenters broadcasts and the audience mainly watches. For example, a webinar with a few presenters and a large watch-only audience should use Stream Live.
 
-## More resources
+## Next steps
 
 <CardGrid>
-
-<LinkTitleCard
-	title="Developer Discord"
-	href="https://discord.cloudflare.com"
-	icon="discord"
->
-	Connect with the Realtime community on Discord to ask questions, show what you
-	are building, and discuss the platform with other developers.
-</LinkTitleCard>
-
-<LinkTitleCard
-	title="Use cases"
-	href="/realtime/realtimekit/introduction#use-cases"
-	icon="document"
->
-	Learn how you can build and deploy ambitious Realtime applications to
-	Cloudflare's global network.
-</LinkTitleCard>
-
-<LinkTitleCard
-	title="@CloudflareDev"
-	href="https://x.com/cloudflaredev"
-	icon="x.com"
->
-	Follow @CloudflareDev on Twitter to learn about product announcements, and
-	what is new in Cloudflare Realtime.
-</LinkTitleCard>
-
+	<LinkTitleCard
+		title="Get started with RealtimeKit"
+		href="/realtime/realtimekit/quickstart/"
+	>
+		Create your first meeting and add RealtimeKit to your app.
+	</LinkTitleCard>
+	<LinkTitleCard
+		title="Get started with Realtime SFU"
+		href="/realtime/sfu/get-started/"
+	>
+		Create an application, open an SFU session, and publish a media track.
+	</LinkTitleCard>
 </CardGrid>

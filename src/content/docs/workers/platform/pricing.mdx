@@ -5,11 +5,13 @@ sidebar:
   order: 1
 head: []
 description: Workers plans and pricing information.
+products:
+  - workers
 ---
 
 import { GlossaryTooltip, Render, DashButton } from "~/components";
 
-By default, users have access to the Workers Free plan. The Workers Free plan includes limited usage of Workers, Pages Functions, Workers KV and Hyperdrive. Read more about the [Free plan limits](/workers/platform/limits/#worker-limits).
+By default, users have access to the Workers Free plan. The Workers Free plan includes limited usage of Workers, Pages Functions, Workers KV and Hyperdrive. Read more about the [Free plan limits](/workers/platform/limits/#account-plan-limits).
 
 The Workers Paid plan includes Workers, Pages Functions, Workers KV, Hyperdrive, and Durable Objects usage for a minimum charge of $5 USD per month for an account. The plan includes increased initial usage allotments, with clear charges for usage that exceeds the base plan. There are no additional charges for data transfer (egress) or throughput (bandwidth).
 
@@ -21,19 +23,37 @@ All [Pages Functions](/pages/functions/) are billed as Workers. All pricing and 
 
 :::
 
+## Control usage costs
+
+Set a [Workers spending limit](/workers/platform/spend-management/) to block new invocations at a spending threshold. The limit counts request and CPU charges after included usage, excludes the subscription fee, and can interrupt every Worker on your account.
+
+For email without blocking usage, configure an [email alert](/billing/manage/spend-management/cli/#create-an-email-alert). Durable Objects and other products have separate charges.
+
 ## Workers
 
 Users on the Workers Paid plan have access to the Standard usage model. Workers Enterprise accounts are billed based on the usage model specified in their contract. To switch to the Standard usage model, contact your Account Manager.
 
-|              | Requests<sup>1, 2</sup>                                            | Duration                        | CPU time                                                                                                                                                                                                                                                                                                                                                                                                  |
-| ------------ | ------------------------------------------------------------------ | ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Free**     | 100,000 per day                                                    | No charge for duration          | 10 milliseconds of CPU time per invocation                                                                                                                                                                                                                                                                                                                                                                |
-| **Standard** | 10 million included per month <br /> +$0.30 per additional million | No charge or limit for duration | 30 million CPU milliseconds included per month<br /> +$0.02 per additional million CPU milliseconds<br /><br/> Max of [5 minutes of CPU time](/workers/platform/limits/#worker-limits) per invocation (default: 30 seconds)<br /> Max of 15 minutes of CPU time per [Cron Trigger](/workers/configuration/cron-triggers/) or [Queue Consumer](/queues/configuration/javascript-apis/#consumer) invocation |
+|              | Requests<sup>1, 2, 3, 4</sup>                                      | Duration                        | CPU time                                                                                                                                                                                                                                                                                                                                                                                                         |
+| ------------ | ------------------------------------------------------------------ | ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Free**     | 100,000 per day                                                    | No charge for duration          | 10 milliseconds of CPU time per invocation                                                                                                                                                                                                                                                                                                                                                                       |
+| **Standard** | 10 million included per month <br /> +$0.30 per additional million | No charge or limit for duration | 30 million CPU milliseconds included per month<br /> +$0.02 per additional million CPU milliseconds<br /><br/> Max of [5 minutes of CPU time](/workers/platform/limits/#account-plan-limits) per invocation (default: 30 seconds)<br /> Max of [15 minutes of CPU time](/workers/platform/limits/#cpu-time) per [Cron Trigger](/workers/configuration/cron-triggers/) invocation for intervals of 1 hour or more |
 
 <sup>1</sup> Inbound requests to your Worker. Cloudflare does not bill for
 [subrequests](/workers/platform/limits/#subrequests) you make from your Worker.
 
-<sup>2</sup> Requests to static assets are free and unlimited.
+<sup>2</sup> WebSocket connections made to a Worker are charged as a request,
+representing the initial `Upgrade` connection made to establish the WebSocket.
+WebSocket messages routed through a Worker do not count as requests.
+
+<sup>3</sup> Requests to static assets are free and unlimited.
+
+<sup>4</sup> When [Workers Caching](/workers/cache/) is enabled, requests served
+from the Worker's cache are billed at the same per-request rate as requests that
+invoke the Worker. This includes requests to [static
+assets](/workers/static-assets/billing-and-limitations/) and [worker-to-worker
+invocations](/workers/platform/pricing/#service-bindings).
+CPU time is only billed when the Worker runs (on a
+cache miss or bypass).
 
 ### Example pricing
 
@@ -91,6 +111,19 @@ A high traffic Worker that serves 100 million requests per month, and uses an av
 | **CPU time**     | $13.40        | ((7 ms of CPU time per request \* 100,000,000 requests) - 30,000,000 included CPU ms) / 1,000,000 \* $0.02 |
 | **Total**        | $45.40        |                                                                                                            |
 
+#### Example 5: Worker with caching
+
+The same Worker as Example 4, but with [Workers Caching](/workers/cache/) enabled and an 80% cache hit rate. 80 million requests are served from cache and 20 million invoke the Worker. Cache hits count as requests but do not consume CPU time.
+
+|                  | Monthly Costs | Formula                                                                                                   |
+| ---------------- | ------------- | --------------------------------------------------------------------------------------------------------- |
+| **Subscription** | $5.00         |                                                                                                           |
+| **Requests**     | $27.00        | (100,000,000 requests - 10,000,000 included requests) / 1,000,000 \* $0.30                                |
+| **CPU time**     | $2.20         | ((7 ms of CPU time per request \* 20,000,000 requests) - 30,000,000 included CPU ms) / 1,000,000 \* $0.02 |
+| **Total**        | $34.20        |                                                                                                           |
+
+For details on what is cached and how to enable caching, refer to [Cache](/workers/cache/).
+
 :::note[Custom limits]
 
 To prevent accidental runaway bills or denial-of-wallet attacks, configure the maximum amount of CPU time that can be used per invocation by [defining limits in your Worker's Wrangler file](/workers/wrangler/configuration/#limits), or via the Cloudflare dashboard (**Workers & Pages** > Select your Worker > **Settings** > **CPU Limits**).
@@ -120,6 +153,7 @@ To change your default account-wide usage model:
 2. Find **Usage Model** on the right-side menu > **Change**.
 
 Usage models may be changed at the individual Worker level:
+
 1. In the Cloudflare dashboard, go to the **Workers & Pages** page.
 
    <DashButton url="/?to=/:account/workers-and-pages" />
@@ -134,7 +168,7 @@ Existing Workers will not be impacted when changing the default usage model. You
 
 :::note[Workers Logs documentation]
 
-For more information and [examples of Workers Logs billing](/workers/observability/logs/workers-logs/#example-pricing), refer to the [Workers Logs documentation](/workers/observability/logs/workers-logs).
+For more information, refer to the [Workers Logs documentation](/workers/observability/logs/workers-logs/) and the [Observability pricing example](/observability/pricing/#pricing-example).
 
 :::
 
@@ -179,6 +213,16 @@ To learn more about Queues pricing and review billing examples, refer to [Queues
 
 :::
 
+## Workflows
+
+<Render file="workflows-pricing" product="workflows" />
+
+:::note[Workflows pricing]
+
+To learn more about Workflows billing, refer to [Workflows pricing](/workflows/reference/pricing/).
+
+:::
+
 ## D1
 
 D1 is available on both the Workers Free and Workers Paid plans.
@@ -198,7 +242,7 @@ Refer to [D1 Pricing](/d1/platform/pricing/) to learn more about how D1 is bille
 <Render
 	file="durable-objects-pricing"
 	product="durable-objects"
-	params={{ product: "workers" }}
+	params={{ computeDepth: 3, storageDepth: 3, backendDepth: 4 }}
 />
 
 :::note[Durable Objects billing examples]
@@ -209,9 +253,61 @@ For more information and [examples of Durable Objects billing](/durable-objects/
 
 ## Vectorize
 
-Vectorize is currently only available on the Workers paid plan.
+Vectorize is available on both the Workers Free and Workers Paid plans.
 
 <Render file="vectorize-pricing" product="vectorize" />
+
+## R2
+
+R2 charges based on the total volume of data stored, along with two classes of operations on that data:
+
+1. **Class A operations** which are more expensive and tend to mutate state.
+2. **Class B operations** which tend to read existing state.
+
+There are no charges for egress bandwidth.
+
+[R2 Standard storage pricing is increasing](/changelog/post/2026-12-08-r2-pricing-update/) to $0.0185 / GB-month on January 1, 2027. Existing pay-as-you-go subscriptions move to the new rate on March 15, 2027.
+
+|                                    | Free                        | Standard storage         | Infrequent Access storage |
+| ---------------------------------- | --------------------------- | ------------------------ | ------------------------- |
+| Storage                            | 10 GB-month / month         | $0.0185 / GB-month       | $0.01 / GB-month          |
+| Class A Operations                 | 1 million requests / month  | $4.50 / million requests | $9.00 / million requests  |
+| Class B Operations                 | 10 million requests / month | $0.36 / million requests | $0.90 / million requests  |
+| Data Retrieval (processing)        | None                        | None                     | $0.01 / GB                |
+| Egress (data transfer to Internet) | Free                        | Free                     | Free                      |
+
+:::note[R2 documentation]
+
+To learn more about R2 pricing, including billing examples, refer to [R2 Pricing](/r2/pricing/).
+
+:::
+
+## Containers
+
+Containers are billed for every 10ms that they are actively running at the following rates, with included monthly usage as part of the $5 USD per month [Workers Paid plan](/workers/platform/pricing/):
+
+|                  | Memory                                                                  | CPU                                                                | Disk                                                           |
+| ---------------- | ----------------------------------------------------------------------- | ------------------------------------------------------------------ | -------------------------------------------------------------- |
+| **Free**         | N/A                                                                     | N/A                                                                | N/A                                                            |
+| **Workers Paid** | 25 GiB-hours/month included <br/> +$0.0000025 per additional GiB-second | 375 vCPU-minutes/month <br/>+ $0.000020 per additional vCPU-second | 200 GB-hours/month <br/> +$0.00000007 per additional GB-second |
+
+You only pay for what you use — charges start when a request is sent to the container or when it is manually started. Charges stop after the container instance goes to sleep, which can happen automatically after a timeout.
+
+### Network Egress
+
+Egress from Containers is priced at the following rates:
+
+| Region                 | Price per GB | Included Allotment per month |
+| ---------------------- | ------------ | ---------------------------- |
+| North America & Europe | $0.025       | 1 TB                         |
+| Oceania, Korea, Taiwan | $0.05        | 500 GB                       |
+| Everywhere Else        | $0.04        | 500 GB                       |
+
+:::note[Containers documentation]
+
+To learn more about Containers pricing, refer to [Containers Pricing](/containers/platform/pricing/).
+
+:::
 
 ## Service bindings
 

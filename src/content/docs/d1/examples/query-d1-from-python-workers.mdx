@@ -1,5 +1,4 @@
 ---
-
 summary: Learn how to query D1 from a Python Worker
 tags:
   - Python
@@ -8,17 +7,14 @@ title: Query D1 from Python Workers
 sidebar:
   order: 10
 description: Learn how to query D1 from a Python Worker
+reviewed: 2024-04-02
+products:
+  - d1
 ---
 
 import { WranglerConfig } from "~/components";
 
 The Cloudflare Workers platform supports [multiple languages](/workers/languages/), including TypeScript, JavaScript, Rust and Python. This guide shows you how to query a D1 database from [Python](/workers/languages/python/) and deploy your application globally.
-
-:::note
-
-Support for Python in Cloudflare Workers is in beta. Review the [documentation on Python support](/workers/languages/python/) to understand how Python works within the Workers platform.
-
-:::
 
 ## Prerequisites
 
@@ -60,16 +56,23 @@ In your Wrangler file, create a new `[[d1_databases]]` configuration block and s
 
 <WranglerConfig>
 
-```toml
-name = "python-and-d1"
-main = "src/entry.py"
-compatibility_flags = ["python_workers"] # Required for Python Workers
-compatibility_date = "2024-03-29"
-
-[[d1_databases]]
-binding = "DB" # This will be how you refer to your database in your Worker
-database_name = "YOUR_DATABASE_NAME"
-database_id = "YOUR_DATABASE_ID"
+```jsonc
+{
+	"$schema": "./node_modules/wrangler/config-schema.json",
+	"name": "python-and-d1",
+	"main": "src/entry.py",
+	"compatibility_flags": [ // Required for Python Workers
+		"python_workers"
+	],
+	"compatibility_date": "$today",
+	"d1_databases": [
+		{
+			"binding": "DB", // This will be how you refer to your database in your Worker
+			"database_name": "YOUR_DATABASE_NAME",
+			"database_id": "YOUR_DATABASE_ID"
+		}
+	]
+}
 ```
 
 </WranglerConfig>
@@ -87,14 +90,17 @@ class Default(WorkerEntrypoint):
     async def fetch(self, request):
         # Do anything else you'd like on request here!
 
-        # Query D1 - we'll list all tables in our database in this example
-        results = await self.env.DB.prepare("PRAGMA table_list").run()
-        # Return a JSON response
-        return Response.json(results)
+        try:
+            # Query D1 - we'll list all tables in our database in this example
+            results = await self.env.DB.prepare("PRAGMA table_list").run()
+            # Return a JSON response
+            return Response.json(results)
+        except Exception as e:
+            return Response.json({"error": "Database query failed"}, status=500)
 
 ```
 
-The value of `binding` in your Wrangler file exactly must match the name of the variable in your Python code. This example refers to the database via a `DB` binding, and query this binding via `await env.DB.prepare(...)`.
+The value of `binding` in your Wrangler file exactly must match the name of the variable in your Python code. This example refers to the database via a `DB` binding, and queries this binding via `await self.env.DB.prepare(...)`.
 
 You can then deploy your Python Worker directly:
 

@@ -1,0 +1,12 @@
+id: AuDGQX
+name: Pages
+
+entry:
+  title: Pages
+  url: /pages/
+  group: Developer platform
+
+meta:
+  title: Cloudflare Pages docs
+  description: Configure and manage Cloudflare Pages projects. For new static and full-stack applications, use Cloudflare Workers.
+  author: "@cloudflare"

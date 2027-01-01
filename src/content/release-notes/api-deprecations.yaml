@@ -3,6 +3,451 @@ link: "/fundamentals/api/reference/deprecations/"
 productName: API deprecations
 productLink: "/fundamentals/"
 entries:
+  - publish_date: "2026-12-07"
+    title: "R2: Legacy custom domain routes"
+    description: |-
+      Deprecation date: November 23, 2026
+
+      End of life date: June 30, 2027
+
+      The legacy R2 custom domain routes under `/accounts/{account_id}/r2/buckets/{bucket_name}/custom_domains` are deprecated in favor of the [R2 custom domains API](/api/resources/r2/subresources/buckets/subresources/domains/subresources/custom/) under `/accounts/{account_id}/r2/buckets/{bucket_name}/domains/custom`.
+
+      Deprecated APIs:
+
+      - `GET /accounts/{account_id}/r2/buckets/{bucket_name}/custom_domains` (list custom domains)
+      - `POST /accounts/{account_id}/r2/buckets/{bucket_name}/custom_domains` (attach a custom domain)
+      - `DELETE /accounts/{account_id}/r2/buckets/{bucket_name}/custom_domains/{domain}` (remove a custom domain)
+
+      Replacements:
+
+      - [List Custom Domains of Bucket](/api/resources/r2/subresources/buckets/subresources/domains/subresources/custom/methods/list/) — `GET /accounts/{account_id}/r2/buckets/{bucket_name}/domains/custom`
+      - [Attach Custom Domain To Bucket](/api/resources/r2/subresources/buckets/subresources/domains/subresources/custom/methods/create/) — `POST /accounts/{account_id}/r2/buckets/{bucket_name}/domains/custom`
+      - [Remove Custom Domain From Bucket](/api/resources/r2/subresources/buckets/subresources/domains/subresources/custom/methods/delete/) — `DELETE /accounts/{account_id}/r2/buckets/{bucket_name}/domains/custom/{domain}`
+
+      Differences to account for when you migrate:
+
+      - The list response has the same fields, plus `enabled` for each domain.
+      - The attach request requires `enabled`. The legacy route never enabled the domain, so send `enabled: false` to keep that behavior.
+      - The attach request requires `zoneId`. The legacy route also accepted `zoneTag`.
+      - The attach response also returns `enabled`, `zoneId`, `minTLS`, and `ciphers`.
+      - The remove request and response are unchanged.
+
+      Successful responses from the legacy routes carry a `Deprecation` header and a `Link` header (`rel="successor-version"`) that points to the replacement's API documentation. After June 30, 2027, requests to the legacy `/custom_domains` routes will no longer be supported. Update integrations to use the `/domains/custom` routes before that date to ensure uninterrupted service.
+
+  - publish_date: "2026-11-05"
+    title: "Load Balancing monitors and Health Checks: Legacy TLS cipher suites"
+    description: |-
+      Deprecation date: November 5, 2026
+
+      End of life date: February 1, 2027
+
+      HTTPS [Load Balancing monitors](/load-balancing/monitors/) and HTTPS [Health Checks](/health-checks/) will stop supporting TLS cipher suites that use 3DES encryption or RSA key exchange when they connect to your origin servers. These cipher suites do not provide forward secrecy and are considered insecure. Removing them keeps health probes in line with current security standards.
+
+      This change only affects TLS 1.2 and earlier handshakes. Connections that negotiate TLS 1.3 are not affected. The request and response formats of the API do not change.
+
+      Deprecated cipher suites:
+
+      - `AES128-GCM-SHA256` (`TLS_RSA_WITH_AES_128_GCM_SHA256`)
+      - `AES256-GCM-SHA384` (`TLS_RSA_WITH_AES_256_GCM_SHA384`)
+      - `AES128-SHA` (`TLS_RSA_WITH_AES_128_CBC_SHA`)
+      - `AES256-SHA` (`TLS_RSA_WITH_AES_256_CBC_SHA`)
+      - `DES-CBC3-SHA` (`TLS_RSA_WITH_3DES_EDE_CBC_SHA`)
+      - `ECDHE-RSA-DES-CBC3-SHA` (`TLS_ECDHE_RSA_WITH_3DES_EDE_CBC_SHA`)
+
+      Affected APIs:
+
+      - [Load Balancer Monitors](/api/resources/load_balancers/subresources/monitors/) with `type: "https"`
+        - `/accounts/{account_id}/load_balancers/monitors`
+        - `/user/load_balancers/monitors`
+      - [Health Checks](/api/resources/healthchecks/) with `type: "HTTPS"`
+        - `/zones/{zone_id}/healthchecks`
+
+      Replacement:
+
+      Make sure each origin server checked by an HTTPS monitor or health check supports TLS 1.3, or at least one ECDHE-based cipher suite such as `ECDHE-ECDSA-AES128-GCM-SHA256` or `ECDHE-RSA-AES128-GCM-SHA256`.
+
+      If your origin already supports a modern cipher suite alongside the deprecated ones, you do not need to do anything. Health probes will negotiate the modern cipher suite automatically. To confirm, check that a TLS 1.2 connection restricted to ECDHE cipher suites succeeds:
+
+      ```sh
+      openssl s_client -connect <ORIGIN_IP>:443 -servername <HOSTNAME> -tls1_2 -cipher 'ECDHE'
+      ```
+
+      After February 1, 2027, health probes to origins that only support the deprecated cipher suites will fail the TLS handshake, and those origins will be reported as unhealthy. For Load Balancing, this can cause traffic to move away from the affected endpoints or trigger pool failover. The `allow_insecure` monitor setting does not affect cipher suite negotiation and will not prevent these failures.
+
+      Proxied traffic is not affected by this change. Cloudflare's connections to your origin for proxied requests will continue to support these cipher suites. This means an origin that serves proxied traffic without problems can still fail health checks after the end of life date.
+
+  - publish_date: "2026-10-02"
+    title: "Cloudflare Radar: Top browsers and NetFlows summary endpoints"
+    description: |-
+      Deprecation date: October 2, 2026
+
+      End of life date: April 2, 2027
+
+      The Radar top browsers endpoints and the NetFlows summary endpoint without a dimension are deprecated and will be replaced by the corresponding summary endpoints with a `{dimension}` path parameter.
+
+      Deprecated APIs:
+
+      - `GET /radar/http/top/browser`
+      - `GET /radar/http/top/browser_family`
+      - `GET /radar/netflows/summary`
+
+      Replacements:
+
+      - [Get HTTP summary by dimension](/api/resources/radar/subresources/http/methods/summary_v2/) — `GET /radar/http/summary/{dimension}` with the `BROWSER` or `BROWSER_FAMILY` dimension
+      - [Get NetFlows summary by dimension](/api/resources/radar/subresources/netflows/methods/summary_v2/) — `GET /radar/netflows/summary/{dimension}` with the `PRODUCT` dimension
+
+  - publish_date: "2026-07-27"
+    title: "Zone Settings Batch API"
+    description: |-
+      Deprecation date: April 23, 2025
+
+      End of life date: March 31, 2027
+
+      **Update:** This deprecation's end of life date has been extended to March 31, 2027 (previously September 15, 2026).
+
+      The Zone Settings Batch API endpoints, which read and edit multiple zone settings in a single request, are deprecated and will reach their end of life on March 31, 2027. Use the per-setting endpoints to read and edit individual zone settings instead.
+
+      Deprecated APIs:
+
+      - `GET /zones/{zone_id}/settings`
+      - `PATCH /zones/{zone_id}/settings`
+
+      Replacements:
+
+      - [Get zone setting](/api/resources/zones/subresources/settings/methods/get/) — `GET /zones/{zone_id}/settings/{setting_id}`
+      - [Edit zone setting](/api/resources/zones/subresources/settings/methods/edit/) — `PATCH /zones/{zone_id}/settings/{setting_id}`
+
+      Integrations that read or edit multiple settings in a single call must migrate to per-setting requests before March 31, 2027 to ensure uninterrupted service. After this date, the batch endpoints will no longer be available.
+
+  - publish_date: "2026-07-22"
+    title: "Account name 65-character limit"
+    description: |-
+      Enforcement date: September 27, 2026
+
+      Account names will be limited to a maximum of 65 characters across all account creation and update APIs. This limit applies to all accounts, including organization accounts. Currently, the account update API (`PUT /accounts/{account_id}`) already enforces this limit, while the account create API (`POST /accounts`) silently truncates names up to 120 bytes. This mismatch can result in accounts that are created successfully but cannot later be renamed. After September 27, 2026, the create API will reject names longer than 65 characters with an HTTP `400` error.
+
+      Affected APIs:
+
+      - `POST /accounts` — Create account
+      - `PUT /accounts/{account_id}` — Update account (already enforced)
+
+      After the enforcement date, integrations that create accounts with names longer than 65 characters must truncate or shorten the name before sending the request to ensure uninterrupted service.
+  - publish_date: "2026-07-27"
+    title: "Foundation DNS boolean setting"
+    description: |-
+      Deprecation date: July 27, 2026
+
+      End of life date: November 23, 2026
+
+      The `foundation_dns` boolean is deprecated in the [DNS settings endpoints](/api/resources/dns/subresources/settings/) for zone settings and account defaults. Use `nameservers.type: "cloudflare.advanced"` to configure Advanced Nameservers instead.
+
+      Affected endpoints:
+
+      - [`/zones/{zone_id}/dns_settings`](/api/resources/dns/subresources/settings/subresources/zone/)
+      - [`/accounts/{account_id}/dns_settings`](/api/resources/dns/subresources/settings/subresources/account/)
+
+      Beginning October 26, 2026, the DNS settings API will gradually represent Advanced Nameservers with `nameservers.type: "cloudflare.advanced"`. This rollout is expected to take seven days. Before the rollout reaches an account, the API will continue to return `nameservers.type: "cloudflare.standard"` for Advanced Nameservers. The API will accept `nameservers.type: "cloudflare.advanced"` in `PATCH` requests for entitled accounts throughout the rollout.
+
+      The `foundation_dns` boolean remains available as a compatibility alias during this transition. You can continue to read and write it. If a `PATCH` request includes both values, they must match. The API will reject conflicting values.
+
+      Beginning November 23, 2026, the DNS settings API will no longer return or accept `foundation_dns`. This rollout is expected to take seven days. `PATCH` requests that include `foundation_dns` will be rejected. Update clients that treat `nameservers.type` as a closed enum to recognize the `"cloudflare.advanced"` value, and update clients that read or write `foundation_dns` before the end-of-life date. This API change does not change your Foundation DNS subscription or whether Advanced Nameservers are enabled on your zones. It does not require a zone migration.
+
+  - publish_date: "2026-07-21"
+    title: "Account Roles API"
+    description: |-
+      Deprecation date: July 21, 2026
+
+      The [Account Roles API](/api/resources/accounts/subresources/roles/) only returns account-level roles today, and is deprecated in favor of the [Permission Groups API](/api/resources/iam/subresources/permission_groups/). The Permission Groups API is the supported way to enumerate account, zone, and resource-level roles that can be granted to account members.
+
+      Deprecated APIs:
+
+      - `GET /accounts/{account_id}/roles` — List roles
+      - `GET /accounts/{account_id}/roles/{role_id}` — Role details
+
+      Replacements:
+
+      - `GET /accounts/{account_id}/iam/permission_groups` — List account permission groups
+      - `GET /accounts/{account_id}/iam/permission_groups/{permission_group_id}` — Permission group details
+
+      The response schema differs from the legacy Roles response:
+
+      - The legacy `Role` response includes a top-level `description` and a `permissions` object keyed by resource type with edit/read flags.
+      - The `PermissionGroup` response replaces those with a `meta` object containing `label` and `scopes`. Individual permissions are not returned as part of the permission group.
+
+      Additional notes:
+
+      - Integrations migrating to the Permission Groups API must obtain Permission Group IDs from that API and use them in the Account Members API policies request shape. Integrations that persist legacy Role IDs will need to remap their assignments.
+      - Both endpoints use the standard Cloudflare response envelope, so pagination and error-handling do not change.
+      - The new API supports the [API Token](/fundamentals/api/get-started/create-token/) authorization scheme. The legacy Email + API Key authorization scheme is provided for backwards compatibility.
+      - The affected terraform resource is the `cloudflare_account_role` data source. You will need to migrate to the `cloudflare_account_permission_group` data source.
+
+  - publish_date: "2026-07-15"
+    title: "Workers KV: Legacy Namespace Routes"
+    description: |-
+      Deprecation date: July 15, 2026
+
+      End of life date: October 15, 2026
+
+      The legacy Workers KV API routes under `/accounts/{account_id}/workers/namespaces/*` are deprecated in favor of the [Workers KV API](/api/resources/kv/) routes under `/accounts/{account_id}/storage/kv/namespaces/*`.
+
+      The legacy and replacement routes are interchangeable. They accept the same request parameters and return the same response payloads. To migrate, update the URL path from `/workers/namespaces/` to `/storage/kv/namespaces/`.
+
+      Deprecated APIs:
+
+      - `GET` and `POST /accounts/{account_id}/workers/namespaces` (list and create namespaces)
+      - `GET`, `PUT`, and `DELETE /accounts/{account_id}/workers/namespaces/{namespace_id}` (get, rename, and remove a namespace)
+      - `GET /accounts/{account_id}/workers/namespaces/{namespace_id}/keys` (list keys)
+      - `GET /accounts/{account_id}/workers/namespaces/{namespace_id}/metadata/{key_name}` (read key metadata)
+      - `GET`, `PUT`, and `DELETE /accounts/{account_id}/workers/namespaces/{namespace_id}/values/{key_name}` (read, write, and delete key-value pairs)
+
+      Replacements:
+
+      Update the URL path from `/workers/namespaces/` to `/storage/kv/namespaces/` in each endpoint.
+
+      - `GET` and `POST /accounts/{account_id}/storage/kv/namespaces` (list and create namespaces)
+      - `GET`, `PUT`, and `DELETE /accounts/{account_id}/storage/kv/namespaces/{namespace_id}` (get, rename, and remove a namespace)
+      - `GET /accounts/{account_id}/storage/kv/namespaces/{namespace_id}/keys` (list keys)
+      - `GET /accounts/{account_id}/storage/kv/namespaces/{namespace_id}/metadata/{key_name}` (read key metadata)
+      - `GET`, `PUT`, and `DELETE /accounts/{account_id}/storage/kv/namespaces/{namespace_id}/values/{key_name}` (read, write, and delete key-value pairs)
+
+      After October 15, 2026, requests to the legacy `/accounts/{account_id}/workers/namespaces/*` routes will no longer be supported. Update integrations to use the documented Workers KV API endpoints before that date to ensure uninterrupted service.
+
+  - publish_date: "2026-07-09"
+    title: "Zero Trust Networks Route Endpoints and Cloudflare Tunnel Connections Field"
+    description: |-
+      Deprecation date: July 9, 2026
+
+      End of life date: October 5, 2026
+
+      Two related changes to the [Zero Trust Networks API](/api/resources/zero_trust/subresources/networks/) and [Cloudflare Tunnel API](/api/resources/zero_trust/subresources/tunnels/) take effect on October 5, 2026.
+
+      **Route endpoints**
+
+      The CIDR-encoded route endpoints are deprecated in favor of the standard, `route_id`-based endpoints that already exist today.
+
+      Deprecated APIs:
+
+      - `POST /accounts/{account_id}/teamnet/routes/network/{ip_network_encoded}`
+      - `PATCH /accounts/{account_id}/teamnet/routes/network/{ip_network_encoded}`
+      - `DELETE /accounts/{account_id}/teamnet/routes/network/{ip_network_encoded}`
+
+      Replacements:
+
+      - `POST /accounts/{account_id}/teamnet/routes`
+      - `PATCH /accounts/{account_id}/teamnet/routes/{route_id}`
+      - `DELETE /accounts/{account_id}/teamnet/routes/{route_id}`
+
+      **Cloudflare Tunnel and Cloudflare Mesh connections**
+
+      The `connections` array is removed from list and get responses for Cloudflare Tunnel and Cloudflare Mesh nodes (the `cfd_tunnel` and `warp_connector` API resources). Query the dedicated connections endpoint instead of reading the field off the tunnel or node object.
+
+      Affected APIs:
+
+      - `GET /accounts/{account_id}/cfd_tunnel`
+      - `GET /accounts/{account_id}/cfd_tunnel/{tunnel_id}`
+      - `GET /accounts/{account_id}/warp_connector`
+      - `GET /accounts/{account_id}/warp_connector/{tunnel_id}`
+
+      Replacements:
+
+      - `GET /accounts/{account_id}/cfd_tunnel/{tunnel_id}/connections`
+      - `GET /accounts/{account_id}/warp_connector/{tunnel_id}/connections`
+
+      For full migration guidance, including `curl` examples and `cloudflared` and Terraform notes, refer to the [Cloudflare Tunnel changelog](/changelog/2026-07-09-tunnel-routes-and-connections-api-changes/).
+
+  - publish_date: "2026-07-08"
+    title: "AMP/SXG API and Rules"
+    description: |-
+      Deprecation date: September 18, 2025
+
+      End of life date: June 23, 2026
+
+      The AMP/SXG features have reached end of life. There will be no replacement functionality. The zone settings API endpoints and sxg [Configuration Rule setting](https://developers.cloudflare.com/rules/configuration-rules/settings/) should no longer be used.
+
+      Deprecated APIs:
+
+      - `GET /zones/{zone_id}/amp/sxg`
+      - `PUT /zones/{zone_id}/amp/sxg`
+
+      Deprecated Configuration Rule setting:
+
+      - `sxg`
+
+      The Dashboard UI will no longer show references to AMP or the sxg setting. Users can remove the sxg parameter from their rulesets by using the [rulesets API](https://developers.cloudflare.com/ruleset-engine/rulesets-api/update-rule/). Terraform deprecation will follow later, and users should remove references to the `sxg` parameter from their [terraform](https://registry.terraform.io/providers/cloudflare/cloudflare/latest/docs/resources/ruleset#sxg-1).
+
+  - publish_date: "2026-06-29"
+    title: "Legacy Registrar Domain Management API"
+    description: |-
+      Deprecation date: April 10, 2026
+
+      End of life date: September 27, 2026
+
+      The legacy Registrar domain management endpoints are deprecated and will reach their end of life on September 27, 2026. These endpoints have been replaced by the new [Registrar API](/api/resources/registrar/), which provides domain search, availability checking, and registration capabilities.
+
+      Deprecated APIs:
+
+      - `GET /accounts/{account_id}/registrar/domains` — List domains
+      - `GET /accounts/{account_id}/registrar/domains/{domain_name}` — Get domain
+      - `PUT /accounts/{account_id}/registrar/domains/{domain_name}` — Update domain
+
+      Replacement: [Registrar API](/api/resources/registrar/)
+
+      - [Search for available domains](/api/resources/registrar/methods/search/) — `GET /accounts/{account_id}/registrar/domain-search`
+      - [Check domain availability](/api/resources/registrar/methods/check/) — `POST /accounts/{account_id}/registrar/domain-check`
+      - [List registrations](/api/resources/registrar/subresources/registrations/methods/list/) — `GET /accounts/{account_id}/registrar/registrations`
+      - [Create registration](/api/resources/registrar/subresources/registrations/methods/create/) — `POST /accounts/{account_id}/registrar/registrations`
+
+      Customers and integrations using the legacy domain management endpoints must migrate to the new Registrar API before September 27, 2026 to ensure uninterrupted service. After this date, the legacy endpoints will no longer be available.
+
+  - publish_date: "2026-05-13"
+    title: "Gateway Audit SSH rules"
+    description: |-
+      Deprecation date: November 3, 2025
+
+      End of life date: July 15, 2026
+
+      The Gateway Audit SSH action for [network policies](/cloudflare-one/traffic-controls/network-policies/) is deprecated and will be fully removed on July 15, 2026. [SSH with Access for Infrastructure](/cloudflare-one/connections/connect-networks/use-cases/ssh/ssh-infrastructure-access/) is the replacement for managing and auditing SSH access.
+
+      Creating new Gateway rules with `action: "audit_ssh"` via the dashboard was disabled in December 2024. Creating new rules via the API and Terraform was disabled on November 3, 2025. Editing existing rules via the dashboard, API, and Terraform was disabled on January 15, 2026. On July 15, 2026, all remaining Audit SSH rules will stop working.
+
+      Deprecated APIs:
+      * `POST /accounts/{account_id}/gateway/rules` — creating rules with `action: "audit_ssh"` is no longer accepted
+      * `PUT /accounts/{account_id}/gateway/rules/{rule_id}` — editing rules with `action: "audit_ssh"` is no longer accepted
+
+      Replacement: [SSH with Access for Infrastructure](/cloudflare-one/connections/connect-networks/use-cases/ssh/ssh-infrastructure-access/)
+
+  - publish_date: "2026-03-19"
+    title: "Service Key Authentication"
+    description: |-
+      Deprecation date: March 19, 2026
+
+      End of life date: September 30, 2026
+
+      Service Key authentication for the Cloudflare API is deprecated and will be removed on September 30, 2026. [API Tokens](/fundamentals/api/get-started/create-token/) are capable of providing all functionality of Service Keys, with additional support for fine-grained permission scoping, expiration, and IP address restrictions.
+
+      Deprecated behavior:
+      * Authenticating API requests using the `X-Auth-User-Service-Key` header.
+      * Generating new Service Keys via the Cloudflare dashboard or API. The ability to generate new Service Keys from the Dashboard will be removed soon.
+
+      Replacement:
+      * [Create an API Token](/fundamentals/api/get-started/create-token/) with the appropriate permissions for your use case. API Tokens support fine-grained scoping, expiration, and revocation.
+
+      Users of `cloudflared` should ensure they are running a version from November 2022 or later, which uses API Tokens instead of Service Keys. Users of [origin-ca-issuer](https://github.com/cloudflare/origin-ca-issuer) should update to a version that supports API Token authentication.
+
+  - publish_date: "2026-01-23"
+    title: "DNS Record Type Updates via API"
+    description: |-
+      Deprecation date: January 23, 2026
+
+      End of life date: June 30, 2026
+
+      Changing the type of an existing DNS record via the API is deprecated and will no longer be supported after June 30, 2026.
+
+      Changing a DNS record's type is not a natural update operation and typically also requires changing the record's content. Updates to attributes such as name, TTL, or content are common and safe, but changing the record type introduces additional validation complexity and consistency risks.
+
+      To align with correct DNS semantics and reduce operational risk, Cloudflare is deprecating support for in-place DNS record type changes. This behavior already exists in the Terraform v5 provider, where record type changes result in a delete and recreate operation rather than an update.
+
+      Deprecated behavior:
+      * Using the [DNS Records API](/api/resources/dns/subresources/records/) to change the type of an existing record.
+
+      Replacement behavior:
+
+      * [Delete the existing DNS record](/api/resources/dns/subresources/records/methods/delete/) and [Create a new DNS record](/api/resources/dns/subresources/records/methods/create/) with the desired type and content.
+
+        `DELETE /zones/{zone_id}/dns_records/{dns_record_id}`
+
+        `POST /zones/{zone_id}/dns_records`
+
+      * Use the [Batch DNS records](/api/resources/dns/subresources/records/methods/batch/) API to perform both operations in a single request.
+
+        `POST /zones/{zone_id}/dns_records/batch`
+
+      Customers and integrations that rely on in-place record type updates must migrate to a delete-and-recreate workflow before June 30, 2026 to ensure uninterrupted service. After this date, attempts to change a record's type via update operations will no longer be supported.
+
+  - publish_date: "2025-12-09"
+    title: "Authoritative DNS and DNS Firewall Legacy Analytics"
+    description: |-
+      Deprecation date: December 9, 2025
+
+      End of life date: December 1, 2026
+
+      The following REST APIs are deprecated and will reach their end of life on December 1, 2026.
+
+      * [DNS Analytics API](https://developers.cloudflare.com/api/resources/dns/subresources/analytics/)
+      * [DNS Firewall Analytics API](https://developers.cloudflare.com/api/resources/dns_firewall/subresources/analytics/)
+
+      All existing functionality is fully supported by Cloudflare's GraphQL Analytics API, which provides improved performance, flexibility, and long-term support. Integrations using the REST API need to be migrated to the new GraphQL API before December 1, 2026 in order to ensure uninterrupted service.
+
+      Deprecated APIs:
+      * `GET/zones/{zone_id}/dns_analytics/` (DNS Analytics API)
+      * `GET/accounts/{account_id}/dns_firewall/{dns_firewall_id}/dns_analytics/report` (DNS Firewall Analytics API)
+
+      Replacements:
+      * [GraphQL API for DNS Analytics](/dns/additional-options/analytics/#explore-with-the-api)
+      * [GraphQL API for DNS Firewall Analytics](/dns/dns-firewall/analytics/#graphql)
+
+  - publish_date: "2025-11-03"
+    title: "Cloudflare Mirage"
+    description: |-
+      Deprecation date: November 2025
+
+      End of life date: January 2026
+
+      Following on from the [deprecation of Cloudflare Mirage](/speed/optimization/images/mirage/), the following API endpoints that manage Mirage settings are now deprecated and will be sunsetted in January 2026.
+
+      Deprecated APIs:
+
+      - `GET /zones/{zone_id}/settings/mirage`
+      - `PATCH /zones/{zone_id}/settings/mirage`
+
+      Affected APIs:
+
+      - `GET /zones/{zone_id}/pagerules/settings` - Mirage will be removed from available settings.
+      - `POST /zones/{zone_id}/pagerules` - Mirage parameter will be removed.
+      - `PATCH /zones/{zone_id}/pagerules/{rule_id}` - Mirage parameter will be removed.
+      - `PUT /zones/{zone_id}/pagerules/{rule_id}` - Mirage parameter will be removed.
+      - `GET /zones/{zone_id}/rulesets/{ruleset_id}` - Mirage parameter in `set_config` action will be removed.
+      - `GET /zones/{zone_id}/rulesets/{ruleset_id}/versions/{version_id}` - Mirage parameter in `set_config` action will be removed.
+      - `POST /zones/{zone_id}/rulesets` - Mirage parameter in `set_config` action will be removed.
+      - `PUT /zones/{zone_id}/rulesets/{ruleset_id}` - Mirage parameter in `set_config` action will be removed.
+      - `POST /zones/{zone_id}/rulesets/{ruleset_id}/rules` - Mirage parameter in `set_config` action will be removed.
+      - `PATCH /zones/{zone_id}/rulesets/{ruleset_id}/rules/{rule_id}` - Mirage parameter in `set_config` action will be removed.
+      - `GET /accounts/{account_id}/rulesets/{ruleset_id}` - Mirage parameter in `set_config` action will be removed.
+      - `GET /accounts/{account_id}/rulesets/{ruleset_id}/versions/{version_id}` - Mirage parameter in `set_config` action will be removed.
+      - `POST /accounts/{account_id}/rulesets` - Mirage parameter in `set_config` action will be removed.
+      - `PUT /accounts/{account_id}/rulesets/{ruleset_id}` - Mirage parameter in `set_config` action will be removed.
+      - `POST /accounts/{account_id}/rulesets/{ruleset_id}/rules` - Mirage parameter in `set_config` action will be removed.
+      - `PATCH /accounts/{account_id}/rulesets/{ruleset_id}/rules/{rule_id}` - Mirage parameter in `set_config` action will be removed.
+
+  - publish_date: "2025-10-15"
+    title: "Cloudflare Radar: Summary and Timeseries Groups Endpoints"
+    description: |-
+      Deprecation date: October 15, 2025
+
+      End of life date: April 15, 2026
+
+      The Radar API currently has multiple summary and timeseries groups endpoints per dataset (for example, `/radar/http/summary/device_type` and `/radar/http/timeseries_groups/device_type`), which share nearly identical parameters and schema.
+      To simplify the API and improve maintainability, these endpoints will be replaced with parameterized endpoints using a `{dimension}` path parameter.
+
+      Deprecated APIs:
+
+      * `GET /radar/http/summary/device_type`
+      * `GET /radar/http/summary/bot_class`
+      * `GET /radar/http/timeseries_groups/device_type`
+      * `GET /radar/http/timeseries_groups/bot_class`
+      * Other similar summary and timeseries groups endpoints for the following datasets: AI Bots, AI Inference, AS112, DNS, Email Routing, Email security, HTTP, Layer 3 Attacks, Layer 7 Attacks, Leaked Credential Checks
+
+      Replacements:
+
+      * `GET /radar/http/summary/{dimension}`
+      * `GET /radar/http/timeseries_groups/{dimension}`
+      * ...
+
+      Here, `{dimension}` is a required path parameter listing all available dimensions for the dataset.
+
+      For users calling the API directly (not via the Cloudflare SDK), no action is required.
+      For users using the SDK, we recommend updating to the new operations to ensure compatibility after the operations are removed.
+
   - publish_date: "2025-07-01"
     title: "Cloudflare Radar: Verified Bots APIs"
     description: |-
@@ -32,7 +477,7 @@ entries:
 
       As a result multiple fields are moving from Devices to Registrations and we are deprecating the endpoints listed below.
 
-      The deprecated endpoints are not supported on accounts with [multi-user mode](/cloudflare-one/connections/connect-devices/warp/deployment/mdm-deployment/windows-multiuser/) enabled.
+      The deprecated endpoints are not supported on accounts with [multi-user mode](/cloudflare-one/team-and-resources/devices/cloudflare-one-client/deployment/mdm-deployment/windows-multiuser/) enabled.
 
       Deprecated API:
 

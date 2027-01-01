@@ -3,12 +3,17 @@ pcx_content_type: navigation
 title: Migration guides
 sidebar:
   order: 61
-
+description: Migrate from deprecated analytics APIs to GraphQL.
+products:
+  - analytics
+  - graphql-api
 ---
 
 ## GraphQL migrations
 
 If you are currently using the deprecated `httpRequests1mByColoGroups` or `httpRequests1dByColoGroups` GraphQL API nodes, the [HTTP Requests by Colo Groups to HTTP Requests by Adaptive Groups](/analytics/graphql-api/migration-guides/graphql-api-analytics/) guide will help you migrate your queries to use the `httpRequestsAdaptiveGroups` node.
+
+If your queries return GraphQL deprecation warnings, refer to [Migrate deprecated GraphQL names](/analytics/graphql-api/migration-guides/deprecated-graphql-names/) for warning formats and migration guidance.
 
 ## Zone Analytics migrations
 

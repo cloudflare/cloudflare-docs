@@ -1,21 +1,40 @@
 ---
 title: Unified API (OpenAI compat)
+description: Send requests to multiple AI providers through a single OpenAI-compatible endpoint on AI Gateway.
 pcx_content_type: reference
 tags:
   - AI
 sidebar:
-  order: 2
+  order: 3
+  badge: Deprecated
+products:
+  - ai-gateway
 ---
+
+import {
+	Details,
+  Tabs,
+  TabItem
+} from "~/components";
+import CodeSnippets from "~/components/ai-gateway/code-examples.astro";
+
+:::caution[Deprecated for single-model calls]
+For standard single-model chat completions, this endpoint is deprecated. Use the [REST API](/ai-gateway/usage/rest-api/) instead, which provides OpenAI-compatible endpoints at `api.cloudflare.com/client/v4/accounts/{ACCOUNT_ID}/ai/v1/chat/completions`. The `/compat/chat/completions` endpoint will continue to work for existing integrations.
+:::
+
+:::note[Dynamic routing]
+[Dynamic routes](/ai-gateway/features/routing/dynamic-routing/) (`dynamic/{route}`) can be invoked through this `/compat/chat/completions` endpoint, and existing integrations continue to work. For new integrations, use the [REST API](/ai-gateway/usage/rest-api/) at `/ai/v1/chat/completions` or the [AI binding](/ai-gateway/usage/worker-binding-methods/) instead. Refer to [Using a dynamic route](/ai-gateway/features/routing/dynamic-routing/usage/) for examples.
+:::
 
 Cloudflare's AI Gateway offers an OpenAI-compatible `/chat/completions` endpoint, enabling integration with multiple AI providers using a single URL. This feature simplifies the integration process, allowing for seamless switching between different models without significant code modifications.
 
 ## Endpoint URL
 
 ```txt
-https://gateway.ai.cloudflare.com/v1/{account_id}/{gateway_id}/compat/chat/completions
+https://gateway.ai.cloudflare.com/v1/{account_id}/default/compat/chat/completions
 ```
 
-Replace `{account_id}` and `{gateway_id}` with your Cloudflare account and gateway IDs.
+Replace `{account_id}` with your Cloudflare account ID. The `default` gateway is created automatically on your first request — no setup needed. You can also replace `default` with a specific gateway ID if you have already created one.
 
 ## Parameters
 
@@ -23,47 +42,13 @@ Switch providers by changing the `model` and `apiKey` parameters.
 
 Specify the model using `{provider}/{model}` format. For example:
 
-- `openai/gpt-4o-mini`
-- `google-ai-studio/gemini-2.0-flash`
-- `anthropic/claude-3-haiku`
+- `openai/gpt-6-luna`
+- `google-ai-studio/gemini-2.5-flash`
+- `anthropic/claude-sonnet-5-6`
 
 ## Examples
 
-### OpenAI SDK
-
-```js
-import OpenAI from "openai";
-const client = new OpenAI({
-	apiKey: "YOUR_PROVIDER_API_KEY", // Provider API key
-	// NOTE: the OpenAI client automatically adds /chat/completions to the end of the URL, you should not add it yourself.
-	baseURL:
-		"https://gateway.ai.cloudflare.com/v1/{account_id}/{gateway_id}/compat",
-});
-
-const response = await client.chat.completions.create({
-	model: "google-ai-studio/gemini-2.0-flash",
-	messages: [{ role: "user", content: "What is Cloudflare?" }],
-});
-
-console.log(response.choices[0].message.content);
-```
-
-### cURL
-
-```bash
-curl -X POST https://gateway.ai.cloudflare.com/v1/{account_id}/{gateway_id}/compat/chat/completions \
-  --header 'Authorization: Bearer {GOOGLE_GENERATIVE_AI_API_KEY}' \
-  --header 'Content-Type: application/json' \
-  --data '{
-    "model": "google-ai-studio/gemini-2.0-flash",
-    "messages": [
-      {
-        "role": "user",
-        "content": "What is Cloudflare?"
-      }
-    ]
-  }'
-```
+<CodeSnippets forceAPI="unified" />
 
 ## Supported Providers
 
@@ -77,6 +62,9 @@ The OpenAI-compatible endpoint supports models from the following providers:
 - [Perplexity](/ai-gateway/usage/providers/perplexity/)
 - [Workers AI](/ai-gateway/usage/providers/workersai/)
 - [Google-AI-Studio](/ai-gateway/usage/providers/google-ai-studio/)
-- [Grok](/ai-gateway/usage/providers/grok/)
+- [Google Vertex AI](/ai-gateway/usage/providers/vertex/)
+- [xAI](/ai-gateway/usage/providers/grok/)
 - [DeepSeek](/ai-gateway/usage/providers/deepseek/)
 - [Cerebras](/ai-gateway/usage/providers/cerebras/)
+- [Baseten](/ai-gateway/usage/providers/baseten/)
+- [Parallel](/ai-gateway/usage/providers/parallel/)

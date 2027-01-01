@@ -1,17 +1,22 @@
 ---
 title: Cache Reserve
 pcx_content_type: concept
+description: Persist cached content in R2 storage to eliminate cache evictions.
+products:
+  - cache
 ---
 
-import { Render, TabItem, Tabs, APIRequest } from "~/components";
+import { Render, TabItem, Tabs, APIRequest, DashButton } from "~/components";
+
+<Render file="smart-shield-callout" product="smart-shield" />
 
 <Render file="cache-reserve-intro" product="cache" />
 
 ![Content served from origin and getting cached in Cache Reserve, and Edge Cache Data Centers (T1=upper-tier, T2=lower-tier) on its way back to the client](~/assets/images/cache/content-being-served.png)
 
-How long content in Cache Reserve will be considered “fresh” is determined by Edge Cache TTL setting or Cache-Control headers at your origin, if [Edge Cache TTL](/cache/how-to/edge-browser-cache-ttl/#edge-cache-ttl) is not set. After freshness expires, Cloudflare will attempt to revalidate the asset when a subsequent request arrives in Cache Reserve for the asset. This is the same behavior as in Cloudflare's regular CDN.
+Content in Cache Reserve is considered fresh based on the [Edge Cache TTL](/cache/how-to/edge-browser-cache-ttl/#edge-cache-ttl) setting, or your origin's `Cache-Control` headers if Edge Cache TTL is not set. After the freshness period expires, Cloudflare revalidates the asset with your origin the next time it is requested. This is the same behavior as in Cloudflare's regular CDN.
 
-The retention period of an asset is how long we will keep the asset in Cache Reserve before marking it for eviction. Cache Reserve starts with a retention period of 30 days. If an asset is not requested within the retention period, it will be evicted from Cache Reserve. Accessing the asset will refresh the retention period.
+The retention period controls how long an asset stays in Cache Reserve before it is removed. Cache Reserve starts with a retention period of 30 days. If an asset is not requested within the retention period, it is removed from Cache Reserve. Requesting the asset resets the retention period.
 
 Assets must [meet certain criteria](#cache-reserve-asset-eligibility) to use Cache Reserve.
 
@@ -19,13 +24,15 @@ Cache Reserve is a usage-based product and [pricing](#pricing) is detailed below
 
 ## Enable Cache Reserve
 
-A paid Cache Reserve Plan is required for the enablement.
+A paid Cache Reserve plan is required.
 
 <Tabs syncKey="dashPlusAPI"> <TabItem label="Dashboard">
 
-1. Log in to the [Cloudflare dashboard](https://dash.cloudflare.com/login) and select a domain.
-2. Go to **Caching** > **Cache Reserve**.
-3. Select **Enable storage sync**.
+1. In the Cloudflare dashboard, go to the **Cache Reserve** page.
+
+   <DashButton url="/?to=/:account/:zone/caching/cache-reserve" />
+
+2. Select **Enable storage sync**.
 
 </TabItem> <TabItem label="API">
 
@@ -43,13 +50,25 @@ If you are an Enterprise customer and are interested in Cache Reserve, contact y
 
 <Render file="cache-reserve-eligibility" product="cache" />
 
+## Purge behavior
+
+[Purge](/cache/how-to/purge-cache/) forces a cache miss for matching Cache Reserve content, regardless of purge type. On the next request, your origin must deliver the content in full, and Cloudflare writes it to Cache Reserve again.
+
+Purging by URL deletes the content from Cache Reserve. Purging by tag, hostname, prefix, or everything does not delete it right away. Matching content continues to incur storage costs until a later request replaces it or its retention period ends.
+
+[Invalidation](/cache/guides/invalidate-cache/) keeps matching content in Cache Reserve and marks it as stale. If your origin responds with `304 Not Modified`, Cloudflare reuses the stored content instead of fetching it again. Updating the stored content after the `304` response is a Class A operation.
+
+To refresh metadata set by [Cache Response Rules](/cache/how-to/cache-response-rules/), such as cache tags, purge the affected content. A `304 Not Modified` response to an invalidated request does not refresh this metadata.
+
+To remove all data from Cache Reserve, refer to [Cache Reserve clear button](#cache-reserve-clear-button).
+
 ## Limits
 
 <Render file="cache-reserve-limits" product="cache" />
 
 ## Usage
 
-Like the standard CDN, Cache Reserve also uses the `cf-cache-status` header to indicate cache statuses like `MISS`, `HIT`, and `REVALIDATED`. Cache Reserve cache misses and hits are factored into the dashboard's cache hit ratio.
+Like the standard CDN, Cache Reserve also uses the `cf-cache-status` header to indicate [cache response statuses](/cache/concepts/cache-responses/) like `MISS`, `HIT`, and `REVALIDATED`. Cache Reserve cache misses and hits are factored into the dashboard's cache hit ratio.
 
 Individual sampled requests that filled or were served by Cache Reserve are viewable via the [CacheReserveUsed](/logs/logpush/logpush-job/datasets/zone/http_requests/) Logpush field.
 
@@ -66,13 +85,23 @@ In most cases, a Cache Reserve miss will result in both one class A and one clas
 
 ### Cache Reserve pricing
 
+:::note[Storage pricing change]
+Cache Reserve storage pricing is changing from $0.015 / GB-month to $0.0185 / GB-month:
+
+- **New pay-as-you-go subscriptions:** If you subscribe or re-subscribe on or after January 1, 2027, you pay $0.0185 / GB-month from the start.
+- **Existing pay-as-you-go subscriptions:** If your subscription started before January 1, 2027, you keep the $0.015 / GB-month rate until March 15, 2027, then pay $0.0185 / GB-month.
+- **Contract customers:** Your current contract rates stay the same until your contract renews.
+
+Class A and Class B operation rates stay the same. For details, refer to the [changelog](/changelog/post/2026-12-16-cache-reserve-storage-pricing/).
+:::
+
 <table>
 	<tbody>
 		<th></th>
 		<th>Rates</th>
 		<tr>
 			<td>Storage</td>
-			<td>$0.015 / GB-month</td>
+			<td>$0.0185 / GB-month</td>
 		</tr>
 		<tr>
 			<td>Class A Operations (writes)</td>
@@ -105,6 +134,8 @@ For example:
 
 ## Cache Reserve billing examples
 
+These examples use the new storage rate of $0.0185 / GB-month. Existing pay-as-you-go subscriptions move to the new rate on March 15, 2027.
+
 #### Example 1
 
 Assuming 1,000 assets (each 1 GB) are written to Cache Reserve at the start of the month and each asset is read 1,000 times, the estimated cost for the month would be:
@@ -113,8 +144,8 @@ Assuming 1,000 assets (each 1 GB) are written to Cache Reserve at the start of t
 | ------------------ | ----------------------------------------- | ----------------- | ---------- |
 | Class B Operations | (1,000 assets) \* (1,000 reads per asset) | 1,000,000         | $0.36      |
 | Class A Operations | (1,000 assets) \* (1 write per asset)     | 1,000             | $4.50      |
-| Storage            | (1,000 assets) \* (1GB per asset)         | 1,000 GB-months   | $15.00     |
-| **TOTAL**          |                                           |                   | **$19.86** |
+| Storage            | (1,000 assets) \* (1GB per asset)         | 1,000 GB-months   | $18.50     |
+| **TOTAL**          |                                           |                   | **$23.36** |
 |                    |                                           |                   |            |
 
 <Render file="cache-reserve-billing-note" product="cache" />
@@ -132,25 +163,28 @@ the estimated cost for the month would be:
 | ------------------ | ---------------------------------------------------- | ----------------- | ----------- |
 | Class B Operations | (1,000,000 assets) \* (2 reads per day) \* (30 days) | 60,000,000        | $21.60      |
 | Class A Operations | (1,000,000 assets) \* (1 write per day) \* (30 days) | 30,000,000        | $135.00     |
-| Storage            | (1,000,000 assets) \* (1MB per asset)                | 1,000 GB-months   | $15.00      |
-| **TOTAL**          |                                                      |                   | **$171.60** |
+| Storage            | (1,000,000 assets) \* (1MB per asset)                | 1,000 GB-months   | $18.50      |
+| **TOTAL**          |                                                      |                   | **$175.10** |
 |                    |                                                      |                   |             |
 
 <Render file="cache-reserve-billing-note" product="cache" />
 
 ## Tips and best practices
 
-Cache Reserve should be used with [Tiered Cache](/cache/how-to/tiered-cache/) enabled. Cache Reserve is designed for use with Tiered Cache enabled for maximum origin shielding. Using Cache Reserve without Tiered Cache may result in higher storage operation costs. Enabling Cache Reserve via the Cloudflare dashboard will check and provide a warning if you try to use Cache Reserve without Tiered Cache enabled.
+Cache Reserve is designed for use with [Tiered Cache](/cache/how-to/tiered-cache/) enabled for maximum origin shielding. Using Cache Reserve without Tiered Cache may result in higher storage operation costs. The Cloudflare dashboard will warn you if you try to enable Cache Reserve without Tiered Cache.
 
 ## Cache Reserve Analytics
 
-<Render
-  file="cache-reserve-analytics"
-	product="cache"
-	params={{
-		conditional: "dedicated-cache-tile"
-	}}
-/>
+Cache Reserve Analytics provides insights regarding your Cache Reserve usage. It allows you to check what content is stored in Cache Reserve, how often it is being accessed, how long it has been there and how much egress from your origin it is saving you.
+
+In the **Overview** section, under **Cache Reserve**, you have access to the following metrics:
+
+- **Egress savings (bandwidth)** - is an estimation based on response bytes served from Cache Reserve that did not need to be served from your origin server. These are represented as cache hits.
+- **Requests served by Cache Reserve** - is the number of requests served by Cache Reserve (total).
+- **Data storage summary** - is based on a representative sample of requests. Refer to [Sampling](/analytics/graphql-api/sampling/) for more details about how Cloudflare samples data.
+  - **Current data stored** - is the data stored (currently) over time.
+  - **Aggregate storage usage** - is the total of storage used for the selected timestamp.
+- **Operations** - Class A (writes) and Class B (reads) operations over time.
 
 ## Cache Reserve clear button
 
@@ -163,9 +197,12 @@ Be aware that the deletion may take up to 24 hours to complete.
 
 <Tabs syncKey="dashPlusAPI"> <TabItem label="Dashboard">
 
-1. Log in to the [Cloudflare dashboard](https://dash.cloudflare.com/login) and select a domain.
-2. Go to **Caching** > **Cache Reserve**.
-3. In **Delete Cache Reserve Data**, select **Delete Storage**.
+
+1. In the Cloudflare dashboard, go to the **Cache Reserve** page.
+
+   <DashButton url="/?to=/:account/:zone/caching/cache-reserve" />
+
+2. In **Delete Cache Reserve Data**, select **Delete Storage**.
 
 </TabItem> <TabItem label="API">
 

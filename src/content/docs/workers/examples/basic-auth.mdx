@@ -15,6 +15,8 @@ reviewed: 2024-01-11
 sidebar:
   order: 1001
 description: Shows how to restrict access using the HTTP Basic schema.
+products:
+  - workers
 ---
 
 import { TabItem, Tabs } from "~/components";
@@ -26,7 +28,7 @@ This example Worker makes use of the [Node.js Buffer API](/workers/runtime-apis/
 
 :::caution[Caution when using in production]
 
-This code is provided as a sample, and is not suitable for production use. Basic Authentication sends credentials unencrypted, and must be used with an HTTPS connection to be considered secure. For a production-ready authentication system, consider using [Cloudflare Access](https://developers.cloudflare.com/cloudflare-one/applications/configure-apps/self-hosted-public-app/).
+This code is provided as a sample, and is not suitable for production use. Basic Authentication sends credentials unencrypted, and must be used with an HTTPS connection to be considered secure. For a production-ready authentication system, consider using [Cloudflare Access](/workers/configuration/cloudflare-access/).
 
 :::
 
@@ -55,10 +57,10 @@ function timingSafeEqual(a, b) {
 	const aBytes = encoder.encode(a);
 	const bBytes = encoder.encode(b);
 
+	// Do not return early when lengths differ — that leaks the secret's
+	// length through timing.  Compare against self and negate instead.
 	if (aBytes.byteLength !== bBytes.byteLength) {
-		// Strings must be the same length in order to compare
-		// with crypto.subtle.timingSafeEqual
-		return false;
+		return !crypto.subtle.timingSafeEqual(aBytes, aBytes);
 	}
 
 	return crypto.subtle.timingSafeEqual(aBytes, bBytes);
@@ -169,10 +171,10 @@ function timingSafeEqual(a: string, b: string) {
 	const aBytes = encoder.encode(a);
 	const bBytes = encoder.encode(b);
 
+	// Do not return early when lengths differ — that leaks the secret's
+	// length through timing.  Compare against self and negate instead.
 	if (aBytes.byteLength !== bBytes.byteLength) {
-		// Strings must be the same length in order to compare
-		// with crypto.subtle.timingSafeEqual
-		return false;
+		return !crypto.subtle.timingSafeEqual(aBytes, aBytes);
 	}
 
 	return crypto.subtle.timingSafeEqual(aBytes, bBytes);

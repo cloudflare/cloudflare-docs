@@ -1,24 +1,42 @@
+/**
+ * Changelog data layer for the unified `/changelog/*` views and RSS feeds.
+ *
+ * CF source: cloudflare-docs/src/util/changelog.ts
+ *
+ * Adaptations for this app:
+ *   - getRSSItems renders each entry via `entryToString` and rewrites
+ *     root-relative links/images to absolute URLs with a small regex,
+ *     instead of upstream's unified/rehype pipeline (which relies on
+ *     custom plugins + extra deps not present here). The Markdown-body
+ *     RSS variant (`/changelog/rss/index.md.xml`) is not ported.
+ */
 import type { RSSFeedItem } from "@astrojs/rss";
+import { config } from "virtual:nimbus/config";
 import {
 	getCollection,
 	getEntries,
 	getEntry,
 	type CollectionEntry,
 } from "astro:content";
+import { sortByPubDateDesc } from "~/util/changelog-updates";
 import { entryToString } from "~/util/container";
-
-import { unified, type PluggableList } from "unified";
-
-import rehypeParse from "rehype-parse";
-import rehypeStringify from "rehype-stringify";
-import rehypeBaseUrl from "~/plugins/rehype/base-url";
-import rehypeFilterElements from "~/plugins/rehype/filter-elements";
-import remarkGfm from "remark-gfm";
-import rehypeRemark from "rehype-remark";
-import remarkStringify from "remark-stringify";
-import { marked } from "marked";
+import { renderMarkdown } from "~/util/markdown";
+import {
+	absolutizeUrls,
+	dropDarkImages,
+	dropScripts,
+	escapeXml,
+} from "~/util/rss";
+import { compareWarpVersions } from "~/util/warp-version";
 import { sub } from "date-fns";
 
+export const slugifyArea = (value: string) =>
+	value.replaceAll(" ", "-").toLowerCase();
+
+// Synthesize changelog entries from the `warp-releases` collection, attributed
+// to the `cloudflare-one-client` product. Ported from CF's
+// `getWARPReleases()`; logic verbatim (entries carry a precomputed
+// `rendered.html`, honoured by `render(entry)` downstream).
 async function getWARPReleases(): Promise<Array<CollectionEntry<"changelog">>> {
 	const releases = await getCollection("warp-releases", (e) => {
 		if (e.id.startsWith("linux/beta/")) {
@@ -36,9 +54,18 @@ async function getWARPReleases(): Promise<Array<CollectionEntry<"changelog">>> {
 		return true;
 	});
 
+	// Versions up to and including 2026.3.566.1 render as "WARP client";
+	// newer versions render as "Cloudflare One Client".
+	const isLegacyVersion = (ver: string): boolean =>
+		compareWarpVersions(ver, "2026.3.566.1") <= 0;
+
 	return releases.map((release) => {
 		const { platformName, version, releaseNotes, releaseDate } = release.data;
-		const title = `WARP client for ${platformName} (version ${version})`;
+
+		const clientName = isLegacyVersion(version)
+			? "WARP client"
+			: "Cloudflare One Client";
+		const title = `${clientName} for ${platformName} (version ${version})`;
 
 		const [platform, track] = release.id.split("/");
 
@@ -50,10 +77,10 @@ async function getWARPReleases(): Promise<Array<CollectionEntry<"changelog">>> {
 
 		const link =
 			track === "ga"
-				? "[stable releases downloads page](/cloudflare-one/connections/connect-devices/warp/download-warp/)"
-				: "[beta releases downloads page](/cloudflare-one/connections/connect-devices/warp/download-warp/beta-releases/)";
+				? "[stable releases downloads page](/cloudflare-one/team-and-resources/devices/cloudflare-one-client/download/)"
+				: "[beta releases downloads page](/cloudflare-one/team-and-resources/devices/cloudflare-one-client/download/beta-releases/)";
 
-		const prefix = `A new ${prettyTrack} release for the ${prettyPlatform} WARP client is now available on the ${link}.`;
+		const prefix = `A new ${prettyTrack} release for the ${prettyPlatform} ${clientName} is now available on the ${link}.`;
 
 		return {
 			id: `${releaseDate.toISOString().slice(0, 10)}-warp-${platform}-${track}`,
@@ -64,13 +91,12 @@ async function getWARPReleases(): Promise<Array<CollectionEntry<"changelog">>> {
 				description: title,
 				hidden: false,
 				date: releaseDate,
-				products: [{ id: "zero-trust-warp", collection: "products" }],
-				scheduled: false,
+				products: [{ id: "cloudflare-one-client", collection: "directory" }],
+				publish_future_dated_entry: false,
+				updates: [],
 			},
 			rendered: {
-				html: marked.parse([prefix, releaseNotes].join("\n\n"), {
-					async: false,
-				}),
+				html: renderMarkdown([prefix, releaseNotes].join("\n\n")),
 			},
 		};
 	});
@@ -89,7 +115,7 @@ export async function getChangelogs({
 		entries.map(async (e) => {
 			const slug = e.id.split("/").slice(1).join("/");
 			const folder = e.id.split("/")[0];
-			const product = { collection: "products", id: folder } as const;
+			const product = { collection: "directory", id: folder } as const;
 
 			const isValidProduct = await getEntry(product);
 
@@ -116,72 +142,92 @@ export async function getChangelogs({
 		entries = entries.filter((e) => filter(e));
 	}
 
+	// Exclude entries with a date in the future so that changelog posts
+	// merged ahead of time do not appear until their publish date.
+	const now = new Date();
+	entries = entries.filter(
+		(e) =>
+			e.data.publish_future_dated_entry ||
+			e.data.date.getTime() <= now.getTime(),
+	);
+
 	return entries.sort((a, b) => b.data.date.getTime() - a.data.date.getTime());
 }
 
+// Pre-computed set of all product IDs that have at least one visible
+// changelog entry. Used by Header to scope the filter dropdown consistently
+// across all pages.
+export const changelogProductIds: string[] = [
+	...new Set(
+		(await getChangelogs({ filter: (e) => !e.data.hidden })).flatMap((e) =>
+			e.data.products.map((p) => p.id),
+		),
+	),
+];
+
 type GetRSSItemsOptions = {
-	/**
-	 * An array of changelog entries from the `getChangelogs({})` function.
-	 * @see {@link getChangelogs}
-	 */
 	notes: Array<CollectionEntry<"changelog">>;
-	/**
-	 * `locals`, either from `Astro.locals` in custom pages or
-	 * `context.locals` in endpoints.
-	 * @see {@link https://docs.astro.build/en/reference/api-reference/#locals}
-	 */
 	locals: App.Locals;
-	/**
-	 * Returns Markdown in the `<description>` field instead of HTML.
-	 */
-	markdown?: boolean;
 };
 
 export async function getRSSItems({
 	notes,
 	locals,
-	markdown,
 }: GetRSSItemsOptions): Promise<Array<RSSFeedItem>> {
-	return await Promise.all(
+	const { livePostPubDate, liveUpdates } = await import("~/util/changelog-git");
+
+	const itemsPerNote = await Promise.all(
 		notes.map(async (note) => {
 			const { title, date, products } = note.data;
 
 			const productEntries = await getEntries(products);
 			const productTitles = productEntries.map((p) => p.data.name as string);
+			const productLabel = productTitles.join(", ");
+			const customData = `<product>${escapeXml(productTitles.at(0) ?? "")}</product>`;
+			const postLink = `/changelog/post/${note.id}/`;
+			const postUrl = new URL(postLink, config.site).href;
 
-			const html = await entryToString(note, locals);
+			const html = absolutizeUrls(
+				dropScripts(dropDarkImages((await entryToString(note, locals)) ?? "")),
+				postUrl,
+			);
 
-			const plugins: PluggableList = [
-				rehypeParse,
-				rehypeBaseUrl,
-				rehypeFilterElements,
-			];
-
-			if (markdown) {
-				plugins.push(remarkGfm, rehypeRemark, remarkStringify);
-			} else {
-				plugins.push(rehypeStringify);
-			}
-
-			const file = await unified()
-				.data("settings", {
-					fragment: true,
-				})
-				.use(plugins)
-				.process(html);
-
-			const content = String(file).trim();
-
-			const itemTitle = `${productTitles.join(", ")} - ${title}`;
-
-			return {
-				title: itemTitle,
-				description: content,
-				pubDate: date,
+			const item: RSSFeedItem = {
+				title: `${productLabel} - ${title}`,
+				description: html,
+				pubDate: livePostPubDate(date, note.filePath),
 				categories: productTitles,
-				link: `/changelog/${note.id}/`,
-				customData: `<product>${productTitles.at(0)}</product>`,
+				link: postLink,
+				customData,
 			};
+
+			// Each update gets its own item. The fragment in `link` gives it a
+			// distinct GUID (`@astrojs/rss` derives the GUID from the link), so
+			// feed readers deliver it as new instead of treating the edited post
+			// as already seen.
+			const updates =
+				note.data.updates.length > 0
+					? liveUpdates(note.data.updates, note.filePath)
+					: [];
+
+			const updateItems = updates.map(
+				({ anchor, liveAt, summary }): RSSFeedItem => ({
+					title: `${productLabel} - Update: ${title}`,
+					description: absolutizeUrls(
+						`${renderMarkdown(summary)}<p>Refer to the <a href="${postLink}">full release notes</a>.</p>`,
+					),
+					pubDate: liveAt,
+					categories: productTitles,
+					// Absolute, because `@astrojs/rss` appends a trailing slash after
+					// the fragment when it resolves relative links.
+					link: new URL(`${postLink}#${anchor}`, config.site).href,
+					customData,
+				}),
+			);
+
+			return [item, ...updateItems];
 		}),
 	);
+
+	return sortByPubDateDesc(itemsPerNote.flat());
 }

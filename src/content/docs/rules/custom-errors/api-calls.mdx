@@ -1,16 +1,17 @@
 ---
-title: Common API calls
+title: Common API calls for Custom Errors
 pcx_content_type: configuration
+description: Manage custom error rules and error pages using the Cloudflare API.
+products:
+  - rules
 sidebar:
   order: 5
-head:
-  - tag: title
-    content: Common API calls | Custom Error Assets
+  label: Common API calls
 ---
 
 import { APIRequest } from "~/components";
 
-The following sections provide examples of common API calls for managing custom error assets at the zone level.
+The following sections provide examples of common API calls for managing custom error assets and Error Pages at the zone level.
 
 To perform the same operations at the account level, use the corresponding account-level API endpoints.
 
@@ -175,7 +176,7 @@ https://api.cloudflare.com/client/v4/accounts/$ACCOUNT_ID/custom_pages/assets/$A
 This example obtains the current configuration for the `Rate limiting block` error page (with ID `ratelimit_block`).
 
 <APIRequest
-	path="/zones/{zone_identifier}/custom_pages/{identifier}"
+	path="/zones/{zone_id}/custom_pages/{identifier}"
 	method="GET"
 	parameters={{
 		identifier: "ratelimit_block",
@@ -209,7 +210,7 @@ For a list of error page identifiers, refer to [Error page types](/rules/custom-
 This example defines a custom error page for `Rate limiting block` errors (with ID `ratelimit_block`) based on the provided URL.
 
 <APIRequest
-	path="/zones/{zone_identifier}/custom_pages/{identifier}"
+	path="/zones/{zone_id}/custom_pages/{identifier}"
 	method="PUT"
 	parameters={{
 		identifier: "ratelimit_block",
@@ -241,3 +242,7 @@ This example defines a custom error page for `Rate limiting block` errors (with 
 To set the error page back to the default page, use `"state": "default"` in the request body.
 
 For a list of error page identifiers, refer to [Error page types](/rules/custom-errors/reference/error-page-types/).
+
+## More resources
+
+- [Custom Error Pages API reference](/api/resources/custom_pages/)

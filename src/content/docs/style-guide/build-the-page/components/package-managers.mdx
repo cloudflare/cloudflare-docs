@@ -1,0 +1,27 @@
+---
+title: Package Managers
+styleGuide:
+  component: PackageManagers
+description: Show commands across npm, yarn, and pnpm.
+products:
+  - style-guide
+---
+
+This component is based on the [Nimbus package manager component](https://nimbus-docs.com/components/package-managers/) and adds repository-specific support for global installs and reviewed Cloudflare CLI alternatives.
+
+```mdx
+import { PackageManagers } from "~/components";
+
+<PackageManagers pkg="wrangler" />
+
+<PackageManagers pkg="cf" global managers={["npm", "yarn", "pnpm"]} />
+
+<PackageManagers
+	type="exec"
+	pkg="wrangler"
+	args="deploy"
+	cfCommand="cf deploy"
+/>
+```
+
+Use `global` only for packages designed to be installed globally. Use `managers` to restrict the shown package managers when a tool does not support all of them (for example, pass `managers={["npm", "yarn", "pnpm"]}` when installing `cf`, since `cf` does not support Bun). Use `cfCommand` only for a reviewed, single-line Cloudflare CLI equivalent of a Wrangler execution command. The value must begin with `cf `. Supplying this prop displays the shared CLI selector.

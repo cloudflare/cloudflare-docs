@@ -1,6 +1,9 @@
 ---
 title: OpenRouter
+description: Route OpenRouter API requests through AI Gateway for observability and control.
 pcx_content_type: get-started
+products:
+  - ai-gateway
 ---
 
 [OpenRouter](https://openrouter.ai/) is a platform that provides a unified interface for accessing and using large language models (LLMs).
@@ -33,7 +36,7 @@ curl -X POST https://gateway.ai.cloudflare.com/v1/{account_id}/{gateway_id}/open
  --header 'content-type: application/json' \
  --header 'Authorization: Bearer OPENROUTER_TOKEN' \
  --data '{
-    "model": "openai/gpt-3.5-turbo",
+    "model": "openai/gpt-6-luna",
     "messages": [
         {
             "role": "user",
@@ -59,7 +62,7 @@ const openai = new OpenAI({
 
 try {
 	const chatCompletion = await openai.chat.completions.create({
-		model: "openai/gpt-3.5-turbo",
+		model: "openai/gpt-6-luna",
 		messages: [{ role: "user", content: "What is Cloudflare?" }],
 	});
 

@@ -4,6 +4,8 @@ title: TCP sockets
 head: []
 description: Use the `connect()` API to create outbound TCP connections from Workers.
 
+products:
+  - workers
 ---
 
 The Workers runtime provides the `connect()` API for creating outbound [TCP connections](https://www.cloudflare.com/learning/ddos/glossary/tcp-ip/) from Workers.
@@ -54,7 +56,8 @@ export default {
 
 
 * <code>connect(address: SocketAddress | string, options?: optional SocketOptions)</code> : `Socket`
-  * `connect()` accepts either a URL string or [`SocketAddress`](/workers/runtime-apis/tcp-sockets/#socketaddress) to define the hostname and port number to connect to, and an optional configuration object, [`SocketOptions`](/workers/runtime-apis/tcp-sockets/#socketoptions). It returns an instance of a [`Socket`](/workers/runtime-apis/tcp-sockets/#socket).
+  * `connect()` accepts either a socket address string in `"hostname:port"` format (for example, `"db.example.com:5432"`) or a [`SocketAddress`](/workers/runtime-apis/tcp-sockets/#socketaddress) object (for example, `{ hostname: "db.example.com", port: 5432 }`), and an optional configuration object, [`SocketOptions`](/workers/runtime-apis/tcp-sockets/#socketoptions). It returns an instance of a [`Socket`](/workers/runtime-apis/tcp-sockets/#socket).
+  * Do not pass a URL string with a scheme (such as `https://db.example.com`): `connect()` requires a hostname and an explicit port without a scheme and throws a `TypeError` otherwise. Configure TLS using the [`secureTransport`](/workers/runtime-apis/tcp-sockets/#socketoptions) option rather than a URL scheme.
 
 
 ### `SocketAddress`
@@ -73,11 +76,13 @@ export default {
 
 
 
-* `secureTransport` "off" | "on" | "starttls" — Defaults to `off`
-  * Specifies whether or not to use [TLS](https://www.cloudflare.com/learning/ssl/transport-layer-security-tls/) when creating the TCP socket.
-  * `off` — Do not use TLS.
-  * `on` — Use TLS.
-  * `starttls` — Do not use TLS initially, but allow the socket to be upgraded to use TLS by calling [`startTls()`](/workers/runtime-apis/tcp-sockets/#opportunistic-tls-starttls).
+* `secureTransport` `"off" | "on" | "starttls"` — Defaults to `"off"`
+  * Specifies whether to use [Transport Layer Security (TLS)](https://www.cloudflare.com/learning/ssl/transport-layer-security-tls/) when creating the TCP socket.
+  * `"off"` — Do not use TLS.
+  * `"on"` — Use TLS from the start of the connection.
+  * `"starttls"` — Do not use TLS initially, but allow the socket to upgrade to TLS by calling [`startTls()`](/workers/runtime-apis/tcp-sockets/#opportunistic-tls-starttls).
+  * Both `"on"` and `startTls()` require TLS 1.2 or higher and reject TLS 1.0 and TLS 1.1. They verify the server certificate hostname, expiration, and chain against trusted public certificate authority (CA) roots.
+  * Custom CA certificates, turning off certificate verification, and `startTls({ expectedServerHostname })` are not supported.
 
 * `allowHalfOpen` boolean — Defaults to `false`
   * Defines whether the writable side of the TCP socket will automatically close on end-of-file (EOF). When set to `false`, the writable side of the TCP socket will automatically close on EOF. When set to `true`, the writable side of the TCP socket will remain open on EOF.
@@ -89,10 +94,10 @@ export default {
 
 
 
-* `remoteAddress` string | null
+* `remoteAddress` string | undefined
   * The address of the remote peer the socket is connected to. May not always be set.
 
-* `localAddress` string | null
+* `localAddress` string | undefined
   * The address of the local network endpoint for this socket. May not always be set.
 
 
@@ -101,12 +106,15 @@ export default {
 
 
 
+* `protocol` — `"tcp"` or `"udp"`
+  * This read-only property is available when [UDP ingress](/workers/configuration/compatibility-flags/#udp-ingress) is enabled. Use it in a [`connect()` handler](/workers/runtime-apis/handlers/connect/#udp-flows) to distinguish TCP connections from UDP flows.
+
 * <code>readable</code> : ReadableStream
-  * Returns the readable side of the TCP socket.
+  * Returns the readable side of the socket. For TCP sockets, chunks are byte streams. For inbound UDP flows, each chunk is one datagram (`Uint8Array`).
 
 * <code>writable</code> : WritableStream
-  * Returns the writable side of the TCP socket.
-  * The `WritableStream` returned only accepts chunks of `Uint8Array` or its views.
+  * Returns the writable side of the socket.
+  * The `WritableStream` accepts `ArrayBuffer` or `ArrayBufferView` values (such as `Uint8Array`). For inbound UDP flows, each write sends one datagram.
 
 * `opened` `Promise<SocketInfo>`
   * This promise is resolved when the socket connection is established and is rejected if the socket encounters an error.
@@ -115,7 +123,7 @@ export default {
   * This promise is resolved when the socket is closed and is rejected if the socket encounters an error.
 
 * `close()` `Promise<void>`
-  * Closes the TCP socket. Both the readable and writable streams are forcibly closed.
+  * Closes a TCP socket, forcibly closing both the readable and writable streams. For inbound UDP flows, return from `connect()` to end the flow.
 
 * <code>startTls()</code> : Socket
   * Upgrades an insecure socket to a secure one that uses TLS, returning a new [Socket](/workers/runtime-apis/tcp-sockets#socket). Note that in order to call `startTls()`, you must set [`secureTransport`](/workers/runtime-apis/tcp-sockets/#socketoptions) to `starttls` when initially calling `connect()` to create the socket.
@@ -123,6 +131,10 @@ export default {
 
 
 ## Opportunistic TLS (StartTLS)
+
+:::note[Inbound connections from Spectrum]
+`startTls()` is not supported on inbound sockets delivered by Spectrum to a Worker's `connect()` handler. Refer to the [connect handler TLS documentation](/workers/runtime-apis/handlers/connect/#tls) for supported TLS options.
+:::
 
 Many TCP-based systems, including databases and email servers, require that clients use opportunistic TLS (otherwise known as [StartTLS](https://en.wikipedia.org/wiki/Opportunistic_TLS)) when connecting. In this pattern, the client first creates an insecure TCP socket, without TLS, and then upgrades it to a secure TCP socket, that uses TLS. The `connect()` API simplifies this by providing a method, `startTls()`, which returns a new `Socket` instance that uses TLS:
 
@@ -143,7 +155,7 @@ const secureSocket = socket.startTls();
 
 ## Handle errors
 
-To handle errors when creating a new TCP socket, reading from a socket, or writing to a socket, wrap these calls inside [`try/catch`](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Statements/try...catch) statement blocks. The following example opens a connection to Google.com, initiates a HTTP request, and returns the response. If this fails and throws an exception, it returns a `500` response:
+To handle errors when creating a new TCP socket, reading from a socket, or writing to a socket, wrap these calls inside [`try...catch`](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Statements/try...catch) statement blocks. The following example opens a connection to Google.com, initiates a HTTP request, and returns the response. If this fails and throws an exception, it returns a [`500`](/support/troubleshooting/http-status-codes/cloudflare-5xx-errors/error-500/) response:
 
 ```typescript
 import { connect } from 'cloudflare:sockets';
@@ -187,8 +199,9 @@ const reader = socket.readable.getReader(); // This fails
 * Outbound TCP sockets to [Cloudflare IP ranges](https://www.cloudflare.com/ips/) are blocked.
 * TCP sockets cannot be created in global scope and shared across requests. You should always create TCP sockets within a handler (ex: [`fetch()`](/workers/get-started/guide/#3-write-code), [`scheduled()`](/workers/runtime-apis/handlers/scheduled/), [`queue()`](/queues/configuration/javascript-apis/#consumer)) or [`alarm()`](/durable-objects/api/alarms/).
 * Each open TCP socket counts towards the maximum number of [open connections](/workers/platform/limits/#simultaneous-open-connections) that can be simultaneously open.
-* By default, Workers cannot create outbound TCP connections on port `25` to send email to SMTP mail servers. [Cloudflare Email Workers](/email-routing/email-workers/) provides APIs to process and forward email.
-* Support for handling inbound TCP connections is [coming soon](https://blog.cloudflare.com/workers-tcp-socket-api-connect-databases/). Currently, it is not possible to make an inbound TCP connection to your Worker, for example, by using the `CONNECT` HTTP method.
+* When created from within a Durable Object, an open TCP socket keeps the Durable Object in memory and causes it to incur duration charges for up to 15 minutes per connection. After 15 minutes, the socket stops keeping the Durable Object alive (the socket itself continues operating) and the [standard eviction rules](/durable-objects/concepts/durable-object-lifecycle/) resume.
+* By default, Workers cannot create outbound TCP connections on port `25` to send email to SMTP mail servers. [Cloudflare Email Workers](/email-service/api/route-emails/) provides APIs to process and forward email.
+* To handle inbound TCP connections or UDP flows, export a [`connect()` handler](/workers/runtime-apis/handlers/connect/). Another Worker can forward a TCP connection over a [service binding](/workers/runtime-apis/bindings/service-bindings/), or you can create a [Spectrum application with the Worker as its origin](/spectrum/how-to/route-traffic-to-a-worker/) to accept public TCP or UDP traffic.
 
 ## Troubleshooting
 
@@ -206,4 +219,4 @@ Your socket is connecting back to the Worker that initiated the outbound connect
 
 ### `Connections to port 25 are prohibited`
 
-Your socket is connecting to an address on port `25`. This is usually the port used for SMTP mail servers. Workers cannot create outbound connections on port `25`. Consider using [Cloudflare Email Workers](/email-routing/email-workers/) instead.
+Your socket is connecting to an address on port `25`. This is usually the port used for SMTP mail servers. Workers cannot create outbound connections on port `25`. Consider using [Cloudflare Email Workers](/email-service/api/route-emails/email-handler/) instead.

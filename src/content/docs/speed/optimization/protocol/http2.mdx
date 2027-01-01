@@ -1,11 +1,14 @@
 ---
 pcx_content_type: how-to
+description: Serve content over HTTP/2 for multiplexed, lower-latency connections.
+products:
+  - speed
 title: HTTP/2
 sidebar:
   order: 1
 ---
 
-import { FeatureTable, TabItem, Tabs } from "~/components";
+import { TabItem, Tabs } from "~/components";
 
 HTTP/2 uses the TCP transport protocol and TLS to secure communications and improves page load times.
 
@@ -17,7 +20,10 @@ For more background on HTTP/2, visit the [Learning Center](https://www.cloudflar
 
 ## Availability
 
-<FeatureTable id="speed.http2" />
+|  | Free | Pro | Business | Enterprise |
+| - | - | - | - | - |
+| Availability | Yes | Yes | Yes | Yes |
+| Can customize | No | Yes | Yes | Yes |
 
 ## Enable HTTP/2
 
@@ -27,13 +33,16 @@ HTTP/2 is enabled by default for all plans (though it does require an [SSL certi
 
 Domains on Free plans cannot disable Cloudflare's HTTP/2 setting.
 
+This setting does not apply to R2 custom domains. Refer to
+[HTTP protocol support for R2 custom domains](/r2/buckets/public-buckets/#http-protocol-support).
+
 <Tabs syncKey="dashPlusAPI"> <TabItem label="Dashboard">
 
 To disable **HTTP/2** in the dashboard:
 
 1. Log into the [Cloudflare dashboard](https://dash.cloudflare.com).
 2. Select your account and zone.
-3. Go to **Speed** > **Optimization**.
+3. Go to **Speed** > **Settings**.
 4. Go to **Protocol Optimization**.
 5. For **HTTP/2**, switch the toggle to **Off**.
 

@@ -2,6 +2,8 @@
 pcx_content_type: concept
 title: HTML handling
 description: How to configure a HTML handling and trailing slashes for the static assets of your Worker.
+products:
+  - workers
 ---
 
 import { FileTree, WranglerConfig } from "~/components";
@@ -20,6 +22,12 @@ Take the following directory structure:
     - index.html
 
 </FileTree>
+
+## Case-sensitive path matching
+
+Workers matches deployed static asset paths case-sensitively. For example, `/images/logo.png` does not match `/Images/Logo.png`. With `auto-trailing-slash`, `/file` can match `file.html`, but `/File` cannot. Requests with no match follow your [routing configuration](/workers/static-assets/#routing-behavior).
+
+Static Assets does not have a setting to ignore case. To support alternate URLs, add explicit redirects in your [`_redirects` file](/workers/static-assets/redirects/) for requests that reach Static Assets. If your Worker handles those requests, return the redirects from your Worker code instead.
 
 ## Automatic trailing slashes (default)
 

@@ -1,5 +1,8 @@
 ---
 pcx_content_type: how-to
+description: Create and manage account-level custom rulesets in the dashboard.
+products:
+  - waf
 
 title: Work with custom rulesets in the dashboard
 sidebar:
@@ -12,13 +15,37 @@ head:
 
 import { Render, Steps, DashButton } from "~/components";
 
-:::note
-This feature requires an Enterprise plan with a paid add-on.
+:::note[Notes]
+
+Custom rulesets at the account level require an Enterprise plan.
+
+For instructions on creating and deploying a custom ruleset at the zone level, refer to [Custom rulesets (zone level)](/waf/custom-rules/custom-rulesets/).
+
 :::
 
-Custom rulesets are configured at the account level.
+## Quota limits
+
+Account-level custom rulesets have the following quota limits:
+
+- **Maximum rulesets:** 10
+- **Maximum rules per ruleset:** 100
+- **Total rule quota:** 1,000 rules across all rulesets on the request path
+
+The total rule quota of 1,000 rules is a hard limit that applies to all plans and cannot be increased. This limit applies across all rulesets that a request traverses, not just account-level custom rulesets.
+
+### Redistribute rules across rulesets
+
+If you need to change the distribution of rules across your rulesets (for example, to create fewer rulesets with more rules per ruleset), contact Cloudflare Support. Only Cloudflare Support can update account-level entitlements to change the ruleset and rule distribution.
+
+Before contacting Support, consider the following optimizations:
+
+- **Consolidate rules:** Combine rules with similar conditions or actions into a single rule with broader matching criteria.
+- **Remove unused rules:** Audit your rulesets and remove rules that are no longer triggering or are duplicating functionality.
+- **Use IP lists:** Instead of creating multiple rules for individual IP addresses, use [IP lists](/waf/tools/lists/) to group IPs and reference them in a single rule.
 
 ## Create and deploy a custom ruleset
+
+To create and deploy a custom ruleset at the account level:
 
 <Steps>
 
@@ -39,7 +66,7 @@ Custom rulesets are configured at the account level.
    - Select **Custom filter expression** to define a custom expression that defines when to execute the custom ruleset. Use the **Field** drop-down list to choose an HTTP property. For each request, the value of the property you choose for **Field** is compared to the value you specify for **Value** using the operator selected in **Operator**. Alternatively, select **Edit expression** to define your expression using the [Expression Editor](/ruleset-engine/rules-language/expressions/edit-expressions/#expression-editor).
 
    :::caution
-   Deployed custom rulesets will only apply to incoming traffic of Enterprise domains. The Expression Builder will automatically include this filter. If you define a custom expression for the ruleset using the Expression Editor, you must use parentheses to enclose any custom conditions and end your expression with `and cf.zone.plan eq "ENT"` so that the rule only applies to domains on an Enterprise plan.
+   Custom rulesets deployed at the account level only apply to incoming traffic of Enterprise domains. The Expression Builder will automatically include this filter. If you define a custom expression for the ruleset using the Expression Editor, you must use parentheses to enclose any custom conditions and end your expression with `and cf.zone.plan eq "ENT"` so that the rule only applies to domains on an Enterprise plan.
    :::
 
 6. To create a new rule, select **Add rule**.
@@ -81,7 +108,7 @@ Custom rulesets are configured at the account level.
 </Steps>
 
 :::caution
-Deployed custom rulesets will only apply to incoming traffic of Enterprise domains. The Expression Builder will automatically include this filter. If you define a custom expression for the ruleset using the Expression Editor, you must use parentheses to enclose any custom conditions and end your expression with `and cf.zone.plan eq "ENT"` so that the rule only applies to domains on an Enterprise plan.
+Custom rulesets deployed at the account level only apply to incoming traffic of Enterprise domains. The Expression Builder in the Cloudflare dashboard will automatically include this filter. If you define a custom expression for the ruleset using the Expression Editor, you must use parentheses to enclose any custom conditions and end your expression with `and cf.zone.plan eq "ENT"` so that the rule only applies to domains on an Enterprise plan.
 :::
 
 ## Delete a custom ruleset

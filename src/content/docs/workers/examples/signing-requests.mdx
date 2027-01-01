@@ -15,6 +15,8 @@ reviewed: 2024-01-11
 sidebar:
   order: 1001
 description: Verify a signed request using the HMAC and SHA-256 algorithms or return a 403.
+products:
+  - workers
 ---
 
 If you want to get started quickly, click on the button below.
@@ -265,7 +267,7 @@ interface Env {
 	SECRET_DATA: string;
 }
 
-const app = new Hono();
+const app = new Hono<{ Bindings: Env }>();
 
 // Handle URL generation requests
 app.get("/generate/*", async (c) => {
@@ -286,12 +288,13 @@ app.get("/generate/*", async (c) => {
 	);
 
 	// Replace "/generate/" prefix with "/"
-	let pathname = c.req.path.replace("/generate/", "/");
+	const url = new URL(c.req.url);
+	url.pathname = url.pathname.replace("/generate/", "/");
 
 	const timestamp = Math.floor(Date.now() / 1000);
 
 	// Data to authenticate: pathname + timestamp
-	const dataToAuthenticate = `${pathname}${timestamp}`;
+	const dataToAuthenticate = `${url.pathname}${timestamp}`;
 
 	// Sign the data
 	const mac = await crypto.subtle.sign(
@@ -306,7 +309,7 @@ app.get("/generate/*", async (c) => {
 	// Add verification parameter to URL
 	url.searchParams.set("verify", `${timestamp}-${base64Mac}`);
 
-	return c.text(`${pathname}${url.search}`);
+	return c.text(url.toString());
 });
 
 // Handle verification for all other requests
@@ -365,7 +368,7 @@ app.all("*", async (c) => {
 	}
 
 	// If verification passes, proxy the request to example.com
-	return proxy(`https://example.com/${c.req.path}`, ...c.req);
+	return proxy(`https://example.com${c.req.path}`, { ...c.req });
 });
 
 export default app;
@@ -374,9 +377,10 @@ export default app;
 </TabItem> <TabItem label="Python" icon="seti:python">
 
 ```py
+import base64
 from workers import WorkerEntrypoint
 from pyodide.ffi import to_js as _to_js
-from js import Response, URL, TextEncoder, Buffer, fetch, Object, crypto
+from js import Response, URL, TextEncoder, Date, fetch, Object, crypto
 
 def to_js(x):
     return _to_js(x, dict_converter=Object.fromEntries)
@@ -397,7 +401,7 @@ class Default(WorkerEntrypoint):
             secret_key_data,
             to_js({"name": "HMAC", "hash": "SHA-256"}),
             False,
-            ["sign", "verify"]
+            to_js(["sign", "verify"])
         )
 
         url = URL.new(request.url)
@@ -418,7 +422,7 @@ class Default(WorkerEntrypoint):
             )
 
             # Convert to base64
-            base64_mac = Buffer.from(mac).toString("base64")
+            base64_mac = base64.b64encode(mac.to_bytes()).decode()
 
             # Set the verification parameter
             url.searchParams.set("verify", f"{timestamp}-{base64_mac}")
@@ -436,7 +440,7 @@ class Default(WorkerEntrypoint):
 
             data_to_authenticate = f"{url.pathname}{asserted_timestamp}"
 
-            received_mac = Buffer.from(hmac, "base64")
+            received_mac = to_js(base64.b64decode(hmac))
 
             # Verify the signature
             verified = await crypto.subtle.verify(
@@ -455,7 +459,7 @@ class Default(WorkerEntrypoint):
                 return Response.new(f"URL expired at {expiry_date}", status=403)
 
         # Proxy to example.com if verification passes
-        return fetch(URL.new(f"https://example.com{url.pathname}"), request)
+        return await fetch(URL.new(f"https://example.com{url.pathname}"), request.js_object)
 ```
 
 </TabItem> </Tabs>

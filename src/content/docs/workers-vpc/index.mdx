@@ -1,0 +1,165 @@
+---
+title: Cloudflare Workers VPC
+pcx_content_type: overview
+sidebar:
+  order: 1
+  badge: Beta
+head:
+  - tag: title
+    content: Overview
+description: Securely connect your private cloud to Cloudflare to build cross-cloud apps.
+products:
+  - workers-vpc
+---
+
+import {
+	CardGrid,
+	Description,
+	LinkTitleCard,
+	Plan,
+	Render,
+	RelatedProduct,
+	TypeScriptExample,
+	WranglerConfig,
+} from "~/components";
+import WorkersVPCOverviewDiagram from "~/components/cf/WorkersVPCOverviewDiagram.astro";
+
+<Description>
+
+Securely connect your private cloud to Cloudflare to build cross-cloud apps.
+
+</Description>
+
+<Plan type="workers-all" />
+
+Workers VPC allows you to connect your Workers to your private APIs, services, and databases in external clouds (AWS, Azure, GCP, on-premise, and others) that are not accessible from the public Internet.
+
+**[VPC Services](/workers-vpc/configuration/vpc-services/)** let you bind to a specific host and port in your private network. Connect a [Cloudflare Tunnel](/cloudflare-one/networks/connectors/cloudflare-tunnel/) to your infrastructure, register each target as a VPC Service, and use the [binding API](/workers-vpc/api/) from your Worker. VPC Services support HTTP via `fetch()`, and TCP via [`connect()`](/workers/runtime-apis/tcp-sockets/) or through [Hyperdrive](/hyperdrive/) for databases.
+
+**[VPC Networks](/workers-vpc/configuration/vpc-networks/)** give Workers broader access — bind to an entire [Cloudflare Tunnel](/cloudflare-one/networks/connectors/cloudflare-tunnel/), [Cloudflare Mesh](/mesh/) network, or [Cloudflare WAN](/cloudflare-wan/) on-ramp (GRE, IPsec, CNI) without pre-registering individual hosts. Use `cf1:network` to select your account's default virtual network, or `cf1:vnet:<UUID>` to select a specific configured virtual network. The URL or address you pass at runtime determines the destination. VPC Networks support HTTP via `fetch()` and TCP via [`connect()`](/workers/runtime-apis/tcp-sockets/), with or without TLS, for non-HTTP services like Redis, MQTT, and custom protocols. The same binding can also egress to public Internet destinations through [Cloudflare Gateway](/cloudflare-one/traffic-controls/), with your Zero Trust policies and logs applied.
+
+<WorkersVPCOverviewDiagram />
+
+:::note
+
+Workers VPC is currently in beta. Features and APIs may change before general availability. While in beta, Workers VPC is available for free to all Workers plans.
+
+:::
+
+:::note[Public Internet egress does not need an on-ramp]
+
+A Cloudflare Tunnel, Cloudflare Mesh node, or Cloudflare WAN on-ramp is only required to reach **private** destinations. To send a Worker's traffic to public Internet destinations through Cloudflare Gateway, bind to `cf1:network` and call the binding's `fetch()`. You do not need to deploy a Tunnel, Mesh node, or WAN on-ramp first. Refer to [Egress to the public Internet](/workers-vpc/configuration/vpc-networks/#egress-to-the-public-internet).
+
+:::
+
+<TypeScriptExample filename="src/index.ts">
+```ts
+export default {
+	async fetch(request, env, ctx): Promise<Response> {
+		// Access your private API through the service binding
+		const response = await env.PRIVATE_API.fetch(
+			"http://internal-api.company.local/data",
+		);
+
+		// Process the response from your private network
+		const data = await response.json();
+
+		return new Response(JSON.stringify(data), {
+			headers: { "content-type": "application/json" },
+		});
+	},
+} satisfies ExportedHandler<Env>;
+```
+</TypeScriptExample>
+
+<WranglerConfig
+	cfConfig={`import { bindings, defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "my-worker",
+		entrypoint,
+		compatibilityDate: "$today",
+		env: {
+			PRIVATE_API: bindings.vpcService({
+				id: "<YOUR_SERVICE_ID>",
+				dev: { remote: true },
+			}),
+		},
+	},
+});`}
+>
+```jsonc
+{
+	"$schema": "./node_modules/wrangler/config-schema.json",
+	"name": "my-worker",
+	"main": "src/index.ts",
+	"upload_source_maps": true,
+	"compatibility_date": "$today",
+	"vpc_services": [
+		{
+			"binding": "PRIVATE_API",
+			"service_id": "<YOUR_SERVICE_ID>",
+			"remote": true
+		}
+	]
+}
+```
+</WranglerConfig>
+
+<Render file="choose-a-connector-tip" product="networking-services" />
+
+## Use cases
+
+### Access private APIs from Workers applications
+
+Deploy APIs or full-stack applications to Workers that connect to private authentication services, CMS systems, internals APIs, and more. Your Workers applications run globally with optimized access to the backend services of your private network.
+
+### API gateway
+
+Route requests to internal microservices in your private network based on URL paths. Centralize access control and load balancing for multiple private services on Workers.
+
+### Internal tooling, agents, dashboards
+
+Build employee-facing applications and MCP servers that aggregate data from multiple private services. Create unified dashboards, admin panels, and internal tools without exposing backend systems.
+
+### Apply Zero Trust controls to Worker egress
+
+Route public Internet traffic from your Workers through [Cloudflare Gateway](/cloudflare-one/traffic-controls/) so existing DNS, HTTP, Network, and egress policies — and the corresponding logs — apply to programmatic compute the same way they apply to your workforce. Stop a Worker from reaching unwanted destinations without writing custom proxy logic.
+
+## Get started
+
+<CardGrid>
+
+<LinkTitleCard title="Set up Workers VPC" href="/workers-vpc/get-started/">
+	Connect your first Worker to a service in your private network.
+</LinkTitleCard>
+
+<LinkTitleCard title="Explore examples" href="/workers-vpc/examples/">
+	Connect to private APIs, databases, S3 buckets, and Cloudflare Mesh.
+</LinkTitleCard>
+
+<LinkTitleCard title="Configure Workers VPC" href="/workers-vpc/configuration/">
+	Configure VPC Services, VPC Networks, and Cloudflare Tunnel.
+</LinkTitleCard>
+
+<LinkTitleCard title="Review the API" href="/workers-vpc/api/">
+	Use VPC Service and VPC Network bindings in your Worker.
+</LinkTitleCard>
+
+</CardGrid>
+
+## Related products
+
+<RelatedProduct header="Workers" href="/workers/" product="workers">
+
+Build serverless applications and deploy instantly across the globe for exceptional performance, reliability, and scale.
+
+</RelatedProduct>
+
+<RelatedProduct header="Hyperdrive" href="/hyperdrive/" product="hyperdrive">
+
+Connect to PostgreSQL and MySQL databases from Workers with connection pooling and caching built-in, available to all Workers plans.
+
+</RelatedProduct>

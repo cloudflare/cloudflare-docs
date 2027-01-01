@@ -1,8 +1,13 @@
 ---
 title: Google tag gateway for advertisers
 pcx_content_type: reference
+description: Deploy Google measurement tags from your domain for improved ad signal recovery.
+products:
+  - google-tag-gateway
 sidebar:
   order: 1
+tags:
+  - Google
 
 ---
 import { DashButton } from "~/components";
@@ -10,6 +15,10 @@ import { DashButton } from "~/components";
 Google tag gateway for advertisers allows website owners using Cloudflare as a CDN to get the most out of ad measurement tools with just a few clicks. It allows you to deploy Google scripts using your own domain, enhancing data privacy and improving signal measurement recovery. Unlike standard setups where tags are requested from a Google domain, Google tag gateway for advertisers loads the tag from your domain and sends measurement events to your domain, where they are forwarded to Google.
 
 Learn more about why we built it and how it works in our [blog post](https://blog.cloudflare.com/google-tag-gateway-for-advertisers/).
+
+## Pricing
+
+Google tag gateway for advertisers is free to use. Requests routed through the gateway do not count toward usage or billing for other Cloudflare products such as [CDN](/cache/), [WAF](/waf/), or [Bot Management](/bots/).
 
 ## Get started
 
@@ -29,18 +38,50 @@ Your Cloudflare dashboard user must have one of the following [Account Roles](/f
    <DashButton url="/?to=/:account/tag-management/google-tag-gateway" />
 
 2. Select your domain.
-4. Enable the toggle for **Turn on and configure Google tag gateway**.
+3. Enable the toggle for **Turn on and configure Google tag gateway**.
 
 ![Google tag gateway for advertisers configuration](~/assets/images/google-tag-gateway/google-tag-configuration.png)
 
-5. Add your Google tag ID and the path on your website reserved for the Google tag.
+4. Add your Google tag ID and the path on your website reserved for the Google tag.
 The [Google tag ID](https://support.google.com/analytics/answer/9539598?hl=en) can be found in the Google Tag Experience dashboard. The measurement path is an unused path on your site that will load Google Tag Manager and all subsequent measurement requests.
 
 ![Add to ID and path](~/assets/images/google-tag-gateway/google-tag-id-path.png)
 
-6. Once you click **Save**, Google tag gateway for advertisers will be enabled on your zone. If you already have a GTM script on your website, this First Party Tag will override the existing script.
+5. Once you click **Save**, Google tag gateway for advertisers will be enabled on your zone. If you already have a GTM script on your website, this First Party Tag will override the existing script.
 
 Now that you have authenticated into your Cloudflare account and configured GTM in first-party mode, your Google Tags will be loaded using `https://your-domain/measurement-path/...`and subsequent measurement requests will be served by Cloudflare.
+
+## Verify your setup
+
+To confirm that Google tag gateway for advertisers is working:
+
+1. Make sure your Google Tag Manager container has at least one tag that fires.
+2. Open [Tag Assistant](https://tagassistant.google.com/) and enter your website URL to connect to it.
+3. Navigate through your website to trigger tags.
+4. In **Summary** > **Output** > **Hits Sent**, verify that hits are sent to your measurement path (`https://your-domain/measurement-path/...`).
+
+After a successful setup, the **Google tag gateway** screen in your Google tag settings shows an **Active** status.
+
+## Zone-level configuration
+
+Google tag gateway for advertisers is configured at the zone level. When you enable it for a zone (for example, `example.com`), it applies to all hostnames and subdomains within that zone, including custom hostnames.
+
+### Turn off Google tag gateway for specific hostnames
+
+To run Google tag gateway on some hostnames only, keep it enabled for the zone and create a [configuration rule](/rules/configuration-rules/) with the [Disable Google tag gateway](/rules/configuration-rules/settings/#disable-google-tag-gateway) setting for the hostnames where it should not run. For example, to run it only on `shop.example.com`:
+
+- **When incoming requests match**: Custom filter expression
+  - Using the Expression Editor: `(http.host ne "shop.example.com")`
+- **Then the settings are**:
+  - **Setting**: Disable Google tag gateway
+
+On matching requests, Google tag gateway does not inject the tag and does not proxy requests to the measurement path. If your own page code loads the Google tag from a hostname's measurement path, for example because you set up the first-party tag manually, keep Google tag gateway on for that hostname. Otherwise requests to that path go to your origin instead of Google, and the tags stop reporting.
+
+### Handle subdomain-specific logic with triggers
+
+If you need different tag behavior for specific subdomains (for example, only firing certain tags on `shop.example.com`), you can use [Google Tag Manager triggers](https://support.google.com/tagmanager/answer/7679316) to control when tags fire. For example, you can create a trigger condition like **Page Hostname** equals `shop.example.com` to restrict a tag to a specific subdomain.
+
+This approach lets you maintain a single zone-wide Google tag gateway configuration while still customizing tag behavior per subdomain.
 
 ## Related resources
 - [Google Developer Docs: Set up Google tag gateway for advertisers](https://developers.google.com/tag-platform/tag-manager/gateway/setup-guide?setup=auto)

@@ -3,31 +3,67 @@ pcx_content_type: concept
 title: Logpush
 sidebar:
   order: 21
-
+description: Push logs in near real-time to storage or SIEM.
+products:
+  - logpush
 ---
 
-import { FeatureTable, LinkButton } from "~/components"
+import { LinkButton } from "~/components";
 
-Logpush delivers logs in batches as quickly as possible, with no minimum batch size, potentially delivering files more than once per minute. This capability enables Cloudflare to provide information almost in real time, in smaller file sizes. Users can configure the batch size [using the API](/logs/logpush/logpush-job/api-configuration/#max-upload-parameters) for improved control in case the log destination has specific requirements.
+Logpush delivers logs in batches as quickly as possible, with no minimum batch size, potentially delivering files more than once per minute. This capability enables Cloudflare to provide information almost in real time, in smaller file sizes.
+
+The push frequency is automatic and cannot be adjusted—Cloudflare pushes logs in batches as soon as possible. However, users can configure the batch size [using the API](/logs/logpush/logpush-job/api-configuration/#max-upload-parameters) for improved control in case the log destination has specific requirements.
+
+:::caution[Important limitation]
+Logpush only pushes logs once as they become available and cannot backfill historical data. If your job is disabled or fails, logs generated during that period are permanently lost. This is why configuring [health notifications](/logs/logpush/logpush-health/) is essential for early detection of issues.
+:::
 
 Logpush does not offer storage or search functionality for logs; its primary aim is to send logs as quickly as they arrive.
 
 Cloudflare Logpush supports pushing logs to storage services, SIEMs, and log management providers via the Cloudflare dashboard or API.
 
-Cloudflare aims to support additional services in the future. Interested in a particular service? Take this [survey](https://goo.gl/forms/0KpMfae63WMPjBmD2).
+## Estimating log volume
+
+Before setting up a Logpush job, you can estimate the total volume of data that will be pushed to your destination. The volume depends on your traffic, the dataset, and the fields you select.
+
+Logpush usage is measured in uncompressed bytes delivered, so estimate with uncompressed record sizes. For rates and included usage, refer to [Pricing](/logs/logpush/pricing/).
+
+### Quick sizing for HTTP Requests
+
+An [HTTP Requests](/logs/logpush/logpush-job/datasets/zone/http_requests/) record is about 1.5–3 kB uncompressed, depending on the fields selected. Each request produces one record, including Worker subrequests.
+
+- 100k requests/day → ~150–300 MB/day
+- 1M requests/day → ~1.5–3 GB/day, or ~45–90 GB/month
+- 10M requests/day → ~15–30 GB/day
+- 100M requests/day → ~150–300 GB/day
+
+Files arrive at your destination gzip-compressed, so they use roughly a tenth of the storage that the uncompressed volume suggests.
+
+Extra fields and [custom fields](/logs/logpush/logpush-job/custom-fields/) increase record size. Other datasets (Firewall, Workers, Load Balancing) add volume separately. For average record sizes by dataset, refer to [Log Explorer pricing](/observability/logs/log-explorer/pricing/#record-size-by-dataset).
+
+For precise estimates, you can [sample your logs via Logpull](/logs/logpull/additional-details/#estimating-daily-data-volume) using a 1-hour sample.
 
 ## Limits
 
-There is currently a max limit of **4 Logpush jobs per zone**. Trying to create a job once the limit has been reached will result in an error message: `creating a new job is not allowed: exceeded max jobs allowed`.
+Logpush job limits depend on your plan, dataset, and job scope:
+
+| Scope                                       | Free, Pro, and Business | Enterprise                        |
+| ------------------------------------------- | ----------------------- | --------------------------------- |
+| All jobs in an account                      | 1,000                   | No account-level limit            |
+| Each entitled dataset in an account or zone | Generally 1,000         | Generally 1,000 for new customers |
+
+Existing Enterprise customers may retain a default limit of four jobs per dataset. Cloudflare can adjust this limit manually. Dataset-specific entitlements may also set different limits. Instant Logs supports two jobs per zone.
+
+If you reach a limit, the API returns `creating a new job is not allowed: exceeded max jobs allowed`.
 
 ## Availability
 
-<FeatureTable id="analytics.logpush" />
+|              | Free | Pro | Business | Enterprise |
+| ------------ | ---- | --- | -------- | ---------- |
+| Availability | Yes  | Yes | Yes      | Yes        |
 
-:::note
+Dataset availability depends on the Cloudflare products on your account. Workers Trace Events Logpush requires the [Workers Paid](/workers/platform/pricing/#workers-trace-events-logpush) plan and retains separate request-based pricing.
 
+Most [Zero Trust datasets](/cloudflare-one/insights/logs/logpush/#zero-trust-datasets) require a paid [Zero Trust plan](https://www.cloudflare.com/plans/zero-trust-services/). Dataset availability varies by plan. Zero Trust Pay-as-you-go and Zero Trust Enterprise both include Access Requests and the Gateway datasets. An Enterprise contract for other Cloudflare products does not include them.
 
-Users without an Enterprise plan can still access [Workers Trace Events Logpush](/workers/observability/logs/logpush/) by subscribing to the [Workers Paid](/workers/platform/pricing/) plan.
-
-
-:::
+For usage rates and included monthly usage, refer to [Pricing](/logs/logpush/pricing/).

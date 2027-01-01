@@ -1,18 +1,19 @@
 ---
-title: Parameters
+title: Custom Errors parameters
 pcx_content_type: reference
+description: Configurable parameters for custom error rules.
+products:
+  - rules
 sidebar:
   order: 2
-head:
-  - tag: title
-    content: Custom errors parameters
+  label: Parameters
 ---
 
 import { Type, MetaInfo } from "~/components";
 
 ## Custom error rules
 
-Custom error rules define when a custom error gets triggered and the content that is served to visitors. Rule parameters are the following:
+[Custom error rules](/rules/custom-errors/#custom-error-rules) define when a custom error gets triggered and the content that is served to visitors. Rule parameters are the following:
 
 ### Response type
 
@@ -69,9 +70,47 @@ If you create an HTML error response, make sure the `referrer` meta tag is not p
 
 :::
 
+### Response headers
+
+API name: **`headers`** <Type text="Array<Object>"/> <MetaInfo text="Optional"/>
+
+A list of HTTP headers to add to the error response, in order. This parameter is only available in the API.
+
+Each header object has a `name` and exactly one of the following:
+
+- **`value`** <Type text="String"/>: A literal header value, up to 4,096 characters.
+- **`expression`** <Type text="String"/>: An expression that returns a string, such as `http.request.uri.path`. Expressions support the functions available in [Response Header Transform Rules](/rules/transform/response-header-modification/) and the fields available in custom error rules.
+
+You can configure up to 30 headers. If you use the same name more than once, Cloudflare adds one header for each entry.
+
+The following headers are reserved and cannot be set:
+
+- `Content-Type` (use the `content_type` parameter instead)
+- `Cache-Control`
+- `Expires`
+- `Referrer-Policy`
+- `X-Frame-Options`
+- `Content-Encoding`
+
+Headers whose names start with `cf-` or `x-cf-`, and other headers that [Response Header Transform Rules](/rules/transform/response-header-modification/#important-remarks) cannot modify, are also rejected.
+
+For example:
+
+```json
+"action_parameters": {
+  "content": "{\"error\": \"Service unavailable\"}",
+  "content_type": "application/json",
+  "status_code": 503,
+  "headers": [
+    { "name": "X-Error-Source", "value": "custom-error-rule" },
+    { "name": "X-Request-Path", "expression": "http.request.uri.path" }
+  ]
+}
+```
+
 ## Custom error assets
 
-A custom error asset corresponds to a web resource such as an HTML web page (including any referenced images, CSS, and JavaScript code) that Cloudflare fetches and saves based on a URL you provide, to be served to visitors as an error page.
+A [custom error asset](/rules/custom-errors/#custom-error-assets) corresponds to a web resource such as an HTML web page (including any referenced images, CSS, and JavaScript code) that Cloudflare fetches and saves based on a URL you provide, to be served to visitors as an error page.
 
 Custom error assets have the following parameters:
 

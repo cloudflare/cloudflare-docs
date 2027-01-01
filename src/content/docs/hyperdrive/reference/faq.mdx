@@ -1,8 +1,11 @@
 ---
 pcx_content_type: concept
 title: FAQ
+description: Frequently asked questions about Hyperdrive connectivity, caching, and supported databases.
 sidebar:
   order: 10
+products:
+  - hyperdrive
 ---
 
 Below you will find answers to our most commonly asked questions regarding Hyperdrive.
@@ -22,10 +25,50 @@ Hyperdrive does not support [D1](/d1) because D1 provides fast connectivity from
 Hyperdrive is designed to speed up connectivity to traditional, regional SQL databases such as PostgreSQL. These databases are typically accessed using database drivers that communicate over TCP/IP.
 Unlike D1, creating a secure database connection to a traditional SQL database
 involves multiple round trips between the client (your Worker) and your database server.
-See [How Hyperdrive works](/hyperdrive/configuration/how-hyperdrive-works/) for more detail on why round trips are needed
+See [How Hyperdrive works](/hyperdrive/concepts/how-hyperdrive-works/) for more detail on why round trips are needed
 and how Hyperdrive solves this.
 
 D1 does not require round trips to create database connections. D1 is designed to be performant for access from Workers by default, without needing Hyperdrive.
+
+### Should I use Placement with Hyperdrive?
+
+Yes, if your Worker makes multiple queries per request. [Placement](/workers/configuration/placement/) runs your Worker near your database, reducing per-query latency from 20-30ms to 1-3ms. Hyperdrive handles connection pooling and setup. Placement reduces the network distance for query execution.
+
+Use `placement.region` if your database runs in AWS, GCP, or Azure. Use `placement.host` for databases hosted elsewhere.
+
+### Why do I need to enable a certificate for Hyperdrive after uploading it?
+
+Uploading a CA certificate or client (mTLS) certificate stores it in your Cloudflare account, but does not make it available to Hyperdrive. Enabling the certificate deploys it to the Cloudflare network so your Hyperdrive configurations can reference it. Run the following command after you upload the certificate and before you create or update a Hyperdrive configuration that uses it:
+
+```sh
+cf hyperdrive mtls bind --mtls-certificate-id <CERTIFICATE_ID> --enabled
+```
+
+Wrangler does not have a command for this step. If you use Wrangler, run the command with `npx cf`. For the full steps, refer to [SSL/TLS certificates](/hyperdrive/configuration/tls-ssl-certificates-for-hyperdrive/).
+
+### Why does deleting a certificate used with Hyperdrive fail?
+
+A certificate that is enabled for Hyperdrive cannot be deleted. The delete request fails with error `1476` (`Certificate cannot be deleted while in use`). Deleting the Hyperdrive configuration that used the certificate does not disable the certificate. Disable the certificate first, then delete it:
+
+```sh
+cf hyperdrive mtls bind --mtls-certificate-id <CERTIFICATE_ID> --enabled=false
+```
+
+For the full steps, refer to [Delete a certificate](/hyperdrive/configuration/tls-ssl-certificates-for-hyperdrive/#delete-a-certificate).
+
+## Caching
+
+### Does Hyperdrive invalidate cached reads when I write to my database
+
+No. Hyperdrive does not invalidate cached read query results when your application writes to your database. A matching read can return a cached result until the configured `max_age` expires, and Hyperdrive can serve that result during the `stale_while_revalidate` window while it refreshes the cache.
+
+Use a cache-disabled Hyperdrive configuration for reads that must return fresh data, such as authentication, sessions, permissions, or reads immediately after a write. Refer to [Query caching](/hyperdrive/concepts/query-caching/#read-after-write-behavior) to choose a caching strategy.
+
+### Can I use Hyperdrive if some reads need read-after-write consistency
+
+Yes. Configure two Hyperdrive bindings to the same database: one with query caching enabled for reads that can tolerate short staleness, and one with query caching disabled for reads that must be fresh. The cache-disabled binding still gives you Hyperdrive's connection pooling and fast connection setup.
+
+If an object-relational mapping (ORM) library or authentication library owns the SQL, create separate database clients for each binding and pass the cache-disabled client to the code that needs fresh reads.
 
 ## Pricing
 

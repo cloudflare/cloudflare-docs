@@ -16,6 +16,10 @@ sidebar:
 head:
   - tag: title
     content: Add a site
+description: >-
+  This tutorial uses Pulumi infrastructure as code (IaC) to familiarize yourself with the resource management lifecycle.
+products:
+  - pulumi
 ---
 
 import { TabItem, Tabs } from "~/components";
@@ -141,14 +145,14 @@ In this step, you will store your settings in a Pulumi [ESC Environment](https:/
 
 ```sh
 # Define an ESC Environment name
-E=clouflare/my-dev-env
+E=cloudflare/my-dev-env
 
 # Create a new Pulumi ESC Environment
 pulumi config env init --env $E --yes
 ```
 
 ```sh output
-Creating environment clouflare/my-dev-env for stack dev...
+Creating environment cloudflare/my-dev-env for stack dev...
 ```
 
 ```sh
@@ -584,14 +588,14 @@ new Record("my-record", new RecordArgs
 **Filename: `Pulumi.yaml`**
 
 ```yaml
-  myRecord:
-    type: cloudflare:Record
-    properties:
-      zoneId: ${myZone.id}
-      name: ${domain}
-      content: 192.0.2.1
-      type: A
-      proxied: true
+myRecord:
+  type: cloudflare:Record
+  properties:
+    zoneId: ${myZone.id}
+    name: ${domain}
+    content: 192.0.2.1
+    type: A
+    proxied: true
 ```
 
 </TabItem> </Tabs>
@@ -635,7 +639,7 @@ pulumi stack output
 
 ### b. Update your registrar
 
-Update the nameservers at your registrar to activate Cloudflare services for your domain. The instructions are registrar-specific. You may be able to find guidance under [this consolidated list of common registrars](/dns/zone-setups/full-setup/setup/#update-your-registrar).
+Update the nameservers at your registrar to activate Cloudflare services for your domain. The instructions are registrar-specific. You may be able to find guidance under [this consolidated list of common registrars](/dns/zone-setups/full-setup/setup/#34-update-your-registrar).
 
 :::caution
 Registrars take up to 24 hours to process nameserver changes.

@@ -1,15 +1,18 @@
 ---
 {}
-
 ---
 
-|                       |                                                                               |
-| --------------------- | ----------------------------------------------------------------------------- |
-| **OS version**        | CentOS 8, RHEL 8, Debian 10, Debian 11, Debian 12, Fedora 34, Fedora 35, Ubuntu 20.04, Ubuntu 22.04, Ubuntu 24.04 |
-| **Processor**         | AMD64 / x86-64 or ARM64 / AArch64                                   |
-| **HD space**          | 75 MB                                                                         |
-| **Memory**            | 35 MB                                                                         |
-| **Network interface type**  | WIFI or LAN |
-| **Minimum MTU** | 1360 bytes[^1] |
+|                            |                                                                                                                        |
+| -------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| **OS version**             | RHEL 9 [^1], RHEL 10, Debian 12, Debian 13, Fedora 43, Fedora 44, Ubuntu 22.04 LTS, Ubuntu 24.04 LTS, Ubuntu 26.04 LTS |
+| **Processor**              | AMD64 / x86-64 or ARM64 / AArch64                                                                                      |
+| **vCPU**                   | 3 minimum, 4 recommended                                                                                               |
+| **RAM without a desktop**  | 1 GB minimum, 2 GB recommended (for example, Ubuntu Server)                                                            |
+| **RAM with a desktop**     | 4 GB minimum, 8 GB recommended (for example, Ubuntu GNOME)                                                             |
+| **Disk space**             | 250 MiB minimum, 500 MiB recommended                                                                                   |
+| **Network interface type** | Wi-Fi or LAN                                                                                                           |
+| **MTU**                    | 1381 bytes recommended [^2]                                                                                            |
 
-[^1]: WireGuard requires 1360 bytes for IPv6 and 1340 bytes for IPv4. MASQUE requires 1350 bytes for IPv6 and 1330 bytes for IPv4.
+[^1]: On RHEL 9 and later, enable the [Extra Packages for Enterprise Linux (EPEL)](https://docs.fedoraproject.org/en-US/epel/) repository before installing `cloudflare-warp`. EPEL provides dependencies required by the client UI. For the RHEL commands, refer to [Getting started with EPEL](https://docs.fedoraproject.org/en-US/epel/getting-started/). The `cloudflare-mesh` package has no graphical interface and does not require EPEL.
+
+[^2]: Minimum 1281 bytes with [Path MTU Discovery](/cloudflare-one/team-and-resources/devices/cloudflare-one-client/deployment/mdm-deployment/path-mtu-discovery/)

@@ -1,32 +1,72 @@
 ---
 {}
 ---
-import { Tabs, TabItem } from "~/components"
+import { Tabs, TabItem} from "~/components"
 
-Specifies maximum width of the image. Exact behavior depends on the `fit` mode; use the `fit=scale-down` option to ensure that the image will not be enlarged unnecessarily.
+<a id="width"></a>
 
-Available options are a specified width in pixels or `auto`.
+### `width` | `w`
+
+Sets the width of the output image in pixels using a positive integer value. By default, Cloudflare uses the original width of the input image.
+
+When `width` is set, the exact behavior depends on the `fit` parameter.
+
+Accepts the following values:
+
+- A number in pixels (for example, `250`).
+- `auto` — Automatically serves the image in the most optimal width based on available information about the browser and device. Supports `breakpoints` (client hints), `mobile` (user-agent detection), and `desktop` (user-agent detection) as settings.
 
 <Tabs>
   <TabItem label="URL format">
-    ```js
+    ```txt
     width=250
-    ```
-  </TabItem>
-  <TabItem label="URL format alias">
-    ```js
     w=250
     ```
   </TabItem>
   <TabItem label="Workers">
   ```js
-  cf: {image: {width: 250}}
+  cf: {
+    image: {
+      width: 250,
+    },
+  }
   ```
   </TabItem>
 </Tabs>
 
-Ideally, image sizes should match the exact dimensions at which they are displayed on the page. If the page contains thumbnails with markup such as `<img width="200">`, then you can resize the image by applying `width=200`.
+#### `width=auto`
 
-[To serve responsive images](/images/transform-images/make-responsive-images/#transform-with-html-srcset), you can use the HTML `srcset` element and apply width parameters.
+When `width=auto` is set, Cloudflare resizes the image using information from client hints (sent by the browser) or by user-agent detection as a fallback.
 
-`auto` - Automatically serves the image in the most optimal width based on available information about the browser and device. This method is supported only by Chromium browsers. For more information about this works, refer to [Transform width parameter](/images/transform-images/make-responsive-images/#transform-with-width-parameter).
+To override the default widths, set `mode` to `auto` and specify any of the following settings:
+
+| Setting | Description | Accepted values | Default |
+| --- | --- | --- | --- |
+| `mode` &#124; `m` | Applies automatic width selection. | `auto` | — |
+| `breakpoints` &#124; `b` | Sets the available breakpoint widths, in pixels, when used with Client Hints. | List of integers | `320`, `768`, `960`, and `1200` |
+| `mobile` &#124; `mb` | Sets the fallback width for mobile devices. | Integer | `768` |
+| `desktop` &#124; `dt` | Sets the fallback width for desktop devices. | Integer | `1200` |
+
+When optimizing remote images with `width=auto`, each unique width counts as a separate [billable transformation](/images/pricing/#images-transformed).
+
+To learn how `width=auto` works, refer to our guide on [serving responsive images](/images/optimization/make-responsive-images/).
+
+<Tabs>
+  <TabItem label="URL format">
+    ```txt
+    width=250
+    w=250
+    width=(mode=auto,mobile=600,desktop=1400,breakpoints=(400,800))
+    width=(m=auto,mb=600,dt=1400,bp=(400,800))
+    ```
+  </TabItem>
+  <TabItem label="Workers">
+  ```js
+  cf: {
+    image: {
+      width: "250",
+    },
+  }
+  ```
+  </TabItem>
+</Tabs>

@@ -1,5 +1,8 @@
 ---
 pcx_content_type: how-to
+description: Proxy traffic through Cloudflare on secondary zones.
+products:
+  - dns
 title: Proxy traffic
 sidebar:
   order: 2
@@ -8,7 +11,7 @@ head:
     content: Proxy traffic with Secondary DNS override
 ---
 
-import { TabItem, Tabs, APIRequest } from "~/components";
+import { TabItem, Tabs, APIRequest, DashButton } from "~/components";
 
 When you set up [incoming zone transfers](/dns/zone-setups/zone-transfers/cloudflare-as-secondary/setup/) on a secondary zone, you cannot enable the proxy on any transferred DNS records by default.
 
@@ -20,6 +23,12 @@ Only A, AAAA, and CNAME records can be proxied.
 
 :::
 
+:::note
+
+Secondary DNS Override is an add-on feature. Contact your account team to confirm it is enabled on your account before enabling this setting.
+
+:::
+
 ## Prerequisites
 
 Before you set up Secondary DNS override, make sure that you have:
@@ -27,6 +36,7 @@ Before you set up Secondary DNS override, make sure that you have:
 - [Set up a secondary DNS zone](/dns/zone-setups/zone-transfers/cloudflare-as-secondary/setup/) and confirmed your DNS records are transferred correctly.
 - Set your [DNSSEC with Secondary DNS](https://dash.cloudflare.com/?to=/:account/:zone/dns/settings/) option to either **Unsigned** or **Live Signing**. If set to [Pre-signed](/dns/zone-setups/zone-transfers/cloudflare-as-secondary/dnssec-for-secondary/#set-up-pre-signed-dnssec), Cloudflare will treat all your DNS records as unproxied (DNS only).
 - Removed all nameservers from your registrar except for those provided by Cloudflare (highly recommended).
+- For full Cloudflare proxy coverage (required for Spectrum, WAF, and CDN), use a [hidden primary configuration](/dns/zone-setups/zone-transfers/cloudflare-as-secondary/setup/#hidden-primary) where your primary DNS server is not listed at the registrar. If both your primary and Cloudflare nameservers are listed, resolvers will split queries and approximately 50% of traffic will bypass Cloudflare.
 
   :::caution
 
@@ -38,10 +48,12 @@ Before you set up Secondary DNS override, make sure that you have:
 
 <Tabs syncKey="dashPlusAPI"> <TabItem label="Dashboard">
 
-1. Log in to the [Cloudflare dashboard](https://dash.cloudflare.com/login) and select your account and domain.
-2. Go to **DNS** > **Settings**.
-3. Enable **Secondary DNS override**.
-4. On **DNS** > **Records**, for specific A, AAAA, or CNAME records, [change](/dns/manage-dns-records/how-to/create-dns-records/#edit-dns-records) their **Proxy status** to **Proxied**.
+1. In the Cloudflare dashboard, go to the **DNS Settings** page.
+
+   <DashButton url="/?to=/:account/:zone/dns/settings" />
+
+2. Enable **Secondary DNS override**.
+3. On the [**DNS Records**](https://dash.cloudflare.com/?to=/:account/:zone/dns/records) page, for specific A, AAAA, or CNAME records, select the grey cloud icon to set their **Proxy status** to **Proxied**.
 
 </TabItem> <TabItem label="API">
 
@@ -59,6 +71,10 @@ Before you set up Secondary DNS override, make sure that you have:
    - Make sure the added record has the same name as the transferred record you intend to proxy. Cloudflare only looks at the name and the proxy status, so the record content does not matter.
 
 </TabItem> </Tabs>
+
+:::note[Zone transfers interaction]
+Zone transfers from the primary (including content or TTL changes) do not change the proxy status of records you set to proxied. The override persists until the record is deleted on the primary.
+:::
 
 ## Proxied A and AAAA records
 

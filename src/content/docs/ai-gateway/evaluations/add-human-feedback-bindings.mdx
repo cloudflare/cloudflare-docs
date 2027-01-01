@@ -1,9 +1,12 @@
 ---
 pcx_content_type: how-to
 title: Add human feedback using Worker Bindings
+description: Provide human feedback on AI Gateway evaluations programmatically using Worker bindings.
 sidebar:
   order: 4
   hidden: true
+products:
+  - ai-gateway
 ---
 
 This guide explains how to provide human feedback for AI Gateway evaluations using Worker bindings.
@@ -14,7 +17,7 @@ Start by sending a prompt to the AI model through your AI Gateway.
 
 ```javascript
 const resp = await env.AI.run(
-	"@cf/meta/llama-3.1-8b-instruct",
+	"@cf/google/gemma-4-26b-a4b-it",
 	{
 		prompt: "tell me a joke",
 	},
@@ -32,7 +35,7 @@ Let the user interact with or evaluate the AI response. This interaction will in
 
 ## 2. Send Human Feedback
 
-Use the [`patchLog()`](/ai-gateway/integrations/worker-binding-methods/#31-patchlog-send-feedback) method to provide feedback for the AI evaluation.
+Use the [`patchLog()`](/ai-gateway/usage/worker-binding-methods/#patchlog) method to provide feedback for the AI evaluation.
 
 ```javascript
 await env.AI.gateway("my-gateway").patchLog(myLogId, {

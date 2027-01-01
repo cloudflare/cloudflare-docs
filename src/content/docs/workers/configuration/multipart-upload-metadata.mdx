@@ -1,6 +1,9 @@
 ---
 pcx_content_type: concept
 title: Multipart upload metadata
+description: Define Workers configuration in JSON metadata for multipart form-data script uploads.
+products:
+  - workers
 ---
 
 import { Type, MetaInfo } from "~/components";
@@ -39,78 +42,74 @@ The following attributes are configurable at the top-level.
 
 :::note
 
-At a minimum, the `main_module` key is required to upload a Worker.
+`main_module` is required when uploading Worker code. For static-assets-only Workers, you can omit `main_module` when you provide `assets.jwt` or `keep_assets: true`.
 :::
 
-- `main_module` <Type text="string" /> <MetaInfo text="required" />
-
-  - The part name that contains the module entry point of the Worker that will be executed. For example, `main.js`.
+- `main_module` <Type text="string" /> <MetaInfo text="optional" />
+  - The part name that contains the module entry point of the Worker to execute (for example, `main.js`). Required when uploading Worker code, and optional for static-assets-only Workers when you provide `assets.jwt` or `keep_assets: true`.
 
 - `assets` <Type text="object" /> <MetaInfo text="optional" />
-
   - [Asset](/workers/static-assets/) configuration for a Worker.
   - `config` <Type text="object" /> <MetaInfo text="optional" />
-    - [html_handling](/workers/static-assets/routing/advanced/html-handling/) determines the redirects and rewrites of requests for HTML content.
-    - [not_found_handling](/workers/static-assets/#routing-behavior) determines the response when a request does not match a static asset.
+    - [`base_path`](/workers/static-assets/routing/advanced/serving-a-subdirectory/) determines the URL path prefix where static assets are available.
+    - [`html_handling`](/workers/static-assets/routing/advanced/html-handling/) determines the redirects and rewrites of requests for HTML content.
+    - [`not_found_handling`](/workers/static-assets/#routing-behavior) determines the response when a request does not match a static asset.
+    - [`run_worker_first`](/workers/static-assets/binding/#run_worker_first) controls whether the Worker script runs before static assets. Accepts a boolean (`true` or `false`) or an array of route pattern strings.
   - `jwt` field provides a token authorizing assets to be attached to a Worker.
 
 - `keep_assets` <Type text="boolean" /> <MetaInfo text="optional" />
-
-  - Specifies whether assets should be retained from a previously uploaded Worker version; used in lieu of providing a completion token.
+  - Copies the asset bundle and `assets.config` from the most recently uploaded Worker version instead of requiring a completion token. Ignores any `assets.config` sent in the same request without error. To update `assets.config` without re-uploading files, refer to [Update asset configuration without re-uploading files](/workers/static-assets/direct-upload/#update-asset-configuration-without-re-uploading-files).
 
 - `bindings` array\[object] optional
-
   - [Bindings](#bindings) to expose in the Worker.
 
-- `placement` <Type text="object" /> <MetaInfo text="optional" />
+- `keep_bindings` array\[string] optional
+  - List of binding types to preserve from the most recently uploaded Worker version without re-supplying their values. For example, pass `["secret_text"]` to preserve existing secrets during code-only uploads.
 
-  - [Smart placement](/workers/configuration/smart-placement/) object for the Worker.
+- `containers` array\[object] optional
+  - [Containers](/containers/) configuration associating Durable Object classes in the Worker with containers. Each object specifies `class_name` (for example, `[{ "class_name": "MyContainer" }]`).
+
+- `placement` <Type text="object" /> <MetaInfo text="optional" />
+  - [Smart placement](/workers/configuration/placement/) object for the Worker.
   - `mode` field only supports `smart` for automatic placement.
 
 - `compatibility_date` <Type text="string" /> <MetaInfo text="optional" />
-
   - [Compatibility Date](/workers/configuration/compatibility-dates/#setting-compatibility-date) indicating targeted support in the Workers runtime. Backwards incompatible fixes to the runtime following this date will not affect this Worker. Highly recommended to set a `compatibility_date`, otherwise if on upload via the API, it defaults to the oldest compatibility date before any flags took effect (2021-11-02).
 
 - `compatibility_flags` array\[string] optional
-
   - [Compatibility Flags](/workers/configuration/compatibility-flags/#setting-compatibility-flags) that enable or disable certain features in the Workers runtime. Used to enable upcoming features or opt in or out of specific changes not included in a `compatibility_date`.
 
 ## Additional attributes: [Workers Script Upload API](/api/resources/workers/subresources/scripts/methods/update/)
 
-For [immediately deployed uploads](/workers/configuration/versions-and-deployments/#upload-a-new-version-and-deploy-it-immediately), the following **additional** attributes are configurable at the top-level.
+For [immediately deployed uploads](/workers/versions-and-deployments/#upload-a-new-version-and-deploy-it-immediately), the following **additional** attributes are configurable at the top-level.
 
 :::note
 
-These attributes are **not available** for version uploads.
+Except for `annotations`, these attributes are **not available** for version uploads.
 :::
 
 - `migrations` array\[object] optional
-
   - [Durable Objects migrations](/durable-objects/reference/durable-objects-migrations/) to apply.
 
 - `logpush` <Type text="boolean" /> <MetaInfo text="optional" />
-
   - Whether [Logpush](/cloudflare-for-platforms/cloudflare-for-saas/hostname-analytics/#logpush) is turned on for the Worker.
 
 - `tail_consumers` array\[object] optional
-
   - [Tail Workers](/workers/observability/logs/tail-workers/) that will consume logs from the attached Worker.
 
 - `tags` array\[string] optional
-
   - List of strings to use as tags for this Worker.
+
+- `annotations` <Type text="object" /> <MetaInfo text="optional" />
+  - Annotations object for the Worker version created by this upload. Also available on the [Version Upload API](#additional-attributes-version-upload-api).
+  - `workers/message` specifies a custom message for the version.
+  - `workers/tag` specifies a custom identifier for the version.
 
 ## Additional attributes: [Version Upload API](/api/resources/workers/subresources/scripts/subresources/versions/methods/create/)
 
-For [version uploads](/workers/configuration/versions-and-deployments/#upload-a-new-version-to-be-gradually-deployed-or-deployed-at-a-later-time), the following **additional** attributes are configurable at the top-level.
-
-:::note
-
-These attributes are **not available** for immediately deployed uploads.
-:::
+For [version uploads](/workers/versions-and-deployments/#upload-a-new-version-to-be-gradually-deployed-or-deployed-at-a-later-time), the following **additional** attributes are configurable at the top-level.
 
 - `annotations` <Type text="object" /> <MetaInfo text="optional" />
-
   - Annotations object specific to the Worker version.
   - `workers/message` specifies a custom message for the version.
   - `workers/tag` specifies a custom identifier for the version.
@@ -156,6 +155,11 @@ Workers can interact with resources on the Cloudflare Developer Platform using [
 			"id": "<HYPERDRIVE_ID>"
 		},
 		{
+			"type": "inherit",
+			"name": "<VARIABLE_NAME>",
+			"version_id": "latest"
+		},
+		{
 			"type": "kv_namespace",
 			"name": "<VARIABLE_NAME>",
 			"namespace_id": "<KV_ID>"
@@ -192,10 +196,6 @@ Workers can interact with resources on the Cloudflare Developer Platform using [
 			"environment": "production"
 		},
 		{
-			"type": "tail_consumer",
-			"service": "<WORKER_NAME>"
-		},
-		{
 			"type": "vectorize",
 			"name": "<VARIABLE_NAME>",
 			"index_name": "<INDEX_NAME>"
@@ -207,3 +207,15 @@ Workers can interact with resources on the Cloudflare Developer Platform using [
 	]
 }
 ```
+
+### Inherit bindings
+
+Use `"type": "inherit"` to copy a binding from an earlier version without re-supplying its value — for example, to keep an existing `secret_text` binding.
+
+`version_id` is optional and defaults to `"latest"`. The multipart script and settings endpoints only accept `"latest"`:
+
+- `PUT /accounts/{account_id}/workers/scripts/{script_name}`
+- `POST /accounts/{account_id}/workers/scripts/{script_name}/versions`
+- `PATCH /accounts/{account_id}/workers/scripts/{script_name}/settings`
+
+Passing a version UUID to these endpoints returns HTTP `400` (error code `10057`). To inherit a binding from a specific version UUID, use [`POST /accounts/{account_id}/workers/workers/{worker_id}/versions`](/api/workers/versions/methods/create/) instead. For more information, refer to [Inherit binding errors (10057)](/workers/observability/errors/#inherit-binding-errors-10057).

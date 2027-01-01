@@ -1,14 +1,17 @@
 entries:
   - name: Expiring Access Service Token Alert
-    audience: "[Access](/cloudflare-one/policies/access/) customers who want to receive a notification when their service token is about to expire."
+    audience: "[Access](/cloudflare-one/access-controls/policies/) customers who want to receive a notification when their service token is about to expire."
     availability: Purchase of Access
     associatedProducts: Cloudflare Access
-    nextSteps: Extend the expiration date of the service token. For more details, refer to [Renew your service token](/cloudflare-one/identity/service-tokens/#renew-service-tokens).
-    otherFilters: None.
+    nextSteps: Extend the expiration date of the service token. For more details, refer to [Renew your service token](/cloudflare-one/access-controls/service-credentials/service-tokens/#renew-service-tokens).
+    otherFilters: You can monitor all current and future Access service tokens. You can also select one or more specific service tokens.
 
   - name: Usage Based Billing
     audience: Customers who want to receive a notification when the usage of a product goes above a set level.
-    availability: Professional plans or higher.
+    availability: |-
+      Professional plans or higher.
+
+      **Note:** Usage-based billing notifications are available to Pay-as-you-go accounts only. Most Enterprise contract accounts are not supported.
     associatedProducts: Billing
     nextSteps: Review your product usage and adjust the configuration and/or increase the alerting threshold.
     otherFilters: |-
@@ -65,6 +68,13 @@ entries:
     associatedProducts: Security Center
     nextSteps: Review the insight and decide whether you want to resolve it, archive it, or export it.
     otherFilters: You can select the insight(s) you want to be alerted on.
+
+  - name: Abuse report
+    audience: Customers who want to be alerted in the event that an abuse report is filed against their website.
+    availability: All Cloudflare plans.
+    associatedProducts: Security Center
+    nextSteps: View our guidance on [customer abuse report obligations](/fundamentals/reference/report-abuse/abuse-report-obligations/) and more information on how to [view and submit abuse reports](/fundamentals/reference/report-abuse/submit-report/).
+    otherFilters: You can filter the reports based on date, report status, report type, and domain.
 
   - name: Maintenance Notification
     audience: Customers interested in knowing about planned [Cloudflare maintenance](/support/troubleshooting/disruptive-maintenance/) for specific data centers. The notification lets you know when maintenance has been scheduled, changed, or canceled on an entire point of presence.
@@ -188,7 +198,7 @@ entries:
     otherFilters: |-
       Available filters include:
 
-      * You can search for and add pools from your list of pools.
+      * You can search for and add pools from your list of pools. If no pools are selected, the alert will apply to all pools in the account.
       * You can also choose the trigger that fires the notification when the Load Balancing pool is **enabled**, **disabled**, and **either enabled or disabled**.
 
   - name: Load Balancing Health Alert
@@ -213,21 +223,21 @@ entries:
       * Description (optional): A custom description for the notification.
       * Notification Email (can be multiple emails): The email address of the recipient for the notification.
 
-  - name: Magic Network Monitoring - Auto Advertisement
+  - name: Network Flow - Auto Advertisement
     audience: "[Magic Transit on-demand](/magic-transit/on-demand/) customers who use Flow-Based Monitoring and want alerts when Magic Transit is automatically enabled."
     availability: Purchase of Magic Transit.
     associatedProducts: Magic Transit
     nextSteps: No action is needed. You can go to the [Cloudflare dashboard](https://dash.cloudflare.com/?to=/:account/magic-transit) to review the health and status of your tunnels.
     otherFilters: None.
 
-  - name: Magic Network Monitoring - DDoS Attack
-    audience: "[BYOIP](/byoip/) and [Spectrum](/spectrum/) customers with [Network Analytics](/analytics/network-analytics/) who want to receive a notification when Cloudflare has mitigated attacks that generate an average of at least 12,000 packets per second over a five-second period, with a duration of one minute or more."
-    availability: Purchase of Magic Transit and/or BYOIP.
+  - name: Network Flow - DDoS Attack
+    audience: "[Network Flow](/network-flow/) customers who export sFlow data to Cloudflare and want to receive a notification when one of their sFlow DDoS attack rules detects a DDoS attack in their network traffic."
+    availability: "Purchase of Magic Transit and/or BYOIP. Requires an sFlow DDoS attack rule created through the [Network Flow Rules API](/api/resources/magic_network_monitoring/subresources/rules/)."
     associatedProducts: Magic Transit
-    nextSteps: No action needed. Refer to [DDoS alerts](/ddos-protection/reference/alerts/) for more information.
+    nextSteps: "Review the detected attack and the rule that triggered it. If the rule has auto-advertisement enabled, review the advertisement status for the affected prefixes. Refer to [sFlow DDoS attack rules](/network-flow/rules/s-flow-ddos-attack/) and [Network Flow rule notifications](/network-flow/rules/rule-notifications/) for more information."
     otherFilters: None.
 
-  - name: Magic Network Monitoring - Volumetric Attack
+  - name: Network Flow - Volumetric Attack
     audience: "[Magic Transit on-demand](/magic-transit/on-demand/) customers who are using Flow-Based Monitoring to detect attacks when Magic Transit is disabled."
     availability: Purchase of Magic Transit.
     associatedProducts: Magic Transit
@@ -235,10 +245,10 @@ entries:
     otherFilters: None.
 
   - name: Magic Tunnel Health Check Alert
-    audience: Magic Transit and Magic WAN customers who wish to receive alerts when the percentage of tunnel states meeting the selected service-level objective (SLO) drops below the defined threshold for a Magic Tunnel.
-    availability: Purchase of Magic Transit and Magic WAN.
+    audience: Magic Transit and Cloudflare WAN customers who wish to receive alerts when the percentage of tunnel states meeting the selected service-level objective (SLO) drops below the defined threshold for a Magic Tunnel.
+    availability: Purchase of Magic Transit and Cloudflare WAN.
     associatedProducts: Magic Transit
-    nextSteps: Refer to the [Magic Transit tunnel health](/magic-transit/network-health/check-tunnel-health-dashboard/) or [Magic WAN tunnel health](/magic-wan/configuration/common-settings/check-tunnel-health-dashboard/) for more information on what the issue might be.
+    nextSteps: Refer to the [Magic Transit tunnel health](/magic-transit/network-health/check-tunnel-health-dashboard/) or [Cloudflare WAN IPsec/GRE tunnel health](/cloudflare-wan/configuration/common-settings/check-tunnel-health-dashboard/) for more information on what the issue might be.
     otherFilters: |-
       * Notification Name: A custom name for the notification.
       * Description (optional): A custom description for the notification.
@@ -259,64 +269,64 @@ entries:
       * Environments
       * Different events: **Deployment started**, **Deployment failed**, or **Deployment success**
 
-  - name: Page Shield New Code Change Detection Alert
-    audience: "[Page Shield](/page-shield/) customers who want to receive a notification when JavaScript dependencies change in the pages of their domain."
-    availability: Enterprise plans with paid add-on.
-    associatedProducts: Page Shield
+  - name: Client-side security New Code Change Detection Alert
+    audience: "[Client-side security](/client-side-security/) customers who want to receive a notification when JavaScript dependencies change in the pages of their domain."
+    availability: Customers with Client-Side Security Advanced.
+    associatedProducts: Client-side security
     nextSteps: Investigate to confirm that it is an expected change.
     otherFilters: None.
     additional_information: Triggered daily. If configured with a zone filter, the alert is triggered immediately.
 
-  - name: Page Shield New Domain Alert
-    audience: "[Page Shield](/page-shield/) customers who want to receive a notification when resources from new host domains appear in their domain."
+  - name: Client-side security New Domain Alert
+    audience: "[Client-side security](/client-side-security/) customers who want to receive a notification when resources from new host domains appear in their domain."
     availability: Business plans or higher.
-    associatedProducts: Page Shield
+    associatedProducts: Client-side security
     nextSteps: Investigate to confirm that it is an expected change.
     otherFilters: None.
     additional_information: Triggered hourly. If configured with a zone filter, the alert is triggered immediately.
 
-  - name: Page Shield New Malicious Domain Alert
-    audience: "[Page Shield](/page-shield/) customers who want to receive a notification when resources from a known malicious domain appear in their domain. For more information, refer to [Malicious script and connection detection](/page-shield/how-it-works/malicious-script-detection/)."
-    availability: Enterprise plans with paid add-on.
-    associatedProducts: Page Shield
+  - name: Client-side security New Malicious Domain Alert
+    audience: "[Client-side security](/client-side-security/) customers who want to receive a notification when resources from a known malicious domain appear in their domain. For more information, refer to [Malicious script and connection detection](/client-side-security/how-it-works/malicious-script-detection/)."
+    availability: Customers with Client-Side Security Advanced.
+    associatedProducts: Client-side security
     nextSteps: |-
-      Review the information in the Page Shield dashboard about the detected malicious resources, then update the pages where those resources were detected.
+      Review the information in the client-side security dashboard about the detected malicious resources, then update the pages where those resources were detected.
 
-      For more information, refer to [Review scripts and connections considered malicious](/page-shield/detection/review-malicious-scripts/).
+      For more information, refer to [Review scripts and connections considered malicious](/client-side-security/detection/review-malicious-scripts/).
     otherFilters: None.
 
-  - name: Page Shield New Malicious Script Alert
-    audience: "[Page Shield](/page-shield/) customers who want to receive a notification when Cloudflare classifies JavaScript dependencies in their domain as malicious. For more information, refer to [Malicious script and connection detection](/page-shield/how-it-works/malicious-script-detection/)."
-    availability: Enterprise plans with paid add-on.
-    associatedProducts: Page Shield
+  - name: Client-side security New Malicious Script Alert
+    audience: "[Client-side security](/client-side-security/) customers who want to receive a notification when Cloudflare classifies JavaScript dependencies in their domain as malicious. For more information, refer to [Malicious script and connection detection](/client-side-security/how-it-works/malicious-script-detection/)."
+    availability: Customers with Client-Side Security Advanced.
+    associatedProducts: Client-side security
     nextSteps: |-
-      Review the information in the Page Shield dashboard about the detected malicious resources, then update the pages where those resources were detected.
+      Review the information in the client-side security dashboard about the detected malicious resources, then update the pages where those resources were detected.
 
-      For more information, refer to [Review scripts and connections considered malicious](/page-shield/detection/review-malicious-scripts/).
+      For more information, refer to [Review scripts and connections considered malicious](/client-side-security/detection/review-malicious-scripts/).
     otherFilters: None.
 
-  - name: Page Shield New Malicious URL Alert
-    audience: "[Page Shield](/page-shield/) customers who want to receive a notification when resources from a known malicious URL appear in their domain. For more information, refer to [Malicious script and connection detection](/page-shield/how-it-works/malicious-script-detection/)."
-    availability: Enterprise plans with paid add-on.
-    associatedProducts: Page Shield
+  - name: Client-side security New Malicious URL Alert
+    audience: "[Client-side security](/client-side-security/) customers who want to receive a notification when resources from a known malicious URL appear in their domain. For more information, refer to [Malicious script and connection detection](/client-side-security/how-it-works/malicious-script-detection/)."
+    availability: Customers with Client-Side Security Advanced.
+    associatedProducts: Client-side security
     nextSteps: |-
-      Review the information in the Page Shield dashboard about the detected malicious resources, then update the pages where those resources were detected.
+      Review the information in the client-side security dashboard about the detected malicious resources, then update the pages where those resources were detected.
 
-      For more information, refer to [Review scripts and connections considered malicious](/page-shield/detection/review-malicious-scripts/).
+      For more information, refer to [Review scripts and connections considered malicious](/client-side-security/detection/review-malicious-scripts/).
     otherFilters: None.
 
-  - name: Page Shield New Resources Alert
-    audience: "[Page Shield](/page-shield/) customers who want to receive a notification when new resources appear in their domain."
+  - name: Client-side security New Resources Alert
+    audience: "[Client-side security](/client-side-security/) customers who want to receive a notification when new resources appear in their domain."
     availability: Business plans or higher.
-    associatedProducts: Page Shield
+    associatedProducts: Client-side security
     nextSteps: Investigate to confirm that it is an expected change.
     otherFilters: None.
     additional_information: Triggered daily. If configured with a zone filter, the alert is triggered immediately.
 
-  - name: Page Shield New Resource Exceeds Max URL Length Alert
-    audience: "[Page Shield](/page-shield/) customers who want to receive a notification when a resource's URL exceeds the maximum allowed length."
+  - name: Client-side security New Resource Exceeds Max URL Length Alert
+    audience: "[Client-side security](/client-side-security/) customers who want to receive a notification when a resource's URL exceeds the maximum allowed length."
     availability: Business plans or higher.
-    associatedProducts: Page Shield
+    associatedProducts: Client-side security
     nextSteps: Manually check the resource.
     otherFilters: None.
 
@@ -341,10 +351,10 @@ entries:
     otherFilters: None.
 
   - name: Access mTLS Certificate Expiration Alert
-    audience: "[Access](/cloudflare-one/policies/access/) customers that use client certificates for mutual TLS authentication. This notification will be sent 30 and 14 days before the expiration of the certificate."
-    availability: Purchase of [Access](/cloudflare-one/identity/devices/access-integrations/mutual-tls-authentication/) and/or [Cloudflare for SaaS](/cloudflare-for-platforms/cloudflare-for-saas/security/certificate-management/enforce-mtls/).
+    audience: "[Access](/cloudflare-one/access-controls/policies/) customers that use client certificates for mutual TLS authentication. This notification will be sent 30 and 14 days before the expiration of the certificate."
+    availability: Purchase of [Access](/cloudflare-one/access-controls/service-credentials/mutual-tls-authentication/) and/or [Cloudflare for SaaS](/cloudflare-for-platforms/cloudflare-for-saas/security/certificate-management/enforce-mtls/).
     associatedProducts: SSL/TLS
-    nextSteps: Upload a [renewed certificate](/cloudflare-one/identity/devices/access-integrations/mutual-tls-authentication/#add-mtls-authentication-to-your-access-configuration).
+    nextSteps: Upload a [renewed certificate](/cloudflare-one/access-controls/service-credentials/mutual-tls-authentication/#add-mtls-authentication-to-your-access-configuration).
     otherFilters: None.
 
   - name: Advanced Certificate Alert
@@ -371,7 +381,7 @@ entries:
     otherFilters: None.
 
   - name: Universal SSL Alert
-    audience: Customers with universal certificates who want to receive a notification on validation, issuance, and renewal of certificates.
+    audience: Customers with universal certificates who want to receive a notification on validation, issuance, renewal, and expiration notices.
     availability: All Cloudflare plans.
     associatedProducts: SSL/TLS
     nextSteps: You only need to take action if you are notified that you have a certificate that failed. You can find the reasons why a certificate is not being issued in [Troubleshooting SSL errors](/ssl/troubleshooting/general-ssl-errors/).
@@ -449,17 +459,6 @@ entries:
 
       These thresholds cannot be configured. Service level objectives (SLOs) are used to determine the threshold.
 
-  - name: Passive Origin Monitoring
-    audience: Customers who want to receive a notification when Cloudflare is unable to access their origin. Customers will only receive this notification when their origin is returning a `521` error.
-    availability: All Cloudflare plans.
-    associatedProducts: Traffic Monitoring
-    nextSteps: Refer to [Troubleshooting Cloudflare 5XX errors](/support/troubleshooting/http-status-codes/cloudflare-5xx-errors/) to learn how to troubleshoot these errors.
-    otherFilters: None.
-    limitations: |-
-      Traffic Monitoring alerts are not sent for each individual events, but only when a spike in traffic reaches the threshold for an alert to be sent.
-
-      For every account with this alert set up, you will not receive duplicate alerts within the same four-hour time frame. The alert received will contain the most recent set of origins returning 521s.
-
   - name: Traffic Anomalies Alert
     audience: Enterprise customers who want to receive a notification when one zone is experiencing an unexpected spike or drop in traffic. Refer to [HTTP Traffic Alerts](/notifications/reference/traffic-alerts/) for more information.
     availability: Enterprise plans.
@@ -508,15 +507,10 @@ entries:
     audience: Customers who want to be warned about changes in health status for their Cloudflare Tunnels.
     availability: All Cloudflare Zero Trust plans.
     associatedProducts: Tunnel
-    nextSteps: Monitor tunnel health over time and consider deploying [`cloudflared` replicas or load balancers](/cloudflare-one/connections/connect-networks/configure-tunnels/tunnel-availability/).
+    nextSteps: Monitor tunnel health over time and consider deploying [`cloudflared` replicas or load balancers](/cloudflare-one/networks/connectors/cloudflare-tunnel/configure-tunnels/tunnel-availability/).
     otherFilters: None.
     additional_information: |-
-      | <div style="width:75px">Health status</div> | Description  |
-      | ------------- | ------------ |
-      | Healthy       | The tunnel is active and serving traffic through four connections to the Cloudflare global network. |
-      | Degraded      | The tunnel is active and serving traffic, but at least one individual connection has failed. Further degradation in [tunnel availability](/cloudflare-one/connections/connect-networks/configure-tunnels/tunnel-availability/) could risk the tunnel going down and failing to serve traffic.|
-      | Down          | The tunnel cannot serve traffic as it has no connections to the Cloudflare global network.|
-      | Inactive      | This value is reserved for tunnels which have been created, but have never been run.|
+      Refer to [Tunnel status](/cloudflare-one/networks/connectors/cloudflare-tunnel/troubleshoot-tunnels/common-errors/#tunnel-status) to review the list of possible tunnel statuses (`Healthy`, `Inactive`, `Down` and `Degraded`).
 
   - name: Device connectivity anomaly
     audience: Zero Trust customers who want to be notified when Cloudflare detects a spike or drop in the number of devices connected to the WARP client.
@@ -530,7 +524,7 @@ entries:
         - **Colo**: Cloudflare data center that the device is connected to.
         - **Platform**: Operating system of the device.
         - **Version**: WARP client version (for example, `2024.3.409.0`).
-        - **Mode**: [WARP mode](/cloudflare-one/connections/connect-devices/warp/configure-warp/warp-modes/) deployed on the device.
+        - **Mode**: [WARP mode](/cloudflare-one/team-and-resources/devices/cloudflare-one-client/configure/modes/) deployed on the device.
 
   - name: DEX test latency
     audience: Zero Trust customers who wish to receive alerts when there is a spike or drop in application latency, as measured by the HTTP test [Resource Fetch time](/cloudflare-one/insights/dex/tests/http/#test-results) or Traceroute test [Round trip time](/cloudflare-one/insights/dex/tests/traceroute/#test-results). Requires setting up a [DEX test](/cloudflare-one/insights/dex/tests/).

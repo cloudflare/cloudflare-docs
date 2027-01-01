@@ -1,10 +1,17 @@
 ---
 pcx_content_type: how-to
 title: Bindings
+description: Connect Pages Functions to Cloudflare resources like KV, R2, D1, and Durable Objects.
 tags:
   - Bindings
 sidebar:
   order: 7
+products:
+  - pages
+  - kv
+  - r2
+  - d1
+  - durable-objects
 ---
 
 import { Render, TabItem, Tabs, WranglerConfig, DashButton } from "~/components";
@@ -15,7 +22,7 @@ This guide will instruct you on configuring a binding for your Pages Function. Y
 
 :::note
 
-Pages Functions only support a subset of all [bindings](/workers/runtime-apis/bindings/), which are listed on this page.
+Pages Functions only support a subset of [Workers bindings](/workers/runtime-apis/bindings/), listed on this page. To use the full set of bindings (such as defining Durable Objects, Queue consumers, or Workflows), deploy on [Cloudflare Workers](/workers/static-assets/).
 
 :::
 
@@ -66,7 +73,7 @@ export const onRequest: PagesFunction<Env> = async (context) => {
 
 You can interact with your KV namespace bindings locally in one of two ways:
 
-- Configure your Pages project's Wrangler file and run [`npx wrangler pages dev`](/workers/wrangler/commands/#dev-1).
+- Configure your Pages project's Wrangler file and run [`npx wrangler pages dev`](/workers/wrangler/commands/pages/#pages-dev).
 - Pass arguments to `wrangler pages dev` directly.
 
 To interact with your KV namespace binding locally by passing arguments to the Wrangler CLI, add `-k <BINDING_NAME>` or `--kv=<BINDING_NAME>` to the `wrangler pages dev` command. For example, if your KV namespace is bound your Function via the `TODO_LIST` binding, access the KV namespace in local development by running:
@@ -83,7 +90,7 @@ npx wrangler pages dev <OUTPUT_DIR> --kv=TODO_LIST
 
 <Render file="do-note" product="pages" />
 
-To bind your Durable Object to your Pages Function, you can configure a Durable Object binding in the [Wrangler configuration file](/pages/functions/wrangler-configuration/#kv-namespaces) or the Cloudflare dashboard.
+To bind your Durable Object to your Pages Function, you can configure a Durable Object binding in the [Wrangler configuration file](/pages/functions/wrangler-configuration/#durable-objects) or the Cloudflare dashboard.
 
 To configure a Durable Object binding via the Cloudflare dashboard:
 
@@ -132,7 +139,7 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
 
 You can interact with your Durable Object bindings locally in one of two ways:
 
-- Configure your Pages project's Wrangler file and run [`npx wrangler pages dev`](/workers/wrangler/commands/#dev-1).
+- Configure your Pages project's Wrangler file and run [`npx wrangler pages dev`](/workers/wrangler/commands/pages/#pages-dev).
 - Pass arguments to `wrangler pages dev` directly.
 
 While developing locally, to interact with a Durable Object namespace, run `wrangler dev` in the directory of the Worker exporting the Durable Object. In another terminal, run `wrangler pages dev` in the directory of your Pages project.
@@ -196,12 +203,12 @@ export const onRequest: PagesFunction<Env> = async (context) => {
 
 You can interact with your R2 bucket bindings locally in one of two ways:
 
-- Configure your Pages project's Wrangler file and run [`npx wrangler pages dev`](/workers/wrangler/commands/#dev-1).
+- Configure your Pages project's Wrangler file and run [`npx wrangler pages dev`](/workers/wrangler/commands/pages/#pages-dev).
 - Pass arguments to `wrangler pages dev` directly.
 
 :::note
 
-By default, Wrangler automatically persists data to local storage. For more information, refer to [Local development](/workers/development-testing/).
+By default, Wrangler automatically persists data to local storage. For more information, refer to [Local development](/workers/local-development/).
 
 :::
 
@@ -268,7 +275,7 @@ export const onRequest: PagesFunction<Env> = async (context) => {
 
 You can interact with your D1 database bindings locally in one of two ways:
 
-- Configure your Pages project's Wrangler file and run [`npx wrangler pages dev`](/workers/wrangler/commands/#dev-1).
+- Configure your Pages project's Wrangler file and run [`npx wrangler pages dev`](/workers/wrangler/commands/pages/#pages-dev).
 - Pass arguments to `wrangler pages dev` directly.
 
 To interact with a D1 database via the Wrangler CLI while [developing locally](/d1/best-practices/local-development/#develop-locally-with-pages), add `--d1 <BINDING_NAME>=<DATABASE_ID>` to the `wrangler pages dev` command.
@@ -283,7 +290,7 @@ Interact with this binding by using `context.env` (for example, `context.env.NOR
 
 :::note
 
-By default, Wrangler automatically persists data to local storage. For more information, refer to [Local development](/workers/development-testing/).
+By default, Wrangler automatically persists data to local storage. For more information, refer to [Local development](/workers/local-development/).
 
 :::
 
@@ -435,7 +442,7 @@ export const onRequest: PagesFunction<Env> = async (context) => {
 
 To bind Workers AI to your Pages Function, you can configure a Workers AI binding in the [Wrangler configuration file](/pages/functions/wrangler-configuration/#workers-ai) or the Cloudflare dashboard.
 
-When developing locally using Wrangler, you can define an AI binding using the `--ai` flag. Start Wrangler in development mode by running [`wrangler pages dev --ai AI`](/workers/wrangler/commands/#dev) to expose the `context.env.AI` binding.
+When developing locally using Wrangler, you can define an AI binding using the `--ai` flag. Start Wrangler in development mode by running [`wrangler pages dev --ai AI`](/workers/wrangler/commands/general/#dev) to expose the `context.env.AI` binding.
 
 To configure a Workers AI binding via the Cloudflare dashboard:
 
@@ -458,7 +465,7 @@ export async function onRequest(context) {
 	const input = { prompt: "What is the origin of the phrase Hello, World" };
 
 	const answer = await context.env.AI.run(
-		"@cf/meta/llama-3.1-8b-instruct",
+		"@cf/google/gemma-4-26b-a4b-it",
 		input,
 	);
 
@@ -477,7 +484,7 @@ export const onRequest: PagesFunction<Env> = async (context) => {
 	const input = { prompt: "What is the origin of the phrase Hello, World" };
 
 	const answer = await context.env.AI.run(
-		"@cf/meta/llama-3.1-8b-instruct",
+		"@cf/google/gemma-4-26b-a4b-it",
 		input,
 	);
 
@@ -493,7 +500,7 @@ export const onRequest: PagesFunction<Env> = async (context) => {
 
 You can interact with your Workers AI bindings locally in one of two ways:
 
-- Configure your Pages project's Wrangler file and run [`npx wrangler pages dev`](/workers/wrangler/commands/#dev-1).
+- Configure your Pages project's Wrangler file and run [`npx wrangler pages dev`](/workers/wrangler/commands/pages/#pages-dev).
 - Pass arguments to `wrangler pages dev` directly.
 
 To interact with a Workers AI binding via the Wrangler CLI while developing locally, run:
@@ -545,11 +552,13 @@ export const onRequest: PagesFunction<Env> = async (context) => {
 
 </TabItem> </Tabs>
 
+If the browser disconnects from your Pages Function, the Function can stop waiting for the Worker it calls. That Worker may also report Client Disconnected. Refer to [Choose when work should stop](/workers/runtime-apis/bindings/service-bindings/#choose-when-work-should-stop) to decide whether to stop the work or keep it running.
+
 ### Interact with your Service bindings locally
 
 You can interact with your Service bindings locally in one of two ways:
 
-- Configure your Pages project's Wrangler file and run [`npx wrangler pages dev`](/workers/wrangler/commands/#dev-1).
+- Configure your Pages project's Wrangler file and run [`npx wrangler pages dev`](/workers/wrangler/commands/pages/#pages-dev).
 - Pass arguments to `wrangler pages dev` directly.
 
 To interact with a [Service binding](/workers/runtime-apis/bindings/service-bindings/) while developing locally, run the Worker you want to bind to via `wrangler dev` and in parallel, run `wrangler pages dev` with `--service <BINDING_NAME>=<SCRIPT_NAME>` where `SCRIPT_NAME` indicates the name of the Worker. For example, if your Worker is called `my-worker`, connect with this Worker by running it via `npx wrangler dev` (in the Worker's directory) alongside `npx wrangler pages dev <OUTPUT_DIR> --service MY_SERVICE=my-worker` (in the Pages' directory). Interact with this binding by using `context.env` (for example, `context.env.MY_SERVICE`).
@@ -558,7 +567,7 @@ If you set up the Service binding via the Cloudflare dashboard, you will need to
 
 For example, to develop locally, if your Worker is called `my-worker`, run `npx wrangler dev` in the `my-worker` directory. In a different terminal, also run `npx wrangler pages dev <OUTPUT_DIR> --service MY_SERVICE=my-worker` in your Pages project directory. Interact with this Service binding by using `context.env` (for example, `context.env.MY_SERVICE`).
 
-Wrangler also supports running your Pages project and bound Workers in the same dev session with one command. To try it out, pass multiple -c flags to Wrangler, like this: `wrangler pages dev -c wrangler.toml -c ../other-worker/wrangler.toml`. The first argument must point to your Pages configuration file, and the subsequent configurations will be accessible via a Service binding from your Pages project.
+Wrangler also supports running your Pages project and bound Workers in the same dev session with one command. To try it out, pass multiple -c flags to Wrangler, like this: `wrangler pages dev -c wrangler.jsonc -c ../other-worker/wrangler.jsonc`. The first argument must point to your Pages configuration file, and the subsequent configurations will be accessible via a Service binding from your Pages project.
 
 :::caution
 
@@ -633,9 +642,13 @@ PostgreSQL drivers like [`Postgres.js`](https://github.com/porsager/postgres) de
 
 <WranglerConfig>
 
-```toml title="wrangler.toml"
-compatibility_flags = [ "nodejs_compat" ]
-compatibility_date = "2024-09-23"
+```jsonc
+{
+	"compatibility_flags": [
+		"nodejs_compat"
+	],
+	"compatibility_date": "$today"
+}
 ```
 
 </WranglerConfig>
@@ -673,7 +686,7 @@ export async function onRequest(context) {
 
 		return Response.json({result: result})
 	} catch (e) {
-		return Response.json({error: e.message, {status: 500}});
+		return Response.json({error: e.message}, {status: 500});
 	}
 }
 ```
@@ -702,7 +715,7 @@ export const onRequest: PagesFunction<Env> = async (context) => {
 
 		return Response.json({result: result})
 	} catch (e) {
-		return Response.json({error: e.message, {status: 500}});
+		return Response.json({error: e.message}, {status: 500});
 	}
 };
 ```
@@ -711,7 +724,7 @@ export const onRequest: PagesFunction<Env> = async (context) => {
 
 ### Interact with your Hyperdrive binding locally
 
-To interact with your Hyperdrive binding locally, you must provide a local connection string to your database that your Pages project will connect to directly. You can set an environment variable `WRANGLER_HYPERDRIVE_LOCAL_CONNECTION_STRING_<BINDING_NAME>` with the connection string of the database, or use the Wrangler file to configure your Hyperdrive binding with a `localConnectionString` as specified in [Hyperdrive documentation for local development](/hyperdrive/configuration/local-development/). Then, run [`npx wrangler pages dev <OUTPUT_DIR>`](/workers/wrangler/commands/#dev-1).
+To interact with your Hyperdrive binding locally, you must provide a local connection string to your database that your Pages project will connect to directly. You can set an environment variable `CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_<BINDING_NAME>` with the connection string of the database, or use the Wrangler file to configure your Hyperdrive binding with a `localConnectionString` as specified in [Hyperdrive documentation for local development](/hyperdrive/configuration/local-development/). Then, run [`npx wrangler pages dev <OUTPUT_DIR>`](/workers/wrangler/commands/pages/#pages-dev).
 
 ## Analytics Engine
 
@@ -826,7 +839,7 @@ export const onRequest: PagesFunction<Env> = async (context) => {
 You can interact with your environment variables locally in one of two ways:
 
 - Configure your Pages project's Wrangler file and running `npx wrangler pages dev`.
-- Pass arguments to [`wrangler pages dev`](/workers/wrangler/commands/#dev-1) directly.
+- Pass arguments to [`wrangler pages dev`](/workers/wrangler/commands/pages/#pages-dev) directly.
 
 To interact with your environment variables locally via the Wrangler CLI, add `--binding=<ENVIRONMENT_VARIABLE_NAME>=<ENVIRONMENT_VARIABLE_VALUE>` to the `wrangler pages dev` command:
 

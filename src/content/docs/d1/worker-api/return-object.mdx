@@ -1,9 +1,14 @@
 ---
 title: Return objects
+description: Understand the D1Result and D1ExecResult objects returned by D1 Worker Binding API query methods.
 pcx_content_type: concept
 sidebar:
   order: 3
+products:
+  - d1
 ---
+
+import { Tabs, TabItem } from "~/components";
 
 Some D1 Worker Binding APIs return a typed object.
 
@@ -45,12 +50,24 @@ The methods [`D1PreparedStatement::run`](/d1/worker-api/prepared-statements/#run
 
 ### Example
 
+<Tabs syncKey="workersExamples"> <TabItem label="JavaScript" icon="seti:javascript">
 ```js
 const someVariable = `Bs Beverages`;
 const stmt = env.DB.prepare("SELECT * FROM Customers WHERE CompanyName = ?").bind(someVariable);
 const returnValue = await stmt.run();
 return Response.json(returnValue)
 ```
+</TabItem> <TabItem label="Python" icon="seti:python">
+```py
+from workers import Response
+
+some_variable = "Bs Beverages"
+stmt = self.env.DB.prepare("SELECT * FROM Customers WHERE CompanyName = ?").bind(some_variable)
+return_value = await stmt.run()
+return Response.json(return_value)
+```
+</TabItem> </Tabs>
+
 ```json
 {
   "success": true,
@@ -100,11 +117,21 @@ The method [`D1Database::exec`](/d1/worker-api/d1-database/#exec) returns a type
 
 ### Example
 
+<Tabs syncKey="workersExamples"> <TabItem label="JavaScript" icon="seti:javascript">
 ```js
 const returnValue = await env.DB.exec(`SELECT * FROM Customers WHERE CompanyName = "Bs Beverages"`);
 return Response.json(returnValue);
 ```
-```js output
+</TabItem> <TabItem label="Python" icon="seti:python">
+```py
+from workers import Response
+
+return_value = await self.env.DB.exec('SELECT * FROM Customers WHERE CompanyName = "Bs Beverages"')
+return Response.json(return_value)
+```
+</TabItem> </Tabs>
+
+```json output
 {
   "count": 1,
   "duration": 1
@@ -112,5 +139,5 @@ return Response.json(returnValue);
 ```
 
 :::note[Storing large numbers]
-Any numeric value in a column is affected by JavaScript's 52-bit precision for numbers. If you store a very large number (in `int64`), then retrieve the same value, the returned value may be less precise than your original number.
+D1 stores signed 64-bit integers. A value returned as a JavaScript `Number` can lose precision outside the range from `Number.MIN_SAFE_INTEGER` to `Number.MAX_SAFE_INTEGER`. To retrieve a large integer exactly, select it as text using `CAST(column_name AS TEXT)`.
 :::

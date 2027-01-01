@@ -1,7 +1,9 @@
 ---
-
 pcx_content_type: reference
 title: Settings by plan
+description: Spectrum API fields and settings available by Cloudflare plan.
+products:
+  - spectrum
 weight: 0
 
 ---
@@ -30,4 +32,6 @@ Spectrum properties requiring an Enterprise plan:
 
 
 Review the [Spectrum API documentation](/api/resources/spectrum/subresources/apps/methods/list/) for example API requests.
+
+For [Worker-origin applications](/spectrum/reference/configuration-options/#worker-origin) on Pro and Business zones without Spectrum Enterprise, send only `dns`, `protocol`, `traffic_type`, and `origin_worker_id`. Omit the Enterprise-only fields in this table, even when setting them to `false` or `off`. Spectrum does not terminate TLS for these applications.
 

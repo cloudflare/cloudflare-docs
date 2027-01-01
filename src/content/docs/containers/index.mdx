@@ -1,27 +1,29 @@
 ---
-title: Containers (Beta)
+title: Containers
+description: Run serverless containers alongside Workers to handle resource-intensive workloads, custom runtimes, and existing container images on Cloudflare.
 order: 0
 
 pcx_content_type: overview
 sidebar:
   order: 1
-  badge:
-    text: Beta
 head:
   - tag: title
     content: Overview
+products:
+  - containers
 ---
 
 import {
 	CardGrid,
+	CliVariant,
+	CliVariants,
 	Description,
 	Feature,
 	LinkTitleCard,
 	Plan,
-	RelatedProduct,
 	TabItem,
 	Tabs,
-	Badge,
+	TypeScriptExample,
 	WranglerConfig,
 	LinkButton,
 } from "~/components";
@@ -34,10 +36,20 @@ Enhance your Workers with serverless containers
 
 <Plan type="workers-paid" />
 
-Run code written in any programming language, built for any runtime, as part of apps built on [Workers](/workers).
+Run code written in any programming language, built for any runtime, as part of apps built on [Workers](/workers/).
 
-Deploy your container image to Region:Earth without worrying about managing infrastructure - just define your
-Worker and `wrangler deploy`.
+<CliVariants>
+<CliVariant cli="wrangler">
+
+Deploy your container image to `Region:Earth` without worrying about managing infrastructure – just define your Worker and run [`wrangler deploy`](/workers/wrangler/commands/workers/#deploy).
+
+</CliVariant>
+<CliVariant cli="cf">
+
+Deploy your container image to `Region:Earth` without worrying about managing infrastructure – just define your Worker and run [`cf deploy`](/cf/projects/#deploy).
+
+</CliVariant>
+</CliVariants>
 
 With Containers you can run:
 
@@ -45,63 +57,202 @@ With Containers you can run:
 - Applications and libraries that require a full filesystem, specific runtime, or Linux-like environment
 - Existing applications and tools that have been distributed as container images
 
-Container instances are spun up on-demand and controlled by code you write in your [Worker](/workers). Instead of chaining together API calls or writing Kubernetes operators, you just write JavaScript:
+Container instances are spun up on-demand and controlled by code you write in your [Worker](/workers/). Instead of chaining together API calls or writing Kubernetes operators, you just write TypeScript or JavaScript.
 
 <Tabs>
 	<TabItem label="Worker Code">
-		```js
-		import { Container, getContainer } from "@cloudflare/containers";
 
-    	export class MyContainer extends Container {
-    		defaultPort = 4000; // Port the container is listening on
-    		sleepAfter = "10m"; // Stop the instance if requests not sent for 10 minutes
-    	}
+<CliVariants>
+<CliVariant cli="wrangler">
 
-    	export default {
-    		async fetch(request, env) {
-    			const { "session-id": sessionId } = await request.json();
-    			// Get the container instance for the given session ID
-    			const containerInstance = getContainer(env.MY_CONTAINER, sessionId);
-    			// Pass the request to the container instance on its default port
-    			return containerInstance.fetch(request);
-    		},
-    	};
-    	```
-    </TabItem>
-    <TabItem label="Worker Config">
-    	<WranglerConfig>
-    		```json
-    		{
-    			"name": "container-starter",
-    			"main": "src/index.js",
-    			"compatibility_date": "$today",
-    			"containers": [
-    				{
-    					"class_name": "MyContainer",
-    					"image": "./Dockerfile",
-    					"max_instances": 5
-    				}
-    			],
-    			"durable_objects": {
-    				"bindings": [
-    					{
-    						"class_name": "MyContainer",
-    						"name": "MY_CONTAINER"
-    					}
-    				]
-    			},
-    			"migrations": [
-    				{
-    					"new_sqlite_classes": ["MyContainer"],
-    					"tag": "v1"
-    				}
-    			]
-    		}
-    		```
-    	</WranglerConfig>
-    </TabItem>
+<TypeScriptExample filename="src/index.ts">
+```ts
+import { DurableObject } from "cloudflare:workers";
+import { rewriteRequestForContainer, startAndWaitForPort } from "./utils";
 
+interface Env {
+	MY_CONTAINER: DurableObjectNamespace<MyContainer>;
+}
+
+export class MyContainer extends DurableObject<Env> {
+	async fetch(request: Request): Promise<Response> {
+		const container = this.ctx.container!;
+		await startAndWaitForPort(container, {
+			port: 4000,
+			inactivityTimeout: 10 * 60 * 1000,
+		});
+
+		const forwarded = rewriteRequestForContainer(request);
+		const response = await container.getTcpPort(4000).fetch(forwarded);
+		return response;
+	}
+}
+
+export default {
+	async fetch(request: Request, env: Env): Promise<Response> {
+		const containerRequest = request.clone();
+		const { "session-id": sessionId } = await request.json<{
+			"session-id": string;
+		}>();
+		return env.MY_CONTAINER.getByName(sessionId).fetch(containerRequest);
+	},
+};
+```
+</TypeScriptExample>
+
+</CliVariant>
+<CliVariant cli="cf">
+
+<TypeScriptExample filename="src/index.ts">
+```ts
+import { DurableObject } from "cloudflare:workers";
+import { rewriteRequestForContainer, startAndWaitForPort } from "./utils";
+
+export class MyContainer extends DurableObject<Env> {
+	async fetch(request: Request): Promise<Response> {
+		const container = this.ctx.container!;
+		await startAndWaitForPort(container, {
+			port: 4000,
+			inactivityTimeout: 10 * 60 * 1000,
+		});
+
+		const forwarded = rewriteRequestForContainer(request);
+		const response = await container.getTcpPort(4000).fetch(forwarded);
+		return response;
+	}
+}
+
+export default {
+	async fetch(
+		request: Request,
+		_env: Env,
+		ctx: ExecutionContext,
+	): Promise<Response> {
+		const containerRequest = request.clone();
+		const { "session-id": sessionId } = await request.json<{
+			"session-id": string;
+		}>();
+		return ctx.exports.MyContainer.getByName(sessionId).fetch(containerRequest);
+	},
+} satisfies ExportedHandler<Env>;
+```
+</TypeScriptExample>
+
+</CliVariant>
+</CliVariants>
+
+	</TabItem>
+	<TabItem label="utils.ts">
+
+<TypeScriptExample filename="src/utils.ts">
+```ts
+interface ReadinessOptions {
+	port: number;
+	inactivityTimeout: number;
+}
+
+type ContainerInstance = NonNullable<DurableObjectState["container"]>;
+
+export function rewriteRequestForContainer(request: Request): Request {
+	const url = new URL(request.url);
+	url.protocol = "http:";
+	url.host = "container";
+	const forwarded = new Request(url, request);
+	forwarded.headers.delete("host");
+	return forwarded;
+}
+
+export async function startAndWaitForPort(
+	container: ContainerInstance,
+	options: ReadinessOptions,
+): Promise<void> {
+	await container.setInactivityTimeout(options.inactivityTimeout);
+	if (!container.running) {
+		container.start();
+	}
+
+	// start() returns before the container is ready, so poll its health endpoint.
+	const port = container.getTcpPort(options.port);
+	let lastError: unknown;
+	for (let attempt = 0; attempt < 100; attempt++) {
+		try {
+			const response = await port.fetch("http://container/health");
+			if (!response.ok) {
+				throw new Error(`Health check returned ${response.status}`);
+			}
+			return;
+		} catch (error) {
+			lastError = error;
+			await scheduler.wait(200);
+		}
+	}
+	throw new Error(`Container did not become ready on port ${options.port}`, {
+		cause: lastError,
+	});
+}
+```
+</TypeScriptExample>
+
+	</TabItem>
 </Tabs>
+
+<WranglerConfig
+	cfConfig={`import { defineConfig, defineContainer, exports } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+const myContainer = defineContainer({
+	name: "my-container",
+	image: { dockerfile: "./Dockerfile" },
+	maxInstances: 5,
+});
+
+export default defineConfig({
+	worker: {
+		name: "container-starter",
+		entrypoint,
+		compatibilityDate: "$today",
+		exports: {
+			MyContainer: exports.durableObject({
+				storage: "sqlite",
+				container: myContainer,
+			}),
+		},
+	},
+	containers: [myContainer],
+});`}
+>
+
+```jsonc
+{
+	"name": "container-starter",
+	"main": "src/index.ts",
+	"upload_source_maps": true,
+	"compatibility_date": "$today",
+	"containers": [
+		{
+			"class_name": "MyContainer",
+			"image": "./Dockerfile",
+			"max_instances": 5,
+		},
+	],
+	"durable_objects": {
+		"bindings": [
+			{
+				"class_name": "MyContainer",
+				"name": "MY_CONTAINER",
+			},
+		],
+	},
+	"exports": {
+		"MyContainer": {
+			"type": "durable-object",
+			"storage": "sqlite",
+		},
+	},
+}
+```
+
+</WranglerConfig>
 
 <LinkButton variant="primary" href="/containers/get-started/">
 	Get started
@@ -115,18 +266,29 @@ Container instances are spun up on-demand and controlled by code you write in yo
 
 ---
 
-## Next Steps
+## Next steps
 
-<Feature header="Deploy your first Container" href="/containers/get-started/" cta="Deploy a Container">
+<Feature header="Get started" href="/containers/get-started/" cta="Deploy a Container">
 
-Build and push an image, call a Container from a Worker, and understand scaling and routing.
+Build and push an image, call a Container from a Worker, and try scaling and routing.
 
 </Feature>
 
-<Feature header="Container Examples" href="/containers/examples/" cta="See Examples">
+<Feature header="Examples" href="/containers/examples/" cta="See Examples">
 
-See examples of how to use a Container with a Worker, including stateless and stateful routing,
-regional placement, Workflow and Queue integrations, AI-generated code execution, and short-lived workloads.
+Bidirectional gRPC, stateless and stateful routing, regional placement, Workflow and Queue integrations, AI-generated code execution, and short-lived workloads.
+
+</Feature>
+
+<Feature header="Local development" href="/containers/guides/local-dev/" cta="Develop locally">
+
+Run your Worker and container together with `cf dev`, `wrangler dev`, or `vite dev` before you deploy.
+
+</Feature>
+
+<Feature header="Deploy" href="/containers/guides/deploy/" cta="Deploy Containers">
+
+Ship from your machine or Workers Builds, and confirm the deploy.
 
 </Feature>
 
@@ -137,28 +299,64 @@ regional placement, Workflow and Queue integrations, AI-generated code execution
 <CardGrid>
 
 <LinkTitleCard
-	title="Beta Information"
-	href="/containers/beta-info/"
+	title="Scheduling policies"
+	href="/containers/configuration/scheduling-policy/"
+	icon="ph:gear"
+>
+	Choose whether image and instance configuration is managed centrally or from
+	Durable Object code.
+</LinkTitleCard>
+
+<LinkTitleCard
+	title="Rollouts"
+	href="/containers/configuration/rollouts/"
+	icon="clock"
+>
+	How container instances update after you deploy.
+</LinkTitleCard>
+
+<LinkTitleCard
+	title="Image management"
+	href="/containers/guides/image-management/"
+	icon="seti:docker"
+>
+	Build, push, and pull images for Containers.
+</LinkTitleCard>
+
+<LinkTitleCard
+	title="Lifecycle of a Container"
+	href="/containers/concepts/architecture/"
+	icon="rocket"
+>
+	How a container is scheduled, started, routed, and shut down.
+</LinkTitleCard>
+
+<LinkTitleCard title="Limits" href="/containers/platform/limits/" icon="error">
+	Instance counts, image size, and other platform limits.
+</LinkTitleCard>
+
+<LinkTitleCard
+	title="CLI commands"
+	href="/workers/wrangler/commands/containers/"
 	icon="seti:shell"
 >
-	Learn about the Containers Beta and upcoming features.
+	Cloudflare CLI (`cf`) and Wrangler commands for images and containers.
+</LinkTitleCard>
+
+<LinkTitleCard title="APIs" href="/containers/api/" icon="seti:json">
+	Control containers from a Durable Object with `ctx.container`.
 </LinkTitleCard>
 
 <LinkTitleCard
-	title="Wrangler"
-	href="/workers/wrangler/commands/#containers"
-	icon="document"
+	title="Bidirectional gRPC"
+	href="/containers/examples/bidirectional-grpc/"
+	icon="ph:arrows-left-right"
 >
-	Learn more about the commands to develop, build and push images, and deploy
-	containers with Wrangler.
+	Route a gRPC stream through Spectrum and Workers to a Container.
 </LinkTitleCard>
 
-<LinkTitleCard
-	title="Limits"
-	href="/containers/platform-details/#limits"
-	icon="seti:lock"
->
-	Learn about what limits Containers have and how to work within them.
+<LinkTitleCard title="SSH" href="/containers/guides/ssh/" icon="terminal">
+	Connect to running container instances with SSH through `cf` or Wrangler.
 </LinkTitleCard>
 
 <LinkTitleCard
@@ -166,8 +364,8 @@ regional placement, Workflow and Queue integrations, AI-generated code execution
 	href="https://discord.cloudflare.com"
 	icon="discord"
 >
-	Connect with other users of Containers on Discord. Ask questions, show what
-	you are building, and discuss the platform with other developers.
+	Ask questions, show what you are building, and talk with other Containers
+	developers.
 </LinkTitleCard>
 
 </CardGrid>

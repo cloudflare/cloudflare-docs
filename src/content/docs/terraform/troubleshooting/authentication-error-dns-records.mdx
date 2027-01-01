@@ -1,0 +1,13 @@
+---
+pcx_content_type: troubleshooting
+title: 403 Authentication error when creating DNS records
+description: Fix the 403 authentication error that Terraform returns when your API token cannot edit DNS records.
+sidebar:
+  order: 1
+products:
+  - terraform
+---
+
+When creating DNS records using Terraform, the API returns a `403` error with `Authentication error (10000)`.
+
+This means your API token does not have the **DNS: Edit** permission for the zone. Add the permission to the token, and run `terraform apply` again.

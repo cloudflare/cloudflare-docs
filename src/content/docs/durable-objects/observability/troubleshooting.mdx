@@ -1,19 +1,26 @@
 ---
 title: Troubleshooting
+description: Debug Durable Objects with wrangler dev and wrangler tail, and resolve common errors like overload and storage issues.
 pcx_content_type: concept
 sidebar:
   order: 5
+products:
+  - durable-objects
 ---
 
 ## Debugging
 
-[`wrangler dev`](/workers/wrangler/commands/#dev) and [`wrangler tail`](/workers/wrangler/commands/#tail) are both available to help you debug your Durable Objects.
-
-The `wrangler dev --remote` command opens a tunnel from your local development environment to Cloudflare's global network, letting you test your Durable Objects code in the Workers environment as you write it.
+[`wrangler dev`](/workers/wrangler/commands/general/#dev) and [`wrangler tail`](/workers/wrangler/commands/general/#tail) are both available to help you debug your Durable Objects.
 
 `wrangler tail` displays a live feed of console and exception logs for each request served by your Worker code, including both normal Worker requests and Durable Object requests. After running `npx wrangler deploy`, you can use `wrangler tail` in the root directory of your Worker project and visit your Worker URL to see console and error logs in your terminal.
 
 ## Common errors
+
+### Exceeded the account's spending cap for Durable Objects
+
+The account has reached a [Durable Objects spending limit](/durable-objects/platform/spend-management/). In **Billing** > **Spend Management**, raise the limit above current spend, turn it off, or remove it. Changes can take a few minutes to apply.
+
+The block also expires at the next subscription billing period. If you use alarms, review [alarm recovery](/durable-objects/platform/spend-management/#alarm-recovery) before resuming your application.
 
 ### No event handlers were registered. This script does nothing.
 
@@ -21,7 +28,9 @@ In your Wrangler file, make sure the `dir` and `main` entries point to the corre
 
 ### Cannot apply `--delete-class` migration to class.
 
-When deleting a migration using `npx wrangler deploy --delete-class <ClassName>`, you may encounter this error: `"Cannot apply --delete-class migration to class <ClassName> without also removing the binding that references it"`. You should remove the corresponding binding under `[durable_objects]` in the [Wrangler configuration file](/workers/wrangler/configuration/) before attempting to apply `--delete-class` again.
+When you deploy a delete-class migration (`deleted_classes`) with `npx wrangler deploy`, you may encounter this error: `"Cannot apply --delete-class migration to class <ClassName> without also removing the binding that references it"`.
+
+Remove the corresponding binding from `durable_objects.bindings` in your [Wrangler configuration file](/workers/wrangler/configuration/), then run `npx wrangler deploy` again.
 
 ### Durable Object is overloaded.
 
@@ -42,13 +51,15 @@ There is a limit on how quickly you can create new [stubs](/durable-objects/api/
 
 ### Durable Object reset because its code was updated.
 
-Reset in error messages refers to in-memory state. Any durable state that has already been successfully persisted via `state.storage` is not affected.
+This error occurs when a code update is applied before a Durable Object reaches hibernation. This includes an `immediate` code update strategy and `deferred` deployments whose `max_delay` is reached before the object hibernates.
 
-Refer to [Global Uniqueness](/durable-objects/platform/known-issues/#global-uniqueness).
+Reset in error messages refers to in-memory state. Any durable state already persisted with `ctx.storage` is not affected. Make operations retryable and persist important state so a forced update can safely restart the object.
+
+Refer to [Durable Objects code updates](/durable-objects/deployments/durable-objects-code-updates/) and [Global uniqueness](/durable-objects/platform/known-issues/#global-uniqueness).
 
 ### Durable Object storage operation exceeded timeout which caused object to be reset.
 
-To prevent indefinite blocking, there is a limit on how much time storage operations can take. In Durable Objects containing a sufficiently large number of key-value pairs, `deleteAll()` may hit that time limit and fail. When this happens, note that each `deleteAll()` call does make progress and that it is safe to retry until it succeeds. Otherwise contact [Cloudflare support](/support/contacting-cloudflare-support/).
+To prevent indefinite blocking, there is a limit on how much time storage operations can take. In Durable Objects containing a sufficiently large number of key-value pairs, `deleteAll()` may hit that time limit and fail. When this happens, note that each `deleteAll()` call does make progress and that it is safe to retry until it succeeds.
 
 ### Your account is doing too many concurrent storage operations. Please back off and try again later.
 

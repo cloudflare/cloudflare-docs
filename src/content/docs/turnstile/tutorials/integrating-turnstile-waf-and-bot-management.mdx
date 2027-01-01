@@ -3,13 +3,14 @@ title: Integrate Turnstile, WAF, & Bot Management
 pcx_content_type: tutorial
 reviewed: 2024-09-17
 difficulty: Beginner
-products:
-  - Web Application Firewall
-  - Bot Management
+products: [waf, bots]
 tags:
   - JavaScript
+  - Authentication
 sidebar:
   order: 3
+description: >-
+  This tutorial will guide you on how to integrate Cloudflare Turnstile, Web Application Firewall (WAF), and Bot Management. This combination creates a robust defense against various threats, including automated attacks and malicious login attempts.
 ---
 
 import { Steps, DashButton } from "~/components";
@@ -84,7 +85,7 @@ Add the Turnstile widget to your existing login form:
 ```html
 <form id="login-form">
 	<input type="text" id="username" placeholder="Username" required />
-	<input type="password" id="password" placeholder="Password" required />
+	<input type="password" id="password" placeholder="Password" autocomplete="off" required />
 	<div class="cf-turnstile" data-sitekey="<YOUR-SITE-KEY>"></div>
 	<button type="submit">Log in</button>
 </form>
@@ -113,7 +114,7 @@ async function validateTurnstileToken(
 		{
 			method: "POST",
 			headers: { "Content-Type": "application/json" },
-			body: JSON.stringify({ ip, secret, response: token }),
+			body: JSON.stringify({ remoteip: ip, secret, response: token }),
 		},
 	);
 
@@ -134,11 +135,10 @@ export async function onRequestPost(context) {
 	const turnstileValid = await validateTurnstileToken(ip, token, secretKey);
 	if (!turnstileValid) {
 		// Return back to the login page with an error message
-		return Response.redirect("/login", 302, {
-			headers: {
-				Location: "/login?error=invalid-turnstile-token",
-			},
-		});
+		return Response.redirect(
+			new URL("/login?error=invalid-turnstile-token", request.url).toString(),
+			302,
+		);
 	}
 
 	// Perform your existing authentication logic here

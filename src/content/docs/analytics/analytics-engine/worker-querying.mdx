@@ -6,12 +6,15 @@ sidebar:
 head:
   - tag: title
     content: Querying Workers Analytics Engine from a Worker
+description: Access Analytics Engine data from within a Worker.
+products:
+  - workers-analytics-engine
 ---
 
 
 import { WranglerConfig } from "~/components";
 
-If you want to access Analytics Engine data from within a Worker you can use `fetch` to access the SQL API. The API can return JSON data that is easy to interact with in JavaScript.
+You can query Analytics Engine from a Worker without an API token using the [Analytics SQL binding](/analytics/sql-api/workers-binding/). The examples below use the REST API.
 
 ## Authentication
 
@@ -39,7 +42,7 @@ const response = await fetch(API, {
 const responseJSON = await response.json();
 ```
 
-The data will be returned in the format described in the [FORMAT section of the API docs](/analytics/analytics-engine/sql-reference/#json) allowing you to extract meta information about the names and types of returned columns in addition to the data itself and a row count.
+The data will be returned in the format described in the [FORMAT](/analytics/analytics-engine/sql-reference/statements/#json) section of the documentation, allowing you to extract meta information about the names and types of returned columns in addition to the data itself and a row count.
 
 ## Example Worker
 
@@ -53,9 +56,12 @@ The account ID is set in the [Wrangler configuration file](/workers/wrangler/con
 
 <WranglerConfig>
 
-```toml
-[vars]
-ACCOUNT_ID = "<account_id>"
+```jsonc
+{
+	"vars": {
+		"ACCOUNT_ID": "<account_id>"
+	}
+}
 ```
 
 </WranglerConfig>

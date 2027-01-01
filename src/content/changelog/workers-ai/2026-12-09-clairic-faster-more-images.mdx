@@ -1,0 +1,58 @@
+---
+title: "Clairic is now faster"
+description: Clairic and Clairic Flash have lower latency from inference optimizations, and now accept up to 32 images or PDF pages per request, up from 4.
+products:
+  - workers-ai
+date: 2026-12-09
+---
+
+import { TypeScriptExample } from "~/components";
+
+[`@cf/cloudflare/clairic`](/workers-ai/models/clairic/) and [`@cf/cloudflare/clairic-flash`](/workers-ai/models/clairic-flash/) are now faster and can read more images and pages in a single request. No code changes are required.
+
+## Lower latency
+
+Inference optimizations have improved latency for both models. In our tests on invoices, pay stubs, leases, forms, and tables, median latency dropped by:
+
+| Input                 | Clairic | Clairic Flash |
+| --------------------- | ------- | ------------- |
+| PDF with a text layer | 66%     | 30%           |
+| Scanned PDF or image  | 56%     | 25%           |
+| Plain text in `state` | 49%     | 22%           |
+
+Extraction accuracy on the same test set was unchanged.
+
+## Up to 32 images or PDF pages
+
+Each request now accepts up to 32 images or PDF pages, up from 4. You can send a full multi-page document, such as a contract, a statement, or a batch of receipts, in one request.
+
+<TypeScriptExample>
+
+```ts
+const response = await env.AI.run("@cf/cloudflare/clairic", {
+	model: "clairic",
+	documents: [{ content_type: "application/pdf", base64: pdfBase64 }],
+	fields: {
+		invoice_numbers: {
+			type: "list",
+			items: "text",
+			instructions: "Every invoice number in the document",
+		},
+		grand_total: {
+			type: "number",
+			decimals: 2,
+			instructions: "Total on the last page",
+		},
+	},
+});
+```
+
+</TypeScriptExample>
+
+Every image and page uses part of the 65,536-token context window. If a request is too large, reduce the image resolution or send fewer pages.
+
+## Launch promo has ended
+
+The Clairic launch promo ended on December 1, 2026. `@cf/cloudflare/clairic` now costs $0.240 per M input tokens. `@cf/cloudflare/clairic-flash` stays at $0.100 per M input tokens. For details, refer to [pricing](/workers-ai/platform/pricing/).
+
+For more information, refer to the [Clairic model page](/workers-ai/models/clairic/), the [Clairic Flash model page](/workers-ai/models/clairic-flash/), and [extraction models](/workers-ai/concepts/extraction-models/).

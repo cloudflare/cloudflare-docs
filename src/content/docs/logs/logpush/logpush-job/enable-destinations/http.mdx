@@ -3,6 +3,9 @@ pcx_content_type: how-to
 title: Enable HTTP destination
 sidebar:
   order: 50
+description: Push Cloudflare logs to a custom HTTP endpoint.
+products:
+  - logpush
 ---
 
 import { Render, APIRequest } from "~/components";
@@ -19,23 +22,23 @@ Cloudflare expects that the endpoint is available over HTTPS, using a trusted ce
 
 <Render file="enable-logpush-job" product="logs" />
 
-5. In **Select a destination**, choose **HTTP destination**.
+4. In **Select a destination**, choose **HTTP destination**.
 
-6. Enter the **HTTP endpoint** where you want to send the logs to, and select **Continue**. - You can use `"header_*"` URL parameters to set request headers, for example, to pass an authentication token to your HTTP endpoint.
+5. Enter the **HTTP endpoint** where you want to send the logs to, and select **Continue**. - You can use `"header_*"` URL parameters to set request headers, for example, to pass an authentication token to your HTTP endpoint.
 
-7. Select the dataset to push to the storage service.
+6. Select the dataset to push to the storage service.
 
-8. In the next step, you need to configure your logpush job:
+7. In the next step, you need to configure your logpush job:
    - Enter the **Job name**.
    - Under **If logs match**, you can select the events to include and/or remove from your logs. Refer to [Filters](/logs/logpush/logpush-job/filters/) for more information. Not all datasets have this option available.
    - In **Send the following fields**, you can choose to either push all logs to your storage destination or selectively choose which logs you want to push.
 
-9. In **Advanced Options**, you can:
-   - Choose the format of timestamp fields in your logs (`RFC3339`(default),`Unix`, or `UnixNano`).
+8. In **Advanced Options**, you can:
+   - Choose the format of timestamp fields in your logs (`RFC3339` (default), `Unix`, or `UnixNano`).
    - Select a [sampling rate](/logs/logpush/logpush-job/api-configuration/#sampling-rate) for your logs or push a randomly-sampled percentage of logs.
    - Enable redaction for `CVE-2021-44228`. This option will replace every occurrence of `${` with `x{`.
 
-10. Select **Submit** once you are done configuring your logpush job.
+9. Select **Submit** once you are done configuring your logpush job.
 
 ## Manage via API
 
@@ -60,26 +63,65 @@ The supported parameters are as follows:
 
 :::note[Note]
 
-The `ownership_challenge` parameter is not required to create a Logpush job to an HTTP endpoint. You need to make sure that the file upload to validate the destination accepts a gzipped `test.txt.gz` with content as `{"content":"tests"}` compressed, otherwise it will return an error, like `error validating destination: error writing object: error uploading`.
+The `ownership_challenge` parameter is not required to create a Logpush job to an HTTP endpoint. You need to make sure that the file upload to validate the destination accepts a gzipped `test.txt.gz` with content as `{"content":"test"}` compressed (sent with the `Content-Encoding: gzip` header), otherwise it will return an error, like `error validating destination: error writing object: error uploading`.
 
 :::
 
-## Example curl request
+Example request using cURL:
 
 <APIRequest
 	path="/zones/{zone_id}/logpush/jobs"
 	method="POST"
 	json={{
-		name: "theburritobot.com-https",
-		output_options: {
-			field_names: ["EdgeStartTimestamp", "RayID"],
-			timestamp_format: "rfc3339",
-		},
+		name: "<DOMAIN_NAME>",
 		destination_conf:
 			"https://logs.example.com?header_Authorization=Basic%20REDACTED&tags=host:theburritobot.com,dataset:http_requests",
+		output_options: {
+			field_names: [
+				"ClientIP",
+				"ClientRequestHost",
+				"ClientRequestMethod",
+				"ClientRequestURI",
+				"EdgeEndTimestamp",
+				"EdgeResponseBytes",
+				"EdgeResponseStatus",
+				"EdgeStartTimestamp",
+				"RayID",
+			],
+			timestamp_format: "rfc3339",
+		},
 		max_upload_bytes: 5000000,
 		max_upload_records: 1000,
 		dataset: "http_requests",
 		enabled: true,
 	}}
 />
+
+Response:
+
+```json
+{
+  "errors": [],
+  "messages": [],
+  "result": {
+    "id": <JOB_ID>,
+    "dataset": "http_requests",
+    "kind": "",
+    "max_upload_bytes": 5000000,
+    "max_upload_records": 1000,
+    "enabled": true,
+    "name": "<DOMAIN_NAME>",
+    "output_options": {
+      "field_names": ["ClientIP", "ClientRequestHost", "ClientRequestMethod", "ClientRequestURI", "EdgeEndTimestamp", "EdgeResponseBytes", "EdgeResponseStatus" ,"EdgeStartTimestamp", "RayID"],
+      "timestamp_format": "rfc3339"
+    },
+    "destination_conf": "https://logs.example.com?header_Authorization=Basic%20REDACTED&tags=host:theburritobot.com,dataset:http_requests",
+    "last_complete": null,
+    "last_error": null,
+    "error_message": null
+  },
+  "success": true
+}
+```
+
+Refer to [Manage Logpush with cURL](/logs/logpush/examples/example-logpush-curl/) to update a job (including enabling and disabling).

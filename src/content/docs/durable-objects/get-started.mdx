@@ -1,8 +1,11 @@
 ---
 title: Getting started
+description: Create and deploy your first Durable Object with SQLite storage and a companion Worker.
 pcx_content_type: get-started
 sidebar:
   order: 2
+products:
+  - durable-objects
 ---
 
 import {
@@ -12,7 +15,7 @@ import {
 	PackageManagers,
 	WranglerConfig,
 	TypeScriptExample,
-	DashButton
+	DashButton,
 } from "~/components";
 
 This guide will instruct you through:
@@ -53,10 +56,9 @@ To create a Worker project, run:
 Running `create cloudflare@latest` will install [Wrangler](/workers/wrangler/install-and-update/), the Workers CLI. You will use Wrangler to test and deploy your project.
 
 <Render
-	file="c3-post-run-steps"
+	file="c3-post-run-steps-hello-world"
 	product="workers"
 	params={{
-		category: "hello-world",
 		type: "Worker + Durable Objects",
 		lang: "TypeScript",
 	}}
@@ -154,7 +156,7 @@ export class MyDurableObject extends DurableObject<Env> {
 
     async sayHello(): Promise<string> {
     	let result = this.ctx.storage.sql
-    		.exec("SELECT 'Hello, World!' as greeting")
+    		.exec<{ greeting: string }>("SELECT 'Hello, World!' as greeting")
     		.one();
     	return result.greeting;
     }
@@ -222,11 +224,11 @@ export default {
 <TabItem label="Python" icon="seti:python">
 
 ```python
-from workers import handler, Response, WorkerEntrypoint
+from workers import Response, WorkerEntrypoint
 from urllib.parse import urlparse
 
 class Default(WorkerEntrypoint):
-    async def fetch(request):
+    async def fetch(self, request):
         url = urlparse(request.url)
         stub = self.env.MY_DURABLE_OBJECT.getByName(url.path)
         greeting = await stub.say_hello()
@@ -253,10 +255,17 @@ Refer to [Access a Durable Object from a Worker](/durable-objects/best-practices
 
 <WranglerConfig>
 
-```toml
-[[durable_objects.bindings]]
-name = "MY_DURABLE_OBJECT"
-class_name = "MyDurableObject"
+```jsonc
+{
+	"durable_objects": {
+		"bindings": [
+			{
+				"name": "MY_DURABLE_OBJECT",
+				"class_name": "MyDurableObject"
+			}
+		]
+	}
+}
 ```
 
 </WranglerConfig>
@@ -269,27 +278,30 @@ The `bindings` section contains the following fields:
 
 ## 5. Configure Durable Object class with SQLite storage backend
 
-A migration is a mapping process from a class name to a runtime state. You perform a migration when creating a new Durable Object class, or when renaming, deleting or transferring an existing Durable Object class.
+You declare each Durable Object class your Worker exports in the `exports` field of your Wrangler configuration file. Cloudflare uses this declaration to provision a namespace for the class the first time you deploy, and to manage its lifecycle on later deploys (rename, delete, transfer).
 
-Migrations are performed through the `[[migrations]]` configurations key in your Wrangler file.
-
-The Durable Object migration to create a new Durable Object class with SQLite storage backend will look like the following in your Worker's Wrangler file:
+The minimal `exports` block to register a new Durable Object class with SQLite storage looks like:
 
 <WranglerConfig>
 
-```toml
-[[migrations]]
-tag = "v1" # Should be unique for each entry
-new_sqlite_classes = ["MyDurableObject"] # Array of new classes
+```jsonc
+{
+	"exports": {
+		"MyDurableObject": {
+			"type": "durable-object",
+			"storage": "sqlite"
+		}
+	}
+}
 ```
 
 </WranglerConfig>
 
-Refer to [Durable Objects migrations](/durable-objects/reference/durable-objects-migrations/) to learn more about the migration process.
+Refer to [Durable Object class exports](/durable-objects/reference/durable-objects-migrations/) to learn more about declaring and managing Durable Object classes. If you have an existing Worker on the legacy `migrations` array, refer to [Durable Object class migrations (legacy)](/durable-objects/reference/durable-object-class-migrations-legacy/).
 
 ## 6. Develop a Durable Object Worker locally
 
-To test your Durable Object locally, run [`wrangler dev`](/workers/wrangler/commands/#dev):
+To test your Durable Object locally, run [`wrangler dev`](/workers/wrangler/commands/general/#dev):
 
 ```sh
 npx wrangler dev
@@ -351,7 +363,7 @@ const stub = env.MY_DURABLE_OBJECT.getByName(new URL(request.url).pathname);
 <TabItem label="Python" icon="seti:python">
 
 ```python
-from workers import DurableObject, handler, Response
+from workers import DurableObject, Response, WorkerEntrypoint
 from urllib.parse import urlparse
 
 class MyDurableObject(DurableObject):
@@ -379,6 +391,10 @@ By finishing this tutorial, you have:
 - Successfully created a Durable Object
 - Called the Durable Object by invoking a [RPC method](/workers/runtime-apis/rpc/)
 - Deployed the Durable Object globally
+
+## Control usage costs
+
+[Set a spending limit or email alert](/billing/manage/spend-management/) for Durable Objects. If your application also uses Workers, configure a separate Workers limit. These limits apply across your account, not just to the application you created in this tutorial.
 
 ## Related resources
 

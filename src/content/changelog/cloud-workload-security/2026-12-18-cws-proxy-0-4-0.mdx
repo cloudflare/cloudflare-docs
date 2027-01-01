@@ -1,0 +1,28 @@
+---
+title: CWS proxy 0.4.0
+description: Cloud Workload Security proxy 0.4.0 adds Nebius support, GCP tenant structures, and Cloudflare zone IDs in policy input.
+date: 2026-12-18
+---
+
+Version 0.4.0 of the [Cloud Workload Security (CWS) proxy](/cloudflare-one/cloud-workload-security/) adds support for Nebius and gives policies more context about GCP and Cloudflare resources.
+
+## Upgrade notes
+
+- **Domain ACLs:** When several entries match a destination, the most specific entry now applies instead of the first match. If equally specific entries conflict, **Block** applies.
+- **Sensitive request data:** Policies now receive sensitive headers, such as `authorization` and `cookie`, and fields an application marks as sensitive, as the client sent them. Request logs still redact these values. Update any policy that expects these headers to be absent or compares a field to a `[REDACTED]` placeholder.
+- **New filter fields:** Upgrade every proxy that uses a deployment to 0.4.0 before you use the new fields below in its filters. Earlier versions cannot load the deployment configuration.
+
+## Improvements
+
+- Added support for Nebius, including inspection of native gRPC requests.
+- Added GCP tenant structures. For projects in a structure, the proxy populates `application.gcp.organization_id`, `folder_ids`, and `folder_names`, and reports both the project ID and project number.
+- Added `application.cloudflare.zone_id`. When a request names only a zone, the proxy uses your Cloudflare tenant structures to find the zone's account.
+- Added `http.request.id` and `application.protocol`.
+
+## Fixes and dependency updates
+
+- Policy evaluation errors no longer include request values in logs.
+- Request logs redact more sensitive header names.
+- Updated the third-party license notice.
+
+For field descriptions, refer to [Supported cloud providers](/cloudflare-one/cloud-workload-security/platform/#supported-cloud-providers) and [Create a tenant structure](/cloudflare-one/cloud-workload-security/guides/policy-reference/#create-a-tenant-structure).

@@ -2,23 +2,18 @@
 {}
 ---
 
-import { Render, AnchorHeading, Type, MetaInfo } from "~/components";
+import { PackageManagers } from "~/components";
 
 :::note
 
-R2 SQL is currently in open beta. Report R2 SQL bugs in [GitHub](https://github.com/cloudflare/workers-sdk/issues/new/choose). R2 SQL expects there to be a [`WRANGLER_R2_SQL_AUTH_TOKEN`](/r2-sql/query-data/#authentication) environment variable to be set.
+Report Basin SQL bugs in [GitHub](https://github.com/cloudflare/workers-sdk/issues/new/choose). Basin SQL expects the [`WRANGLER_BASIN_SQL_AUTH_TOKEN`](/basin-sql/query-data/#authentication) environment variable to be set.
 
 :::
 
-<AnchorHeading title="`query`" slug="r2-sql-query" depth={3} />
+<PackageManagers
+	type="exec"
+	pkg="wrangler"
+	args={'basin sql query <WAREHOUSE_NAME> "SELECT * FROM <NAMESPACE>.<TABLE> LIMIT 10"'}
+/>
 
-Query a table in R2 Data Catalog using R2 SQL
-
-```txt
-wrangler r2 sql query <warehouse> <query>
-```
-
-- `warehouse` <Type text="string" /> <MetaInfo text="required" />
-	- Your R2 Data Catalog [warehouse name](/r2-sql/query-data/#get-your-warehouse-name).
-- `query` <Type text="string" /> <MetaInfo text="required" />
-	- The SQL query to execute. Refer to the [SQL reference](/r2-sql/sql-reference/).
+For more information, refer to [Basin SQL Wrangler commands](/basin-sql/reference/wrangler-commands/).
