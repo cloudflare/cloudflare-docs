@@ -126,6 +126,8 @@ this.ctx.container.start({
 
 If `env` exceeds the per-variable or total size limit, the container fails to start and [`monitor()`](#monitor) rejects.
 
+If `image` is a digest-pinned reference in the Cloudflare managed registry that is not prepared, the container fails to start and [`monitor()`](#monitor) rejects with `Image not found. Please, make sure you have pushed the image, you have set a digest on it, and have created an application with it`. Refer to [Prepare an image pushed to the Cloudflare Registry](/containers/guides/image-management/#prepare-an-image-pushed-to-the-cloudflare-registry).
+
 ### `inspect`
 
 `inspect()` returns the image and labels for a running container. It returns `null` when no container is running.
