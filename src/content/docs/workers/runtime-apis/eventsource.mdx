@@ -22,7 +22,9 @@ let eventSource = new EventSource(url, options);
 
 
 * `url` USVString - The URL to which to connect.
-* `options` EventSourceInit - An optional dictionary containing any optional settings.
+* `options` EventSourceInit - An optional dictionary containing optional settings:
+  * `withCredentials` boolean optional - Not supported in Workers. Omit this option or set it to `false`. Passing `withCredentials: true` throws a `NotSupportedError` before making an HTTP request.
+  * `fetcher` Fetcher optional - A Cloudflare Workers specific extension that overrides the global `fetch()` function with a Workers binding `Fetcher`.
 
 
 
@@ -50,7 +52,7 @@ Note that the `fetcher` option is a Cloudflare Workers specific extension.
 * `eventSource.readyState` USVString read-only
   * The state of the connection.
 * `eventSource.withCredentials` Boolean read-only
-  * A Boolean indicating whether the `EventSource` object was instantiated with cross-origin (CORS) credentials set (`true`), or not (`false`).
+  * Always returns `false` in Workers. Setting `withCredentials: true` in the constructor is not supported and throws a `NotSupportedError`.
 
 
 
