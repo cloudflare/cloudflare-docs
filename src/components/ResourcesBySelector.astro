@@ -1,21 +1,10 @@
 ---
 import { z } from "astro:schema";
-import {
-	getCollection,
-	type CollectionEntry,
-	getEntries,
-	getEntry,
-	reference,
-} from "astro:content";
+import { getCollection, getEntries, getEntry, reference } from "astro:content";
+import { toSelectorResource, type ResourcesData } from "~/util/resources";
 import ResourcesBySelectorReact from "./ResourcesBySelector";
 
 type Props = z.input<typeof props>;
-
-type DocsData = keyof CollectionEntry<"docs">["data"];
-type VideosData = keyof CollectionEntry<"stream">["data"];
-type LearningPathsData = keyof CollectionEntry<"learning-paths">["data"];
-
-type ResourcesData = DocsData | VideosData | LearningPathsData;
 
 const props = z.object({
 	tags: z.string().array().optional(),
@@ -145,7 +134,13 @@ const facets = resources.reduce(
 
 <div>
 	<ResourcesBySelectorReact
-		resources={resources}
+		resources={filteredResources.map((resource, i) =>
+			toSelectorResource(
+				resource,
+				resources[i].data.productTitles,
+				filterables,
+			),
+		)}
 		facets={facets}
 		filters={filterables}
 		columns={columns}
