@@ -19,6 +19,7 @@ import rehypeMermaid from "./src/plugins/rehype/mermaid.ts";
 import rehypeAutolinkHeadings from "./src/plugins/rehype/autolink-headings.ts";
 import rehypeExternalLinks from "./src/plugins/rehype/external-links.ts";
 import rehypeHeadingSlugs from "./src/plugins/rehype/heading-slugs.ts";
+import rehypeLazyImages from "./src/plugins/rehype/lazy-images.ts";
 import rehypeShiftHeadings from "./src/plugins/rehype/shift-headings.ts";
 import { createSitemapLastmodSerializer } from "./sitemap.serializer.ts";
 
@@ -77,6 +78,7 @@ export default defineConfig({
 			// @ts-expect-error plugins types are outdated but functional
 			rehypeTitleFigure,
 			rehypeShiftHeadings,
+			rehypeLazyImages,
 		],
 	},
 	image: {
