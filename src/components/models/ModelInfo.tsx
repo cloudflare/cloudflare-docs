@@ -1,7 +1,11 @@
-import type { WorkersAIModelsSchema } from "~/schemas";
+import type { CatalogModel } from "~/util/model-catalog";
 import { authorData } from "./data";
 
-const ModelInfo = ({ model }: { model: WorkersAIModelsSchema }) => {
+const ModelInfo = ({
+	model,
+}: {
+	model: Pick<CatalogModel, "name" | "task">;
+}) => {
 	const author =
 		authorData[model.name.split("/")[1]]?.name ?? model.name.split("/")[1];
 	return (

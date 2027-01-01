@@ -1,6 +1,6 @@
-import type { WorkersAIModelsSchema } from "~/schemas";
+import type { CatalogModel } from "~/util/model-catalog";
 
-const ModelBadges = ({ model }: { model: WorkersAIModelsSchema }) => {
+const ModelBadges = ({ model }: { model: CatalogModel }) => {
 	const badges = model.properties.flatMap(({ property_id, value }) => {
 		if (property_id === "lora" && value === "true") {
 			return {
