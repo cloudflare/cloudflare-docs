@@ -26,7 +26,11 @@ You may implement a `fetch()` method in your class that extends `WorkerEntrypoin
 
 On the client side, `fetch()` called on a service binding or Durable Object stub works like the standard global `fetch()`. That is, the caller may pass one or two parameters to `fetch()`. If the caller does not simply pass a single `Request` object, then a new `Request` is implicitly constructed, passing the parameters to its constructor, and that request is what is actually sent to the server.
 
-Some properties of `Request` control the behavior of `fetch()` on the client side and are not actually sent to the server. For example, the property `redirect: "auto"` (which is the default) instructs `fetch()` that if the server returns a redirect response, it should automatically be followed, resulting in an HTTP request to the public internet. Again, this behavior is according to the Fetch API standard. In short, `fetch()` doesn't have RPC semantics, it has Fetch API semantics.
+The `redirect` property controls how `fetch()` handles redirects on the client side. When you pass a URL, the redirect mode defaults to `follow`. When you pass a `Request`, `fetch()` uses its redirect mode unless you override it.
+
+Incoming requests use `manual`. If you forward an incoming request unchanged, `fetch()` returns any redirect response without following it. For more information, refer to [Redirect handling](/workers/runtime-apis/request/#redirect-handling).
+
+When `fetch()` follows a redirect on a service binding or Durable Object stub, it sends the next request through the same binding or stub, even if the hostname in `Location` changes. It does not switch to global `fetch()`.
 
 ### `connect()`
 
