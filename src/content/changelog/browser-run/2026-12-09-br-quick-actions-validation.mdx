@@ -1,0 +1,43 @@
+---
+title: "Browser Run: Quick Actions reject requests that cannot succeed"
+description: "Quick Actions now return a 400 for a waitForTimeout that uses the whole action timeout and for viewport values Chrome cannot apply. /scrape and /links now apply wait and script injection options."
+products:
+  - browser-run
+date: 2026-12-09
+---
+
+[Browser Run Quick Actions](/browser-run/quick-actions/) now check two kinds of request that could never succeed and return a `400` with a message that names the field. Before, these requests failed late or returned results that did not match what you asked for.
+
+**`waitForTimeout` must be less than `actionTimeout`**
+
+If `actionTimeout` is not set, the request stops after 60 seconds. A `waitForTimeout` of 60 seconds or more without a larger `actionTimeout` always timed out. The request returned a `422` after about two minutes. It now returns a `400` at once. To wait longer, set `actionTimeout` to more than `waitForTimeout`:
+
+```json
+{
+	"url": "https://example.com",
+	"waitForTimeout": 60000,
+	"actionTimeout": 90000
+}
+```
+
+This applies to all Quick Actions, including [/snapshot](/browser-run/quick-actions/snapshot/) and [/crawl](/browser-run/quick-actions/crawl-endpoint/) jobs. `waitForSelector` timeouts are not checked.
+
+**Viewport values must be ones Chrome can apply**
+
+- `viewport.width` and `viewport.height` must be whole numbers from 0 to 10,000,000.
+- `viewport.deviceScaleFactor` must be `0` or a number from `0.01` to `100`.
+
+Values outside these ranges now return a `400`.
+
+**`/scrape` and `/links` now apply wait and script options**
+
+[/scrape](/browser-run/quick-actions/scrape-endpoint/) and [/links](/browser-run/quick-actions/links-endpoint/) accepted `addScriptTag`, `addStyleTag`, `waitForSelector` and `waitForTimeout` but did not apply them. Elements that a script adds, or that the page renders late, could be missing from the results. Both endpoints now apply these options after the page loads, as [/content](/browser-run/quick-actions/content-endpoint/) and [/screenshot](/browser-run/quick-actions/screenshot-endpoint/) do.
+
+**Other fixes**
+
+- [/crawl](/browser-run/quick-actions/crawl-endpoint/) jobs are more reliable on sites with large sitemaps or a `crawl-delay` rule in `robots.txt`.
+- Quick Actions with a very large `data:` URL as the `url` no longer fail.
+- [Session recordings](/browser-run/features/session-recording/) that are very large no longer fail to load.
+- [CDP](/browser-run/cdp/) `/json/*` requests now return `410` instead of a `5xx` error when the browser session closes during the request.
+
+For timer details, refer to [Quick Actions timeouts](/browser-run/reference/timeouts/).

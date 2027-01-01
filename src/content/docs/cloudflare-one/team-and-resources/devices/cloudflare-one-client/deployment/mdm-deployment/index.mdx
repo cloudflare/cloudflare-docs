@@ -1,8 +1,13 @@
 ---
 pcx_content_type: how-to
+description: Managed deployment in Zero Trust.
+products:
+  - cloudflare-one
 title: Managed deployment
 sidebar:
   order: 1
+tags:
+  - XML
 ---
 
 import { Render, GlossaryTooltip } from "~/components";
@@ -59,20 +64,24 @@ To uninstall the Cloudflare One Client:
 1. First, locate the `.msi` package with the following PowerShell command:
 
 ```powershell
-Get-WmiObject Win32_Product | Where-Object { $_.Name -match "WARP" } | Sort-Object -Property Name | Format-Table IdentifyingNumber, Name, LocalPackage -AutoSize
+Get-WmiObject Win32_Product | Where-Object { $_.Name -match "Cloudflare One Client" } | Sort-Object -Property Name | Format-Table IdentifyingNumber, Name, LocalPackage -AutoSize
 ```
 
 ```txt output
-IdentifyingNumber                      Name            LocalPackage
------------------                      ----            ------------
-{5RA4DJWK-13D8-2NSX-QRF8-UANLODWD6D90} Cloudflare WARP C:\WINDOWS\Installer\3f476db.msi
+IdentifyingNumber                      Name                  LocalPackage
+-----------------                      ----                  ------------
+{9949770E-B807-4610-9A96-8CD4997A736A} Cloudflare One Client C:\WINDOWS\Installer\cd8edd0.msi
 ```
 
 2. You can then use the LocalPackage output in the uninstall command. For example,
 
 ```powershell
-msiexec /x C:\WINDOWS\Installer\<WARP_RELEASE>.msi /quiet
+msiexec /x "<LOCAL_PACKAGE_PATH>" /quiet
 ```
+
+:::note
+If [uninstall protection](/cloudflare-one/team-and-resources/devices/cloudflare-one-client/configure/settings/uninstall-protection/) is turned on, add `UNINSTALL_TOKEN="<ACCOUNT_WIDE_UNINSTALL_TOKEN>"` to the command. Silent uninstalls, upgrades, and downgrades fail without a valid token.
+:::
 
 ### Update MDM parameters
 
@@ -86,6 +95,10 @@ The on-disk configuration of the Windows client can be changed at any time by mo
 	<false/>
 </dict>
 ```
+
+:::note
+If [uninstall protection](/cloudflare-one/team-and-resources/devices/cloudflare-one-client/configure/settings/uninstall-protection/) is turned on, the client blocks changes to `mdm.xml`. [Unlock the client](/cloudflare-one/team-and-resources/devices/cloudflare-one-client/configure/settings/uninstall-protection/#unlock-the-client-with-warp-cli) with `warp-cli uninstall-protection unlock` first.
+:::
 
 Changes to this file are processed immediately by the Cloudflare One Client.
 
@@ -116,19 +129,14 @@ If you do not wish to use a management tool, you can manually place an `mdm.xml`
 #### `plist` file
 
 1. [Download](/cloudflare-one/static/mdm/com.cloudflare.warp.plist) an example `com.cloudflare.warp.plist` file.
-
 2. Replace `your-team-name` with your Cloudflare One <GlossaryTooltip term="team name">team name</GlossaryTooltip>.
-
 3. Modify the file with your desired [deployment parameters](/cloudflare-one/team-and-resources/devices/cloudflare-one-client/deployment/mdm-deployment/parameters/).
 
 #### `mobileconfig` file
 
 1. [Download](/cloudflare-one/static/mdm/CloudflareWARP.mobileconfig) an example `.mobileconfig` file.
-
 2. Replace `your-team-name` with your Cloudflare One <GlossaryTooltip term="team name">team name</GlossaryTooltip>.
-
 3. Run `uuidgen` from your macOS Terminal. This will generate a value for `PayloadUUID`, which you can use to replace the default value used for `PayloadUUID`.
-
 4. Modify the file with your desired [deployment parameters](/cloudflare-one/team-and-resources/devices/cloudflare-one-client/deployment/mdm-deployment/parameters/).
 
 ### Place an unmanaged `mdm.xml` file
@@ -157,7 +165,7 @@ The Cloudflare One Client for Linux allows for an automated install via the pres
 
 Refer to [deployment parameters](/cloudflare-one/team-and-resources/devices/cloudflare-one-client/deployment/mdm-deployment/parameters/) for a list of accepted arguments.
 
-To learn how to automate Cloudflare One Client deployment on headless servers, refer to our [tutorial](/cloudflare-one/tutorials/warp-on-headless-linux/).
+To learn how to automate Cloudflare One Client deployment on headless servers, refer to our [tutorial](/cloudflare-one/tutorials/deploy-client-headless-linux/).
 
 ## iOS
 

@@ -1,23 +1,24 @@
 ---
 title: WAF phases
 pcx_content_type: reference
+description: WAF rule execution phases and their order of evaluation.
+products:
+  - waf
 sidebar:
   order: 2
   label: Phases
 tableOfContents: false
 ---
 
-import { Tabs, TabItem, DashButton } from "~/components";
+import { DashButton } from "~/components";
 
-The Web Application Firewall provides the following [phases](/ruleset-engine/about/phases/) where you can create rulesets and rules:
+The Web Application Firewall provides the following request [phases](/ruleset-engine/about/phases/) where you can create rulesets and rules:
 
 - `http_request_firewall_custom`
 - `http_ratelimit`
 - `http_request_firewall_managed`
 
 These phases exist both at the account level and at the zone level. Considering the available phases and the two different levels, rules will be evaluated in the following order:
-
-<Tabs syncKey="dashNewNav"> <TabItem label="New dashboard" icon="rocket">
 
 | Security feature                                               | Scope   | Phase                           | Ruleset kind                          | Location in the dashboard                                                                     |
 | -------------------------------------------------------------- | ------- | ------------------------------- | ------------------------------------- | --------------------------------------------------------------------------------------------- |
@@ -28,17 +29,8 @@ These phases exist both at the account level and at the zone level. Considering 
 | [Managed rulesets](/waf/account/managed-rulesets/)             | Account | `http_request_firewall_managed` | `root`                                | <DashButton url="/?to=/:account/application-security/waf" /> > **Managed rulesets** tab       |
 | [Managed rules](/waf/managed-rules/)                           | Zone    | `http_request_firewall_managed` | `zone`                                | <DashButton url="/?to=/:account/:zone/security/security-rules" />                             |
 
-</TabItem> <TabItem label="Old dashboard">
+For HTTP responses, you can create zone-level [response custom rules](/waf/response-firewall/). These rules run in the `http_response_firewall_custom` phase.
 
-| Security feature                                               | Scope   | Phase                           | Ruleset kind                          | Location in the dashboard                                                                     |
-| -------------------------------------------------------------- | ------- | ------------------------------- | ------------------------------------- | --------------------------------------------------------------------------------------------- |
-| [Custom rulesets](/waf/account/custom-rulesets/)<br/>          | Account | `http_request_firewall_custom`  | `custom` (create)<br/>`root` (deploy) | <DashButton url="/?to=/:account/application-security/waf" /> > **Custom rulesets** tab        |
-| [Custom rules](/waf/custom-rules/)                             | Zone    | `http_request_firewall_custom`  | `zone`                                | Your zone > **Security** > **WAF** > **Custom rules** tab                                     |
-| [Rate limiting rulesets](/waf/account/rate-limiting-rulesets/) | Account | `http_ratelimit`                | `root`                                | <DashButton url="/?to=/:account/application-security/waf" /> > **Rate limiting rulesets** tab |
-| [Rate limiting rules](/waf/rate-limiting-rules/)               | Zone    | `http_ratelimit`                | `zone`                                | Your zone > **Security** > **WAF** > **Rate limiting rules** tab                              |
-| [Managed rulesets](/waf/account/managed-rulesets/)             | Account | `http_request_firewall_managed` | `root`                                | <DashButton url="/?to=/:account/application-security/waf" /> > **Managed rulesets** tab       |
-| [Managed rules](/waf/managed-rules/)                           | Zone    | `http_request_firewall_managed` | `zone`                                | Your zone > **Security** > **WAF** > **Managed rules** tab                                    |
-
-</TabItem> </Tabs>
+This phase runs before Custom Errors and Response Header Transform Rules. For the execution order, refer to the [response phases list](/ruleset-engine/reference/phases-list/#response-phases).
 
 To learn more about phases, refer to [Phases](/ruleset-engine/about/phases/) in the Ruleset Engine documentation.

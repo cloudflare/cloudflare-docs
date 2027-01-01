@@ -1,10 +1,15 @@
 ---
 pcx_content_type: example
 title: Direct creator uploads
+description: Let end users upload videos directly to Cloudflare Stream without exposing your API token.
 sidebar:
   order: 5
 reviewed: 2020-09-03
+products:
+  - stream
 ---
+
+import { TabItem, Tabs } from "~/components";
 
 Direct creator uploads let your end users upload videos directly to Cloudflare Stream without exposing your API token to clients. You can implement direct creator uploads using either a [basic POST request](#basic-post-request) or the [tus protocol](#direct-creator-uploads-with-tus-protocol). Use this chart to decide which method to use:
 
@@ -40,7 +45,12 @@ If your end user's video is under 200 MB and their connection is reliable, we re
 
 To enable direct creator uploads with a `POST` request:
 
-1. Generate a unique, one-time upload URL using the [Direct upload API](/api/resources/stream/subresources/direct_upload/methods/create/).
+### Step 1: Generate a unique, one-time upload URL
+
+<Tabs>
+<TabItem label="REST API">
+
+Generate a unique, one-time upload URL using the [Direct upload API](/api/resources/stream/subresources/direct_upload/methods/create/). To make a preview available before standard encoding finishes, add `"encodingMode": "previewFirst"` to the request body. Refer to [Preview-first encoding](/stream/uploading-videos/#preview-first-encoding).
 
 ```sh title="Generate upload"
 curl https://api.cloudflare.com/client/v4/accounts/{account_id}/stream/direct_upload \
@@ -64,7 +74,44 @@ curl https://api.cloudflare.com/client/v4/accounts/{account_id}/stream/direct_up
 }
 ```
 
-2. With the `uploadURL` from the previous step, users can upload video files that are limited to 200 MB in size. Refer to the example request below.
+See the full Stream [REST API and SDK reference](/api/resources/stream/) for details on using REST API from external applications, with pre-generated SDK's for external TypeScript, Python, or Go applications.
+
+</TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+```sh
+cf stream videos direct-upload create --body '{"maxDurationSeconds":3600}'
+```
+
+</TabItem>
+<TabItem label="Workers Binding API">
+
+:::note
+
+Currently, the Workers Binding API creates a basic POST direct upload URL. For tus protocol uploads (required for files over 200 MB), refer to [Direct creator uploads with tus protocol](#direct-creator-uploads-with-tus-protocol).
+
+:::
+
+```ts title="src/index.ts"
+export default {
+	async fetch(request, env, ctx): Promise<Response> {
+		const directUpload = await env.STREAM.createDirectUpload({
+			maxDurationSeconds: 3600,
+		});
+
+		return new Response(JSON.stringify(directUpload));
+	},
+} satisfies ExportedHandler<{ STREAM: StreamBinding }>;
+```
+
+Configure the `STREAM` binding as shown in the [Workers Stream binding API reference](/stream/manage-video-library/bindings/#setup).
+
+</TabItem>
+</Tabs>
+
+### Step 2: Upload the video to the one-time URL
+
+With the `uploadURL` from the previous step, users can upload video files that are limited to 200 MB in size. Refer to the example request below.
 
 {/* <!-- videodelivery.net is correct domain. See STREAM-4364 --> */}
 
@@ -107,9 +154,9 @@ Before provisioning the one-time upload URL, your backend must obtain the file s
 
 :::
 
-The example below shows how to build a Worker that returns a one-time upload URL to your end users. The one-time upload URL is returned in the `Location` header of the response, not in the response body.
+The example below shows how to build a Worker that returns a one-time upload URL to your end users. For tus protocol uploads, your backend must pass the `Tus-Resumable`, `Upload-Length`, and `Upload-Metadata` headers. The one-time upload URL is returned in the `Location` header of the response, not in the response body.
 
-```javascript {23} title="Example API endpoint"
+```javascript title="Example tus API endpoint"
 export async function onRequest(context) {
 	const { request, env } = context;
 	const { CLOUDFLARE_ACCOUNT_ID, CLOUDFLARE_API_TOKEN } = env;
@@ -203,7 +250,7 @@ For more details on using tus and example client code, refer to [Resumable and l
 
 ## Upload-Metadata header syntax
 
-You can apply the [same constraints](/api/resources/stream/subresources/direct_upload/methods/create/) as Direct Creator Upload via basic upload when using tus. To do so, you must pass the `expiry` and `maxDurationSeconds` as part of the `Upload-Metadata` request header as part of the first request (made by the Worker in the example above.) The `Upload-Metadata` values are ignored from subsequent requests that do the actual file upload.
+You can apply the [same constraints](/api/resources/stream/subresources/direct_upload/methods/create/) as Direct Creator Upload via basic upload when using tus. To do so, you must pass the `expiry` and `maxDurationSeconds` as part of the `Upload-Metadata` request header as part of the first request (made by the Worker in the example above.) The `Upload-Metadata` values are ignored from subsequent requests that do the actual file upload. To use [preview-first encoding](/stream/uploading-videos/#preview-first-encoding), also pass `encodingmode` with the base64-encoded value `cHJldmlld0ZpcnN0` (`previewFirst`).
 
 The `Upload-Metadata` header should contain key-value pairs. The keys are text and the values should be encoded in base64. Separate the key and values by a space, _not_ an equal sign. To join multiple key-value pairs, include a comma with no additional spaces.
 

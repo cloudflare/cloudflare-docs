@@ -1,5 +1,8 @@
 ---
 pcx_content_type: how-to
+description: SSH with Access for Infrastructure in Zero Trust networking.
+products:
+  - cloudflare-one
 title: SSH with Access for Infrastructure
 tags:
   - SSH
@@ -8,9 +11,17 @@ sidebar:
   label: SSH with Access for Infrastructure
 ---
 
-import { Tabs, TabItem, Badge, Render, APIRequest } from "~/components";
+import {
+	Tabs,
+	TabItem,
+	Render,
+	APIRequest,
+	Badge,
+	DashButton,
+	Steps,
+} from "~/components";
 
-[Access for Infrastructure](/cloudflare-one/access-controls/applications/non-http/infrastructure-apps/) provides granular control over how users can connect to your SSH servers. This feature uses the same deployment model as [WARP-to-Tunnel](/cloudflare-one/networks/connectors/cloudflare-tunnel/use-cases/ssh/ssh-warp-to-tunnel/) but unlocks more policy options and command logging functionality.
+[Access for Infrastructure](/cloudflare-one/access-controls/applications/non-http/infrastructure-apps/) provides granular control over how users can connect to your SSH servers. Like the [self-managed SSH keys](/cloudflare-one/networks/connectors/cloudflare-tunnel/use-cases/ssh/ssh-device-client/) method, it uses the Cloudflare One Client on user devices and Cloudflare Tunnel on the server to create a secure, private connection through Cloudflare's network. Access for Infrastructure adds application-level policies with per-target and per-username controls, as well as SSH command logging.
 
 <Render
 	file="access/short-lived-certs-intro"
@@ -31,11 +42,15 @@ import { Tabs, TabItem, Badge, Render, APIRequest } from "~/components";
 
 To connect your devices to Cloudflare:
 
-1. [Deploy the WARP client](/cloudflare-one/team-and-resources/devices/cloudflare-one-client/deployment/) on your devices in Traffic and DNS mode.
-2. [Enable the Gateway proxy for TCP](/cloudflare-one/traffic-policies/proxy/#turn-on-the-gateway-proxy).
+1. [Deploy the Cloudflare One Client](/cloudflare-one/team-and-resources/devices/cloudflare-one-client/deployment/) on your devices in Traffic and DNS mode.
+2. [Enable the Gateway proxy for TCP](/cloudflare-one/traffic-controls/proxy/#turn-on-the-gateway-proxy).
 3. [Create device enrollment rules](/cloudflare-one/team-and-resources/devices/cloudflare-one-client/deployment/device-enrollment/) to determine which devices can enroll to your Zero Trust organization.
 
-## 3. Route server IPs through WARP
+## 3. Route traffic to the server
+
+How you route traffic depends on the type of target you create in [step 4](#4-add-a-target): route the server's IP address for an IP target, or its hostname for a hostname target.
+
+### Route by IP address
 
 <Render
 	file="tunnel/warp-to-tunnel-route-ips"
@@ -43,11 +58,20 @@ To connect your devices to Cloudflare:
 	product="cloudflare-one"
 />
 
+### Route by hostname <Badge text="Beta" variant="caution" size="small" />
+
+To connect to the server through a [hostname target](/cloudflare-one/access-controls/applications/non-http/infrastructure-apps/#hostname-targets):
+
+1. Make sure a [hostname route](/cloudflare-one/networks/routes/add-routes/#add-a-hostname-route) covers the hostname. If none does, you can create an exact route when you add the target in step 4.
+2. Configure devices to send the initial resolved IPs and DNS queries for the hostname to Cloudflare. Refer to the [private hostname prerequisites](/cloudflare-one/networks/connectors/cloudflare-tunnel/private-net/cloudflared/connect-private-hostname/#prerequisites).
+3. Make sure the host running `cloudflared` (or your [Mesh node](/mesh/features/routes/#configure-dns-resolution)) can resolve the hostname to the server's private IP address. For `cloudflared`, refer to [Configure DNS resolution](/cloudflare-one/networks/connectors/cloudflare-tunnel/private-net/cloudflared/connect-private-hostname/#2-configure-dns-resolution).
+
+If a CIDR route also covers the server, connections to its IP address skip the hostname target. Refer to [Other paths to the server](/cloudflare-one/access-controls/applications/non-http/infrastructure-apps/#other-paths-to-the-server).
+
 ## 4. Add a target
 
 <Render
-	file="access/add-target"
-	params={{ protocol: "generic" }}
+	file="access/add-target-generic"
 	product="cloudflare-one"
 />
 
@@ -57,7 +81,7 @@ To connect your devices to Cloudflare:
 
 ## 6. (Recommended) Configure network policies
 
-Traffic from the WARP client to your infrastructure targets is filtered by both [Gateway network policies](/cloudflare-one/traffic-policies/get-started/network/) and the application-specific Access policies.
+Traffic from the Cloudflare One Client to your infrastructure targets is filtered by both [Gateway network policies](/cloudflare-one/traffic-controls/get-started/network/) and the application-specific Access policies.
 
 ### Catch-all block policy
 
@@ -66,9 +90,9 @@ Traffic from the WARP client to your infrastructure targets is filtered by both 
 ### Allow Access infrastructure targets
 
 <Render
-	file="access/modify-gateway-policy-precedence"
+	file="access/modify-gateway-policy-precedence-infra"
 	product="cloudflare-one"
-	params={{ selector: "Access Infrastructure Target", protocol: "ssh" }}
+	params={{ selector: "Access Infrastructure Target" }}
 />
 
 ## 7. Configure SSH server
@@ -104,21 +128,202 @@ chmod 600 /etc/ssh/ca.pub
 
 <Render file="ssh/restart-server" product="cloudflare-one" />
 
-## 8. Connect as a user
+## 8. (Optional) Require independent MFA for SSH
 
-Users can use any SSH client to connect to the target, as long as they are logged into the WARP client on their device. If the target is located within a particular virtual network, ensure that the WARP client is [connected to that virtual network](/cloudflare-one/networks/connectors/cloudflare-tunnel/private-net/cloudflared/tunnel-virtual-networks/#connect-to-a-virtual-network) before initiating the connection. Users do not need to modify any SSH configs on their device. For example, to SSH from a terminal:
+You can require users to authenticate with a PIV key or FIDO2 key before connecting to SSH servers. When configuring custom MFA, select **PIV key**, **FIDO2 key**, or both.
+
+To configure independent MFA for SSH, refer to [Enforce MFA for infrastructure applications](/cloudflare-one/access-controls/policies/mfa-requirements/#infrastructure-applications).
+
+Before users can connect with MFA turned on, they must enroll their key and configure their SSH client.
+
+- For PIV keys, [enroll the key](/cloudflare-one/access-controls/access-settings/independent-mfa/#enroll-a-piv-key-for-infrastructure-apps) and [configure the SSH client](/cloudflare-one/access-controls/access-settings/independent-mfa/#configure-your-ssh-client).
+- For FIDO2 keys, [enroll the key](/cloudflare-one/access-controls/access-settings/independent-mfa/#enroll-a-fido2-key-for-infrastructure-apps) and [configure the SSH client](/cloudflare-one/access-controls/access-settings/independent-mfa/#configure-your-ssh-client-for-a-fido2-key).
+
+When the user runs `ssh <username>@<target IP>`, the SSH proxy checks if MFA is required for the matching policy. If required, the user authenticates with their hardware key. Whether the key prompts for a touch, a PIN, or both depends on the PIV key policies you configured or on the FIDO2 key's own configuration. The proxy then completes the connection.
+
+## 9. Connect as a user
+
+Users can use any SSH client while logged in to the Cloudflare One Client. If the target uses a virtual network, [connect to that virtual network](/cloudflare-one/networks/connectors/cloudflare-tunnel/private-net/cloudflared/tunnel-virtual-networks/#connect-to-a-virtual-network) first.
 
 ```sh
 ssh <username>@<target IP>
 ```
 
-Access for Infrastructure also supports `scp`, `sftp`, and `rsync` commands. Refer to [Known limitations](#known-limitations) for a list of unsupported SSH commands and features.
+For a hostname target, connect to its hostname instead:
 
-To learn more about user connections, refer to the [Access for Infrastructure documentation](/cloudflare-one/access-controls/applications/non-http/infrastructure-apps/#4-connect-as-a-user).
+```sh
+ssh <username>@ssh.internal.local
+```
+
+Access for Infrastructure also supports `scp`, `sftp`, `rsync`, and port forwarding, subject to the policy's [allowed SSH actions](#allowed-ssh-actions). Refer to [Known limitations](#known-limitations) for a list of unsupported SSH commands and features.
+
+For more information on user connections, refer to [Connect as a user](/cloudflare-one/access-controls/applications/non-http/infrastructure-apps/#6-connect-as-a-user).
+
+## Allowed SSH actions <Badge text="Beta" variant="caution" size="small" />
+
+A single SSH connection can carry several types of activity, such as an interactive shell, file transfers, and port forwarding. Allowed SSH actions control which of these activities users can perform after they connect.
+
+You configure allowed SSH actions on each Access policy. This lets you grant different permissions to different groups of users on the same targets.
+
+### Available actions
+
+| Action                       | API field               | Description                                                                                                                     | Example clients                                                   |
+| ---------------------------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| **Interactive shell**        | `shell`                 | Opens an interactive terminal on the target.                                                                                    | `ssh <username>@<target IP>`                                      |
+| **Remote command execution** | `exec`                  | Runs a single command without opening an interactive terminal.                                                                  | `ssh <username>@<target IP> 'ls -la'`, Ansible, `rsync`, `scp -O` |
+| **SFTP**                     | `sftp`                  | Transfers files with the SSH File Transfer Protocol (SFTP).                                                                     | `sftp`, `scp` on OpenSSH 9.0 and later, WinSCP, Cyberduck         |
+| **Port forwarding**          | `local_port_forwarding` | Forwards TCP connections from the user's device to hosts that the target can reach. Covers local, dynamic, and standard I/O forwarding. | `ssh -L`, `ssh -D`, `ssh -W`                                      |
+
+### Backward compatibility
+
+A policy without allowed SSH actions configured allows interactive shell, remote command execution, and SFTP, and denies port forwarding. This applies to:
+
+- Policies created before allowed SSH actions were available.
+- Policies created or updated with the API or Terraform without `capabilities`.
+
+These policies keep this behavior until you configure allowed SSH actions on them.
+
+### Multiple matching policies
+
+If a user matches more than one policy, they can perform any action allowed by at least one of those policies. To prevent an action, make sure that none of the user's matching policies allow it.
+
+### Block file transfers
+
+On OpenSSH 9.0 and later, `scp` uses SFTP. The **SFTP** action controls both `sftp` and `scp` on these clients.
+
+Remote command execution can run any command on the target, including `rsync` and legacy `scp` (`scp -O` or clients older than OpenSSH 9.0). To block all file transfers, deny both **SFTP** and **Remote command execution**.
+
+### Port forwarding security
+
+:::caution
+Port forwarding lets users reach any host and port that the target can reach. This traffic bypasses Gateway and other Access policies. Cloudflare logs only the destination host and port, not the forwarded traffic.
+:::
+
+Port forwarding gives users network access from the target. It does not open a new port on the target. A dynamic forward (`ssh -D`) turns the connection into a SOCKS proxy, so a user can reach many destinations through one forward. A user who forwards with `ssh -g` also lets other devices on their local network use the forward.
+
+To limit what users can reach through port forwarding:
+
+- Configure [`PermitOpen`](https://man.openbsd.org/sshd_config#PermitOpen) or [`AllowTcpForwarding`](https://man.openbsd.org/sshd_config#AllowTcpForwarding) in the target's `sshd_config` file. The target's SSH server opens each forward as the logged-in user, so these settings apply.
+- Use network segmentation to restrict which hosts the target can reach.
+
+### Denied actions
+
+When a user attempts a denied action, the request is refused before it reaches the target. Other activity on the same connection keeps working.
+
+SSH clients do not receive a reason for the denial. For example:
+
+- If a user opens a shell without permission, OpenSSH prints `shell request failed on channel 0` and closes the connection.
+- If a user forwards a port without permission, OpenSSH prints `open failed: administratively prohibited`.
+
+Allowed SSH actions are evaluated when the user connects. Policy changes apply to new connections, not to connections that are already open.
+
+### Configure allowed SSH actions
+
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Dashboard">
+
+<Steps>
+1. In the [Cloudflare dashboard](https://dash.cloudflare.com/), go to **Zero Trust** > **Access controls** > **Applications**.
+2. Select an existing infrastructure application and choose **Configure**, or [create a new infrastructure application](#5-add-an-infrastructure-application).
+3. Create a new policy or select an existing policy to edit.
+4. In **Connection context**, go to **Allowed SSH actions** and turn on each action that you want to allow.
+5. Save the policy.
+</Steps>
+
+</TabItem>
+<TabItem label="API">
+
+Set the `capabilities` object in the policy's `connection_rules.ssh`. Each field is a boolean, and at least one field must be `true`. Omitted fields default to `false`.
+
+The following example updates a policy on an infrastructure application. The policy allows SFTP and port forwarding, and denies interactive shell and remote command execution:
+
+<APIRequest
+	path="/accounts/{account_id}/access/apps/{app_id}/policies/{policy_id}"
+	method="PUT"
+	json={{
+		name: "Allow database tunnels",
+		decision: "allow",
+		include: [
+			{
+				group: {
+					id: "<GROUP_ID>",
+				},
+			},
+		],
+		connection_rules: {
+			ssh: {
+				usernames: ["ubuntu"],
+				capabilities: {
+					shell: false,
+					exec: false,
+					sftp: true,
+					local_port_forwarding: true,
+				},
+			},
+		},
+	}}
+/>
+
+:::caution
+A `PUT` request replaces the entire policy. If the request omits `capabilities`, the policy resets to the [backward-compatible behavior](#backward-compatibility). To avoid this, send a `GET` request first and include the existing `capabilities` object in your `PUT` request.
+:::
+
+</TabItem>
+<TabItem label="Terraform (v5)">
+
+Using the `connection_rules` attribute within an inline policy on a [`cloudflare_zero_trust_access_application`](https://registry.terraform.io/providers/cloudflare/cloudflare/latest/docs/resources/zero_trust_access_application) resource, set the `capabilities` attribute. For example, the following policy allows SFTP and port forwarding, and denies interactive shell and remote command execution:
+
+```tf
+resource "cloudflare_zero_trust_access_application" "infra-app" {
+	account_id = var.cloudflare_account_id
+	name       = "Example infrastructure app"
+	type       = "infrastructure"
+
+	target_criteria = [{
+		port     = 22
+		protocol = "SSH"
+		target_attributes = {
+			hostname = ["infra-access-target"]
+		}
+	}]
+
+	policies = [{
+		name     = "Allow database tunnels"
+		decision = "allow"
+		include = [{
+			group = {
+				id = "<GROUP_ID>"
+			}
+		}]
+		connection_rules = {
+			ssh = {
+				usernames = ["ubuntu"]
+				capabilities = {
+					shell                 = false
+					exec                  = false
+					sftp                  = true
+					local_port_forwarding = true
+				}
+			}
+		}
+	}]
+}
+```
+
+:::caution
+Terraform provider versions that do not support `capabilities` reset the policy to the [backward-compatible behavior](#backward-compatibility) whenever they update it. This includes actions configured in the dashboard.
+:::
+
+</TabItem>
+</Tabs>
 
 ## SSH command logs
 
 SSH command logs contain the actual SSH commands that a user ran on the target. Customers on all plans can store SSH logs on Cloudflare and download the logs from the dashboard. [Downloadable logs](#download-encrypted-ssh-logs) are encrypted using a public key provided by the customer and are not visible to Cloudflare. Delivery of downloadable SSH logs is best effort; for guaranteed delivery, Enterprise customers can [configure a Logpush job](#export-ssh-logs-with-logpush) to send SSH logs to storage destinations. Logpush payloads are not encrypted with a customer-provided public key.
+
+For port forwards, SSH command logs record the destination host and port of each forward. The contents of forwarded traffic are not logged. In Logpush, these values appear in the `DestinationHost` and `DestinationPort` fields.
+
+Requests for a denied [SSH action](#allowed-ssh-actions) do not appear in SSH command logs. The exception is a denied port forward, which appears in the logs like an allowed forward.
 
 ### Download encrypted SSH logs
 
@@ -139,11 +344,11 @@ To turn off SSH command logging, delete your uploaded public key:
 <Tabs>
 <TabItem label="Dashboard">
 
-1. In [Cloudflare One](https://one.dash.cloudflare.com), go to **Traffic policies** > **Traffic settings** > **SSH log encryption public key**.
+1. In the [Cloudflare dashboard](https://dash.cloudflare.com/), go to **Zero Trust** > **Traffic controls** > **Traffic settings** > **SSH log encryption public key**.
 2. Select **Remove**.
 3. Select **Remove key** to confirm.
 
-Cloudflare will stop logging SSH commands to your targets, as well as any commands subject to [Gateway Audit SSH](/cloudflare-one/traffic-policies/network-policies/ssh-logging/) policies.
+Cloudflare will stop logging SSH commands to your targets.
 
 </TabItem>
 <TabItem label="API">
@@ -167,7 +372,7 @@ SSH command logs are not visible from the dashboard itself and must be exported 
 
 To manually retrieve logs:
 
-1. In [Cloudflare One](https://one.dash.cloudflare.com), go to **Insights** > **Logs**.
+1. In the [Cloudflare dashboard](https://dash.cloudflare.com/), go to **Zero Trust** > **Insights** > **Logs**.
 2. Select **SSH command logs**.
 3. Filter the logs using the name of your [SSH application](#5-add-an-infrastructure-application).
 4. Select the SSH session for which you want to export command logs.
@@ -184,28 +389,45 @@ Cloudflare allows you to send SSH command logs to storage destinations configure
 
 To set up the Logpush job, refer to [Logpush integration](/cloudflare-one/insights/logs/logpush/).
 
+## Post-quantum encryption
+
+Cloudflare's SSH proxy defaults to post-quantum encryption across both ingress and egress SSH connections using the `mlkem768x25519-sha256` key exchange algorithm.
+
 ## Known limitations
 
 ### SSH features
 
 The following SSH features are not supported:
 
-- Local and remote port forwarding
+- Remote port forwarding (`ssh -R`)
+- `ProxyJump`
 - SSH agent forwarding
 - X11 forwarding
 
 ### Session duration
 
-SSH sessions have a maximum expected duration of 10 hours. For more information, refer to the [Troubleshooting FAQ](/cloudflare-one/faq/troubleshooting/#long-lived-ssh-sessions-frequently-disconnect).
+Infrastructure applications enforce a configurable session duration, which defaults to 24 hours. When the session duration elapses, any active SSH connections through that application are closed and users must reconnect. When a target matches multiple infrastructure applications, the shortest session duration applies.
+
+To configure the session duration:
+
+1. In the [Cloudflare dashboard](https://dash.cloudflare.com/), go to **Zero Trust** > **Access controls** > **Applications**.
+2. Select an existing infrastructure application and choose **Configure**, or create a new infrastructure application.
+3. Select a **Session duration** from the dropdown menu.
+4. Save the application.
+
+You can also set `session_duration` via the [API](/api/resources/zero_trust/subresources/access/subresources/applications/methods/create/) when creating or updating an infrastructure application. The value must be a non-negative duration in whole seconds (for example, `30m`, `8h`, or `2h45m`).
+
+Separately, all connections proxied through Cloudflare Gateway have a maximum guaranteed duration of 10 hours due to periodic service releases. For more information, refer to [Troubleshoot Access](/cloudflare-one/access-controls/troubleshooting/#long-lived-ssh-sessions-disconnect).
 
 ## Troubleshooting
 
 Failure to connect to your SSH endpoint could be the result of multiple variables. Use the following steps to investigate and resolve the source of your connection failure.
 
 1. [Verify that your Access policies](#1-review-access-policies) allow the user to access the target.
-2. [Check Cloudflare Tunnel](#2-check-target-machine-connection) health.
-3. [Confirm user existence](#3-confirm-user-existence-on-the-target-server) on the server.
-4. [Check your `sshd_config` file](#4-debug-sshd_config-file-misconfiguration) for misconfiguration.
+2. [Check the user's device profile](#2-check-client-routing) routes the target through the Cloudflare One Client.
+3. [Check Cloudflare Tunnel](#3-check-target-connection) health.
+4. [Confirm user existence](#4-confirm-user-existence-on-the-server) on the server.
+5. [Check your `sshd_config` file](#5-debug-sshd_config-file-misconfiguration) for misconfiguration.
 
 ### 1. Review Access policies
 
@@ -227,7 +449,7 @@ As an end user, run [`warp-cli target list`](/cloudflare-one/access-controls/app
 
 <Render file="tunnel/warp-cli-target-list" product="cloudflare-one" />
 
-- If the target appears in the list, confirm that the username you are attempting to connect with is shown in the output. If the username is not shown, an administrator must find the Access policy associated with the target and add that username to the Access policy. An administrator should have created an Access policy in [substep 9 of step 5: Add an infrastructure application](/cloudflare-one/networks/connectors/cloudflare-tunnel/use-cases/ssh/ssh-infrastructure-access/#5-add-an-infrastructure-application). If the username is shown, that means the Access policy should be granting access and you should ensure that the tunnel is healthy in [step 2](/cloudflare-one/networks/connectors/cloudflare-tunnel/use-cases/ssh/ssh-infrastructure-access/#2-check-target-machine-connection).
+- If the target appears in the list, confirm that the username you are attempting to connect with is shown in the output. If the username is not shown, an administrator must find the Access policy associated with the target and add that username to the Access policy. An administrator should have created an Access policy in [substep 9 of step 5: Add an infrastructure application](/cloudflare-one/networks/connectors/cloudflare-tunnel/use-cases/ssh/ssh-infrastructure-access/#5-add-an-infrastructure-application). If the username is shown, that means the Access policy should be granting access. Continue to [check client routing](#2-check-client-routing).
 
 - If the target does not appear in the list, an administrator must audit the Access policies for the target in Cloudflare One for potential misconfiguration that may be blocking connection.
 
@@ -241,7 +463,7 @@ You will need Cloudflare dashboard access and log view [permissions](/cloudflare
 
 :::
 
-1. In [Cloudflare One](https://one.dash.cloudflare.com/), go to **Insights** > **Logs**.
+1. In the [Cloudflare dashboard](https://dash.cloudflare.com/), go to **Zero Trust** > **Insights** > **Logs**.
 
 2. Select **Access authentication logs**.
 
@@ -249,7 +471,7 @@ You will need Cloudflare dashboard access and log view [permissions](/cloudflare
 
 4. Review the **Decision**. If the **Decision** is `Access denied`, select the application and copy the name under App.
 
-   If the decision is `Access granted`, Access policies are not interfering with your connection attempts and your connection issue is due to the Cloudflare Tunnel ([step 2](/cloudflare-one/networks/connectors/cloudflare-tunnel/use-cases/ssh/ssh-infrastructure-access/#2-check-target-machine-connection)), the SSH server ([step 3](/cloudflare-one/networks/connectors/cloudflare-tunnel/use-cases/ssh/ssh-infrastructure-access/#3-confirm-user-existence-on-the-target-server)), or the `sshd_config` file ([step 4](/cloudflare-one/networks/connectors/cloudflare-tunnel/use-cases/ssh/ssh-infrastructure-access/#4-debug-sshd_config-file-misconfiguration)).
+   If the decision is `Access granted`, continue to [check client routing](#2-check-client-routing).
 
 5. Go to **Access controls** > **Applications**.
 
@@ -261,22 +483,44 @@ You will need Cloudflare dashboard access and log view [permissions](/cloudflare
 
 By adding an Access [policy](/cloudflare-one/access-controls/policies/) to allow the user, the connection issue should be resolved. After saving your policy changes, attempt to connect to the server.
 
-If you are still having connection issues after auditing your Access policies, review tunnel health in the following step.
+If you are still having connection issues after auditing your Access policies, check the client routing configuration in the following step.
 
-### 2. Check target connection
+### 2. Check client routing
+
+For a hostname target, follow the [private hostname troubleshooting steps](/cloudflare-one/networks/connectors/cloudflare-tunnel/private-net/cloudflared/connect-private-hostname/#troubleshooting) instead.
+
+For an IP target, the target's IP address must route through the Cloudflare One Client. A device can receive a different Split Tunnel configuration than expected if it matches another device profile.
+
+To check the active profile and its Split Tunnel configuration:
+
+1. In the [Cloudflare dashboard](https://dash.cloudflare.com/), go to **Zero Trust** > **Team & Resources** > **Devices**.
+2. Find the user's device and note its **Last active device profile**.
+3. Go to **Team & Resources** > **Devices** > **Device profiles** > **General profiles**.
+4. Edit the active profile and open **Split Tunnels**.
+5. Confirm that the target's IP address or CIDR routes through the Cloudflare One Client. Refer to [Split Tunnels](/cloudflare-one/team-and-resources/devices/cloudflare-one-client/configure/route-traffic/split-tunnels/#change-split-tunnels-mode) for configuration instructions.
+6. If the profile uses an `identity.email` selector, confirm that its email matches the identity allowed by the infrastructure application policy.
+
+If the connection attempt does not appear in Access authentication logs, correct the client routing configuration before reviewing the tunnel or SSH server.
+
+### 3. Check target connection
 
 If the end user cannot connect to the target, the tunnel you set up in [step 1: Connect the server to Cloudflare](#1-connect-the-server-to-cloudflare) may be down or inactive.
 
 To check the status of your tunnel:
 
-1. In [Cloudflare One](https://one.dash.cloudflare.com/), go to **Networks** > **Routes**.
-2. Search your IP to find the tunnel associated with the IP.
+1. In the Cloudflare dashboard, go to **Networking** > **Routes**.
 
-   This IP will be visible in the `warp-cli target list` output in [the previous step](#1-review-access-policies). If you are an admin, you can also go to **Networks** > **Targets** and find the IP next to your Hostname.
+   <DashButton url="/?to=/:account/magic-networks/routes" />
 
-3. Copy the tunnel name.
-4. Go to **Networks** > **Connectors** > **Cloudflare Tunnels** and search by your tunnel name.
-5. Review that the [Tunnel status](/cloudflare-one/networks/connectors/cloudflare-tunnel/monitor-tunnels/notifications/#available-notifications) says `Active`, and not `Down`, `Degraded`, or `Inactive`.
+2. Search your IP to find the route and its associated tunnel.
+
+   This IP will be visible in the `warp-cli target list` output in [the previous step](#1-review-access-policies). If you are an admin, you can also go to **Zero Trust** > **Access controls** > **Targets** and find the IP in the **Address** column next to your target.
+
+   For a hostname target, [test a route](/cloudflare-one/networks/routes/add-routes/#test-a-route) with the hostname instead. The **Winning route** shows the tunnel.
+
+3. Select the tunnel name in the **Connector** column to open the tunnel detail page.
+
+4. Review that the [Tunnel status](/cloudflare-one/networks/connectors/cloudflare-tunnel/monitor-tunnels/notifications/#available-notifications) says `Active`, and not `Down`, `Degraded`, or `Inactive`.
 
 <Render file="tunnel/tunnel-status" product="cloudflare-one" />
 
@@ -284,13 +528,13 @@ For detailed steps on troubleshooting, refer to the [Troubleshooting Tunnel docu
 
 After you have verified that there are no issues with your tunnel's health, confirm the user's existence on the server in the following step.
 
-### 3. Confirm user existence on the server
+### 4. Confirm user existence on the server
 
 To verify the existence of a user on a UNIX server, run the `id <USERNAME>` command on the server to verify that the username exists. If the username does not exist, you must add the user to the server.
 
 If the user exists on the server, debug your `sshd_config` file in the following step.
 
-### 4. Debug `sshd_config` file misconfiguration
+### 5. Debug `sshd_config` file misconfiguration
 
 One reason a user is failing to connect to your SSH endpoint might be the result of a misconfigured `sshd_config` file. Follow the steps below to audit your `sshd_config` file for misconfigurations.
 
@@ -443,6 +687,22 @@ Subsystem    sftp    /usr/lib/openssh/sftp-server
 
 </details>
 
+#### Confirm the account authorizes the certificate principal
+
+If your `sshd` logs show that the certificate was accepted as CA-signed but the connection still fails, the account may not authorize the certificate's principal. `sshd` reports this as:
+
+```txt
+Certificate invalid: name is not a listed principal
+```
+
+Check the effective configuration for the account you are connecting as, because these directives are often set within a `Match` block:
+
+```sh
+sudo sshd -T -C user=<USERNAME> | grep -i principals
+```
+
+If `authorizedprincipalsfile` or `authorizedprincipalscommand` is set to any value other than `none`, confirm that the SSH username appears in that file or in the command's output. If it is missing, add it, validate your configuration with `sudo sshd -t`, then [reload](#reload-your-ssh-server) your SSH server.
+
 #### Replace and test with example configuration
 
 The next steps will walk you through a troubleshooting regimen. You will temporarily replace your existing `sshd_config` file with the provided example to rule out configuration issues. Before proceeding, carefully [review and compare both files](#review-your-sshd_config-file-for-misconfigurations) to identify any conflicting directives.
@@ -479,12 +739,68 @@ These troubleshooting steps could result in you being locked out of your SSH ser
 
    <Render file="ssh/restart-server" product="cloudflare-one" />
 
-By completing all four troubleshooting steps, you should have resolved any connection issues caused by misconfiguration of the SSH server. If issues persist, [recheck `sshd` logs](/cloudflare-one/networks/connectors/cloudflare-tunnel/use-cases/ssh/ssh-infrastructure-access/#review-your-sshd-logs). The example [`sshd_config` shared above](/cloudflare-one/networks/connectors/cloudflare-tunnel/use-cases/ssh/ssh-infrastructure-access/#review-your-sshd_config-file-for-misconfigurations) enables debug logging and may expose more specific issues.
+After completing these troubleshooting steps, retry the connection. If issues persist, [recheck `sshd` logs](/cloudflare-one/networks/connectors/cloudflare-tunnel/use-cases/ssh/ssh-infrastructure-access/#review-your-sshd-logs). The example [`sshd_config` shared above](/cloudflare-one/networks/connectors/cloudflare-tunnel/use-cases/ssh/ssh-infrastructure-access/#review-your-sshd_config-file-for-misconfigurations) enables debug logging and may expose more specific issues.
 
-### 5. Get help
+### 6. Get help
 
-<Render
-	file="warp/support-ticket-best-practices"
-	product="cloudflare-one"
-	params={{ sshMode: true }}
-/>
+For the fastest possible troubleshooting, ensure your support ticket includes comprehensive details. The more context you provide, the faster your issue can be identified and resolved.
+
+To ensure efficient resolution when [contacting support](/support/contacting-cloudflare-support/), include as much relevant detail as possible in your ticket:
+
+<ul>
+	<li>
+		<label>
+			<input type="checkbox" /> Context: Briefly describe the scenario or use
+			case (for example, where the user was, what they were trying to do).
+		</label>
+	</li>
+	<li>
+		<label>
+			<input type="checkbox" /> Reproduction steps: Describe the steps you took
+			to reproduce the issue during troubleshooting.
+		</label>
+	</li>
+	<li>
+		<label>
+			<input type="checkbox" /> Timestamps: Be specific and include the exact
+			time and time zone when the issue occurred.
+		</label>
+	</li>
+	<li>
+		<label>
+			<input type="checkbox" /> Troubleshooting attempts: Outline any
+			troubleshooting steps or changes already attempted to resolve the issue.
+		</label>
+	</li>
+	<li>
+		<label>
+			<input type="checkbox" /> <code>sshd</code> debug-level logs: Attach
+			the <code>sshd</code> logs you collected in <a href="/cloudflare-one/networks/connectors/cloudflare-tunnel/use-cases/ssh/ssh-infrastructure-access/#review-your-sshd-logs">step 4: Debug <code>sshd_config</code> file misconfiguration</a>.
+		</label>
+	</li>
+	<li>
+		<label>
+			<input type="checkbox" /> <code>sshd_config</code> file: Include a
+			copy of your server's <code>sshd_config</code> to help identify any
+			misconfigurations or conflicting directives.
+		</label>
+	</li>
+	<li>
+		<label>
+			<input type="checkbox" /> Client-side SSH output: Run the failing SSH
+			command with verbose flags (<code>-vvv</code>) and include the full
+			terminal output to show connection and authentication attempts from
+			the client side.
+		</label>
+	</li>
+</ul>
+
+:::tip[Write a detailed ticket to resolve your issue faster]
+Avoid vague descriptions and include scenario, timestamps, and steps taken to troubleshoot the issue. Refer to the following example:
+
+<p>On October 30, 2025, at approximately 3:45 PM UTC, Alice attempted to SSH into 10.116.0.3 (target hostname: prod-db-01) using Access for Infrastructure. The SSH client returned <code>Permission denied (none)</code> despite her email being included in the Access policy.</p>
+
+<p>The <code>sshd</code> logs (captured with LogLevel DEBUG3) are attached and show the connection reaching the server but failing at the certificate validation step. The user exists on the server (<code>id alice</code> verified).</p>
+
+<p>The <code>sshd_config</code> file and <code>ssh -vvv alice@10.116.0.3</code> output are attached. The tunnel status is Healthy in the Cloudflare dashboard, and Access authentication logs show a successful <code>Access granted</code> decision.</p>
+:::

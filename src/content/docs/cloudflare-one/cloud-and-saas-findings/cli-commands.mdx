@@ -1,0 +1,82 @@
+---
+pcx_content_type: reference
+title: CASB CLI commands
+description: Manage CASB with the Cloudflare CLI (cf).
+sidebar:
+  order: 6
+products:
+  - cloudflare-one
+---
+
+import { CfNamespace } from "~/components";
+
+Use the [Cloudflare CLI (`cf`)](/cf/) to manage CASB integrations, findings, and policies. To get started, install `cf` and sign in with `cf auth login`, or set `CLOUDFLARE_API_TOKEN` to an API token with **CASB Read** permission (or **CASB Write** to make changes).
+
+:::note
+`cf zero-trust casb` commands operate on remote Cloudflare resources only (`--local` is not supported).
+
+- `finding-types update`, `policies update`, and `webhooks update` replace the whole object. Pass every value you want to keep. Omitted optional values, such as a policy `--description`, are cleared.
+- List commands write pagination metadata to standard error as a `result_info:` line. For details, refer to [Paginate results](/cf/get-started/resources/#paginate-results).
+- Pass `-f` (`--force`) to `delete` commands to skip the confirmation prompt in scripts, CI, or coding agents.
+
+:::
+
+## `zero-trust casb applications`
+
+List the SaaS applications and cloud environments that CASB can integrate with. `applications auth-methods list` returns each authentication method and the JSON schema of the credentials that `integrations create` expects.
+
+<CfNamespace namespace="zero-trust casb applications" headingLevel={3} />
+
+## `zero-trust casb integrations`
+
+Create and manage [Cloud and SaaS integrations](/cloudflare-one/integrations/cloud-and-saas/). Integrations that use OAuth require you to authorize access in the dashboard.
+
+<CfNamespace namespace="zero-trust casb integrations" headingLevel={3} />
+
+## `zero-trust casb findings`
+
+List [posture findings](/cloudflare-one/cloud-and-saas-findings/manage-findings/#posture-findings) and their instances, ignore findings, hide (archive) instances, change severity, and export findings.
+
+<CfNamespace namespace="zero-trust casb findings" headingLevel={3} />
+
+## `zero-trust casb content`
+
+List and export [content findings](/cloudflare-one/cloud-and-saas-findings/manage-findings/#content-findings) detected by DLP.
+
+<CfNamespace namespace="zero-trust casb content" headingLevel={3} />
+
+## `zero-trust casb finding-types`
+
+List standard and custom finding types, and create, validate, update, and delete [custom finding types](/cloudflare-one/cloud-and-saas-findings/custom-finding-types/).
+
+<CfNamespace namespace="zero-trust casb finding-types" headingLevel={3} />
+
+## `zero-trust casb asset-schemas`
+
+List the asset vendors and asset classes available to your account, and get the fields of an asset class for use in custom finding type expressions.
+
+<CfNamespace namespace="zero-trust casb asset-schemas" headingLevel={3} />
+
+## `zero-trust casb policies`
+
+Create and manage [remediation policies](/cloudflare-one/cloud-and-saas-findings/policies/) that act on new finding instances automatically.
+
+<CfNamespace namespace="zero-trust casb policies" headingLevel={3} />
+
+## `zero-trust casb webhooks`
+
+Create and manage [CASB webhooks](/cloudflare-one/integrations/cloud-and-saas/webhooks/), test delivery, and send finding instances to webhooks.
+
+<CfNamespace namespace="zero-trust casb webhooks" headingLevel={3} />
+
+## `zero-trust casb remediations`
+
+Run [remediations](/cloudflare-one/cloud-and-saas-findings/manage-findings/#remediate-findings) on finding instances and review remediation jobs.
+
+<CfNamespace namespace="zero-trust casb remediations" headingLevel={3} />
+
+## `zero-trust casb exports`
+
+Check the status of findings and content exports.
+
+<CfNamespace namespace="zero-trust casb exports" headingLevel={3} />

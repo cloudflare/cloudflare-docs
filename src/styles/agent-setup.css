@@ -1,0 +1,99 @@
+/* Provides the --color-cl1-* / --sl-color-* tokens used below (Nimbus omits Starlight). */
+@import "./agent-setup-tokens.css";
+
+.agent-check {
+	color: var(--color-cl1-green-5);
+}
+
+:root[data-mode="dark"] .agent-check {
+	color: var(--color-cl1-green-6);
+}
+
+/* ─── Section spacing ─── */
+.agent-setup-section {
+	margin-bottom: 3rem;
+}
+
+.agent-setup-section h2 {
+	font-size: 1.5rem;
+	font-weight: 700;
+	margin-bottom: 1rem;
+	letter-spacing: -0.01em;
+}
+
+/* ─── Landing page section headers ─── */
+.agent-setup-section-header {
+	text-align: center;
+	margin-bottom: 2rem;
+}
+
+.agent-setup-section-header h2 {
+	font-size: 1.75rem;
+	font-weight: 700;
+	letter-spacing: -0.02em;
+	margin-bottom: 0.5rem;
+	color: var(--sl-color-white);
+}
+
+.agent-setup-section-header p {
+	font-size: 1rem;
+	color: var(--color-cl1-gray-5);
+}
+
+:root[data-mode="dark"] .agent-setup-section-header p {
+	color: var(--color-cl1-gray-6);
+}
+
+/* ─── Tips list ─── */
+.agent-setup-tips {
+	list-style: none;
+	padding: 0;
+	margin: 0;
+}
+
+.agent-setup-tips li {
+	position: relative;
+	padding: 0.625rem 0 0.625rem 1.5rem;
+	font-size: 0.875rem;
+	line-height: 1.6;
+	border-bottom: 1px solid var(--color-cl1-gray-9);
+}
+
+:root[data-mode="dark"] .agent-setup-tips li {
+	border-bottom-color: var(--color-cl1-gray-2);
+}
+
+.agent-setup-tips li::before {
+	content: "→";
+	position: absolute;
+	left: 0;
+	color: var(--color-cl1-orange-5);
+}
+
+:root[data-mode="dark"] .agent-setup-tips li::before {
+	color: var(--color-cl1-orange-6);
+}
+
+[data-agent-tooltip] {
+	cursor: help;
+}
+
+/* Hidden attribute needs an explicit override when its element is a flex/grid
+   item — browsers don't always apply display:none over display:flex. */
+[data-filter-empty][hidden],
+[data-filter-count][hidden] {
+	display: none !important;
+}
+
+/* Screen-reader-only headings (for TOC entries that have their own component title) */
+.sr-only {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	padding: 0;
+	margin: -1px;
+	overflow: hidden;
+	clip: rect(0, 0, 0, 0);
+	white-space: nowrap;
+	border: 0;
+}

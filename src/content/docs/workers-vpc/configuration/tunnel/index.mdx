@@ -1,8 +1,11 @@
 ---
 title: Cloudflare Tunnel
+description: Set up Cloudflare Tunnel to connect your private network to Workers VPC.
 pcx_content_type: concept
 sidebar:
-  order: 2
+  order: 3
+products:
+  - workers-vpc
 ---
 
 import { GlossaryTooltip, Tabs, TabItem, Example } from "~/components";
@@ -11,7 +14,7 @@ Cloudflare Tunnel creates secure connections from your infrastructure to Cloudfl
 
 When you create a VPC Service, you specify a tunnel ID and target service. Workers VPC then routes requests from your Worker to the specified tunnel, which establishes a connection to the specified hostname or IP address, such that the target service receives the request and returns a response back to your Worker.
 
-To allow members to create VPC Services that represent a target service reachable via a tunnel, you must assign them the **Connectivity Directory Admin** role. Members must possess **Connectivity Directory Bind** role to bind to existing VPC Services from worker.
+To allow members to create VPC Services that represent a target service reachable via a tunnel, you must assign them the **Connectivity Directory Admin** role. Members with the **Connectivity Directory Bind** role can bind to existing VPC Services from Workers. Binding directly to a tunnel through a VPC Network binding requires the **Connectivity Directory Admin** role.
 
 The tunnel maintains persistent connections to Cloudflare, eliminating the need for inbound firewall rules or public IP addresses.
 
@@ -31,10 +34,10 @@ Workers VPC also requires Cloudflare Tunnel to connect using the [QUIC transport
 
 Cloudflare Tunnels can be created one of two ways:
 
-1. **Remotely-managed tunnels (recommended):** Remotely-managed configurations are stored on Cloudflare, allowing you to manage the tunnel from any machine using the dashboard, API, or Terraform.
+1. **Remotely-managed tunnels (recommended):** Remotely-managed configurations are stored on Cloudflare, allowing you to manage the tunnel from any machine using the dashboard, the [Cloudflare CLI](/cf/), API, or Terraform.
 2. **Locally-managed tunnels:** A locally-managed tunnel is created by running `cloudflared tunnel create <NAME>` on the command line. Tunnel configuration is stored in your local cloudflared directory.
 
-For Workers VPC, we recommend creating a remotely-managed tunnel through the dashboard. Follow the [Tunnels for Workers VPC dashboard setup guide](/workers-vpc/get-started/) to create your tunnel with provided installation commands shown in the dashboard.
+For Workers VPC, we recommend creating a remotely-managed tunnel through the dashboard or the Cloudflare CLI. Follow the [Workers VPC setup guide](/workers-vpc/get-started/#2-set-up-cloudflare-tunnel) to create your tunnel. For all `cf tunnels` commands, refer to [Useful commands](/tunnel/reference/useful-commands/).
 
 For locally-managed tunnels, refer to the [`cloudflared` locally-managed tunnels](/cloudflare-one/networks/connectors/cloudflare-tunnel/do-more-with-tunnels/local-management/) guide. For manual installation, refer to the [`cloudflared` downloads page](/cloudflare-one/networks/connectors/cloudflare-tunnel/downloads/) for platform-specific installation instructions.
 

@@ -1,0 +1,31 @@
+---
+pcx_content_type: concept
+title: Wrangler commands
+description: Wrangler commands for managing Basin Pipelines resources.
+sidebar:
+  order: 80
+products:
+  - basin-pipelines
+---
+
+import { PackageManagers } from "~/components";
+
+Use the `basin pipelines` command family to manage resources:
+
+<PackageManagers type="exec" pkg="wrangler" args={"basin pipelines setup"} />
+
+<PackageManagers type="exec" pkg="wrangler" args={"basin pipelines streams list"} />
+
+<PackageManagers type="exec" pkg="wrangler" args={"basin pipelines sinks list"} />
+
+<PackageManagers type="exec" pkg="wrangler" args={"basin pipelines list"} />
+
+## Jurisdiction
+
+In Wrangler 4.178.0 or later, `--jurisdiction` (alias `-J`) specifies the jurisdiction for `basin pipelines streams create`, `basin pipelines sinks create`, and `basin pipelines setup`. The flag accepts `fedramp`. If you omit the flag, Wrangler creates resources in the default jurisdiction.
+
+- `streams create` creates the stream in the jurisdiction.
+- `sinks create` sets the sink's jurisdiction and checks that the R2 bucket exists in it. Generated R2 credentials are scoped to the bucket in that jurisdiction.
+- `setup` creates the stream, sink, and R2 bucket in the jurisdiction, and enables Basin Catalog in it for Basin Catalog sinks.
+
+For setup and examples, refer to [Data location](/basin-pipelines/platform/data-location/).

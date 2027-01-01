@@ -1,0 +1,181 @@
+---
+pcx_content_type: how-to
+title: Query the API
+description: Send SQL statements, parameters, and time ranges to the SQL API.
+sidebar:
+  order: 3
+---
+
+Send a `GET` or `POST` request to:
+
+```txt
+https://api.cloudflare.com/client/v4/accounts/<ACCOUNT_TAG>/analytics/sql
+```
+
+Include an `Authorization: Bearer <API_TOKEN>` header with every request.
+
+The account in the URL path scopes the query. The legacy `/analytics/sql` endpoint is deprecated; when you use it, supply the account or zone scope in the SQL statement or request body instead.
+
+Cloudflare recommends `POST` with a JSON body. `POST` also accepts raw SQL, and `GET` accepts SQL in the `query` query parameter.
+
+## JSON request
+
+The recommended request format is a JSON object:
+
+```json
+{
+	"query": "SELECT timestamp, clientRequestHttpHost FROM events.httpRequests WHERE timestamp >= $1 LIMIT 100",
+	"params": ["2026-09-15T00:00:00Z"]
+}
+```
+
+The request object supports the following fields:
+
+| Field        | Type            | Required | Description                                                                          |
+| ------------ | --------------- | -------- | ------------------------------------------------------------------------------------ |
+| `query`      | string          | Yes      | One SQL `SELECT` statement.                                                           |
+| `params`     | array or object | No       | Values for positional or named placeholders in `query`.                               |
+| `scope`      | object          | No       | An optional zone scope, or deprecated account scope that must match the path account. Zones must belong to the path account. |
+| `time_range` | object          | No       | A time range supplied separately from the SQL statement.                              |
+
+## Parameters
+
+Use parameters instead of inserting user-provided values into SQL text. Parameters keep values separate from SQL syntax.
+
+Use `$1`, `$2`, and subsequent placeholders with an array:
+
+```json
+{
+	"query": "SELECT timestamp FROM events.httpRequests WHERE timestamp >= $1 LIMIT 10",
+	"params": ["2026-09-15T00:00:00Z"]
+}
+```
+
+Use `$name` placeholders with an object:
+
+```json
+{
+	"query": "SELECT timestamp FROM events.httpRequests WHERE timestamp >= $start LIMIT 10",
+	"params": {
+		"start": "2026-09-15T00:00:00Z"
+	}
+}
+```
+
+Parameter values can be strings, numbers, booleans, or `null`. The API infers the required type from the expression. Every placeholder must have a corresponding value.
+
+For `GET` and raw SQL `POST` requests, bind placeholders with URL query parameters named `param_<NAME>`. For example, `param_status=404` binds `$status`, and `param_1=404` binds `$1`. Duplicate parameter names are rejected. Do not combine URL parameters with `params` in a JSON body.
+
+## Request-level scope
+
+You can supply a scope outside the SQL statement. On the account-scoped endpoint this is usually unnecessary: the account comes from the URL path, so supply `scope` only to restrict the query to a zone owned by that account.
+
+Use `zoneTag` for zone scope:
+
+```json
+{
+	"query": "SELECT COUNT(*) AS requests FROM events.httpRequests WHERE timestamp >= $start",
+	"params": {
+		"start": "<START_TIME>"
+	},
+	"scope": {
+		"zoneTag": "<ZONE_TAG>"
+	}
+}
+```
+
+A query that contains `zoneTag`, including request-level zone scope, requires either **Zone Analytics Read** permission for every named zone or **Account Analytics Read** permission for their owning account, and every zone must belong to the account in the URL path.
+
+The `scope.accountTag` field is deprecated. Omit it on account-scoped requests. During migration, it remains accepted but must match the account in the URL path.
+
+When you supply `scope`, it must contain exactly one of `accountTag` or `zoneTag`. Do not combine request-level scope with an `accountTag`, `zoneTag`, or resource tenancy predicate in SQL. The API returns HTTP `422` if the request specifies tenancy in both places or the scope disagrees with the path account.
+
+Account and zone tags must be 32-character lowercase hexadecimal strings.
+
+Request-level scope is available only with the JSON request format.
+
+## Request-level time range
+
+You can supply a time range outside the SQL statement. This is useful when an application controls the query window separately from saved SQL.
+
+```json
+{
+	"query": "SELECT edgeResponseStatus AS status, COUNT(*) AS requests FROM events.httpRequests GROUP BY edgeResponseStatus",
+	"time_range": {
+		"start": "2026-09-15T00:00:00Z",
+		"end": "2026-09-15T01:00:00Z"
+	}
+}
+```
+
+The `start` value is required. The `end` value is optional. Both bounds are inclusive.
+
+Do not combine `time_range` with a time predicate in SQL. The API rejects a request that specifies the time range in both places.
+
+## Raw SQL request
+
+The API also accepts SQL text as the request body:
+
+```bash
+curl "https://api.cloudflare.com/client/v4/accounts/<ACCOUNT_TAG>/analytics/sql" \
+  --header "Authorization: Bearer <API_TOKEN>" \
+  --data "SELECT COUNT(*) AS requests FROM events.httpRequests WHERE timestamp >= NOW() - INTERVAL '1' HOUR"
+```
+
+Raw SQL requests can use URL parameter bindings:
+
+```bash
+curl --get "https://api.cloudflare.com/client/v4/accounts/<ACCOUNT_TAG>/analytics/sql" \
+  --header "Authorization: Bearer <API_TOKEN>" \
+  --data-urlencode 'query=SELECT COUNT(*) AS requests FROM events.httpRequests WHERE timestamp >= $start' \
+  --data-urlencode "param_start=<START_TIME>"
+```
+
+For a raw SQL `POST`, place SQL in the request body and use the same `param_*` URL parameters for values. Use the JSON request format when an application supplies request-level scope or a time range.
+
+## Response formats
+
+Without a `FORMAT` clause, ClickHouse-backed datasets return JSON with `data`, `rows`, and `statistics`:
+
+```json
+{
+	"data": [],
+	"rows": 0,
+	"statistics": {
+		"elapsed_ms": 12,
+		"rows_read": 10000,
+		"bytes_read": 720000
+	}
+}
+```
+
+| Field                   | Type    | Description                                |
+| ----------------------- | ------- | ------------------------------------------ |
+| `data`                  | array   | Result rows represented as JSON objects.   |
+| `rows`                  | integer | Number of objects in `data`.               |
+| `statistics.elapsed_ms` | integer | Data-store execution time in milliseconds. |
+| `statistics.rows_read`  | integer | Number of rows read to execute the query.  |
+| `statistics.bytes_read` | integer | Number of bytes read to execute the query. |
+
+Execution statistics do not include queue time, retries, network transfer, or client-side processing. A value can be `0` when the data store does not report that statistic.
+
+Log Explorer-backed datasets return `data` and `rows` without `statistics`.
+
+Add one of the following clauses to the end of a query to select an explicit output format:
+
+| Clause                | Content type                | Output                                                                                                 |
+| --------------------- | --------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `FORMAT JSON`         | `application/json`          | JSON with typed `meta`, `data`, `rows`, `rows_before_limit_at_least`, and `statistics` for ClickHouse. |
+| `FORMAT JSONEachRow`  | `application/x-ndjson`      | One JSON object per line without a response envelope.                                                  |
+| `FORMAT TabSeparated` | `text/tab-separated-values` | Tab-separated rows without a header or response envelope.                                              |
+| `FORMAT TSV`          | `text/tab-separated-values` | Alias for `FORMAT TabSeparated`.                                                                       |
+
+For Log Explorer datasets, `FORMAT JSON` returns the same `data` and `rows` shape as the default response. It does not add ClickHouse metadata or statistics.
+
+```sql
+SELECT timestamp, edgeResponseStatus
+FROM events.httpRequests
+WHERE timestamp >= NOW() - INTERVAL '1' HOUR
+LIMIT 10
+FORMAT JSONEachRow
+```

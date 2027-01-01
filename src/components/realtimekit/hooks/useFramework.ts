@@ -9,17 +9,11 @@ export type Platform =
 	| "web-angular"
 	| "mobile-android"
 	| "mobile-ios"
-	| "mobile-flutter"
 	| "mobile-react-native";
 export type Framework = {
 	id: string;
 	label: string;
 };
-
-export interface SelectedFramework {
-	platform: Platform;
-	framework: Framework;
-}
 
 export const webFrameworks: Framework[] = [
 	{
@@ -43,10 +37,6 @@ export const mobileFrameworks: Framework[] = [
 	{
 		id: "ios",
 		label: "iOS",
-	},
-	{
-		id: "flutter",
-		label: "Flutter",
 	},
 	{
 		id: "react-native",

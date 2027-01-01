@@ -1,0 +1,7 @@
+---
+{}
+---
+
+A hostname route is either a suffix route or an exact route. A suffix route (**Hostname and subdomains**, the default) covers the hostname and every subdomain. An exact route (**Only this hostname**) covers that hostname only.
+
+When several routes cover a hostname, an exact route takes precedence, followed by the longest suffix route. For details, refer to [Match types](/cloudflare-one/networks/routes/add-routes/#match-types) and [Route precedence](/cloudflare-one/networks/routes/add-routes/#route-precedence). To check which route handles a hostname, [test a route](/cloudflare-one/networks/routes/add-routes/#test-a-route).

@@ -50,8 +50,17 @@ Version Management does not currently support or have limited support for the fo
 
 <Details header="Cloudflare API">
 
-- Version Management does not currently expose a public [API](/api/).
-- Customers can only use Version Management through the [Cloudflare dashboard](https://dash.cloudflare.com/).
+- Version Management environments — including their routing expressions and version assignments — can be managed through the public [Environments API](/api/resources/zones/subresources/environments/).
+- Creating, cloning, and editing zone versions (the configuration snapshots themselves) are currently only available through the [Cloudflare dashboard](https://dash.cloudflare.com/).
+
+</Details>
+
+<Details header="DDoS Protection">
+
+- [HTTP DDoS Attack Protection](/ddos-protection/managed-rulesets/http/) (`ddos_l7`) and [Network-layer DDoS Attack Protection](/ddos-protection/managed-rulesets/network/) (`ddos_l4`) do not support Version Management.
+- These protections always use the configuration in **Version Zero**, regardless of the version deployed to an environment.
+- DDoS overrides configured in any other version have no effect.
+- To adjust HTTP DDoS managed ruleset behavior for the zone, configure overrides in **Version Zero**. Network-layer DDoS overrides are configured at the account level and are not versioned.
 
 </Details>
 
@@ -64,7 +73,15 @@ Version Management does not currently support or have limited support for the fo
 
 <Details header="Image Transformations">
 
-- Changes made to [Image Transformations](/images/transform-images/) are not cloned when a new zone version is created.
+- Changes made to [Image Transformations](/images/optimization/transformations/url/) are not cloned when a new zone version is created.
+
+</Details>
+
+<Details header="IP Access Rules">
+
+- [IP Access Rules](/waf/tools/ip-access-rules/) do not support Version Management.
+- Only IP Access Rules in **Version Zero** take effect, regardless of the version deployed to an environment.
+- To adjust IP Access Rules for the zone, configure them in **Version Zero**.
 
 </Details>
 
@@ -74,9 +91,9 @@ Version Management does not currently support or have limited support for the fo
 
 </Details>
 
-<Details header="Page Shield">
+<Details header="Client-side security">
 
-- [Page Shield](/page-shield/) is not available for versioning and is only configurable under your Global Configuration.
+- [Client-side security](/client-side-security/) (formerly known as Page Shield) is not available for versioning and is only configurable under your Global Configuration.
 
 </Details>
 
@@ -90,7 +107,7 @@ Version Management does not currently support or have limited support for the fo
 
 <Details header="Security Insights">
 
-- [Security Insights](/security-center/security-insights/) are not shown when Zone Versioning is enabled and the first version is deployed to production.
+- [Security Insights](/security/security-insights/) are not shown when Zone Versioning is enabled and the first version is deployed to production.
 
 </Details>
 

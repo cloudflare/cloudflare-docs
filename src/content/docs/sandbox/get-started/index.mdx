@@ -1,0 +1,244 @@
+---
+title: Run a Linux command
+description: POST a command to your Worker and read stdout from Linux.
+pcx_content_type: get-started
+sidebar:
+  order: 2
+  label: Run a Linux command
+  group:
+    label: Get started
+products:
+  - sandbox
+  - containers
+  - workers
+  - durable-objects
+reviewed: 2026-09-21
+---
+
+import {
+	CliVariant,
+	CliVariants,
+	PackageManagers,
+	Render,
+	Steps,
+	TypeScriptExample,
+	WranglerConfig,
+} from "~/components";
+
+You will POST `uname -a` to a Worker and read stdout that contains `Linux`.
+
+## Prerequisites
+
+<Render file="prereqs" product="workers" />
+
+## Run a command in Linux
+
+<Steps>
+
+1. Create a Worker project:
+
+   <CliVariants>
+   <CliVariant cli="wrangler">
+
+   <PackageManagers
+   	type="create"
+   	pkg="cloudflare@latest"
+   	args={"sandbox-linux --category=hello-world --type=hello-world --lang=ts --no-deploy --no-git --no-agents"}
+   />
+
+   </CliVariant>
+   <CliVariant cli="cf">
+
+   ```sh
+   cf init sandbox-linux
+   ```
+
+   </CliVariant>
+   </CliVariants>
+
+2. Change into the project directory:
+
+   ```sh
+   cd sandbox-linux
+   ```
+
+3. Replace your Worker configuration so a Durable Object can start a container:
+
+   <WranglerConfig
+   	cfConfig={[
+   		'import { defineConfig, defineContainer, exports } from "cf/config";',
+   		'import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };',
+   		"",
+   		"const myContainer = defineContainer({",
+   		'\tname: "sandbox-linux-mycontainer",',
+   		'\tschedulingPolicy: "durable-object",',
+   		"});",
+   		"",
+   		"export default defineConfig({",
+   		"\tworker: {",
+   		'\t\tname: "sandbox-linux",',
+   		"\t\tentrypoint,",
+   		'\t\tcompatibilityDate: "$today",',
+   		"\t\tobservability: {",
+   		"\t\t\tenabled: true,",
+   		"\t\t},",
+   		"\t\texports: {",
+   		"\t\t\tMyContainer: exports.durableObject({",
+   		'\t\t\t\tstorage: "sqlite",',
+   		"\t\t\t\tcontainer: myContainer,",
+   		"\t\t\t}),",
+   		"\t\t},",
+   		"\t},",
+   		"\tcontainers: [myContainer],",
+   		"});",
+   	].join("\n")}
+   >
+
+   ```jsonc
+   {
+   	"$schema": "node_modules/wrangler/config-schema.json",
+   	"name": "sandbox-linux",
+   	"main": "src/index.ts",
+   	"compatibility_date": "$today",
+   	"observability": {
+   		"enabled": true,
+   	},
+   	"upload_source_maps": true,
+   	"containers": [
+   		{
+   			"class_name": "MyContainer",
+   			"scheduling_policy": "durable_object",
+   		},
+   	],
+   	"durable_objects": {
+   		"bindings": [
+   			{
+   				"class_name": "MyContainer",
+   				"name": "MY_CONTAINER",
+   			},
+   		],
+   	},
+   	"exports": {
+   		"MyContainer": {
+   			"type": "durable-object",
+   			"storage": "sqlite",
+   		},
+   	},
+   }
+   ```
+
+   </WranglerConfig>
+
+4. Replace `src/index.ts`. The Worker reads `argv` from the JSON body and runs it in Linux:
+
+   <TypeScriptExample filename="src/index.ts">
+
+   ```ts
+   import { DurableObject } from "cloudflare:workers";
+
+   export class MyContainer extends DurableObject<Env> {
+   	async exec(argv: string[]) {
+   		const container = this.ctx.container;
+   		if (!container) {
+   			throw new Error("No container is configured");
+   		}
+
+   		if (!container.running) {
+   			container.start({
+   				// Debian Trixie with Node.js 24
+   				image: "cloudflare/debian-trixie",
+   				// Keep the instance running so it can accept commands
+   				entrypoint: ["sleep", "infinity"],
+   				// Block commands in the sandbox from reaching the Internet
+   				enableInternet: false,
+   			});
+   		}
+
+   		const process = await container.exec(argv);
+   		const output = await process.output();
+   		return {
+   			stdout: new TextDecoder().decode(output.stdout),
+   			exitCode: output.exitCode,
+   		};
+   	}
+   }
+
+   export default {
+   	async fetch(
+   		request: Request,
+   		_env: Env,
+   		ctx: ExecutionContext,
+   	): Promise<Response> {
+   		const { argv } = (await request.json()) as { argv: string[] };
+   		const sandbox = ctx.exports.MyContainer.getByName("sandbox");
+   		return Response.json(await sandbox.exec(argv));
+   	},
+   };
+   ```
+
+   </TypeScriptExample>
+
+5. Generate types for your Worker and its `MyContainer` export:
+
+   <PackageManagers
+   	type="exec"
+   	pkg="wrangler"
+   	args="types"
+   	cfCommand="cf workers types"
+   />
+
+6. <CliVariants>
+   <CliVariant cli="wrangler">
+
+   Run `wrangler dev`:
+
+   <PackageManagers type="exec" pkg="wrangler" args="dev" />
+
+   `wrangler dev` runs the instance in [Docker](https://www.docker.com/) on your machine, so Docker must be running. Running `cloudflare/debian-trixie` locally needs Wrangler 4.141.0 or later.
+
+   </CliVariant>
+   <CliVariant cli="cf">
+
+   Run `cf dev`:
+
+   ```sh
+   cf dev
+   ```
+
+   `cf dev` runs the instance in [Docker](https://www.docker.com/) on your machine, so Docker must be running.
+
+   </CliVariant>
+   </CliVariants>
+
+7. <CliVariants>
+   <CliVariant cli="wrangler">
+
+   POST a command to the URL Wrangler prints. The default is `http://localhost:8787`:
+
+   ```sh
+   curl http://localhost:8787 --request POST --json '{"argv":["uname","-a"]}'
+   ```
+
+   </CliVariant>
+   <CliVariant cli="cf">
+
+   POST a command to the URL `cf dev` prints. The default is `http://localhost:5173`:
+
+   ```sh
+   curl http://localhost:5173 --request POST --json '{"argv":["uname","-a"]}'
+   ```
+
+   </CliVariant>
+   </CliVariants>
+
+</Steps>
+
+The JSON body includes `"exitCode":0`. `stdout` contains `Linux`. The Worker started a Linux container and ran the command you sent. When you deploy, each instance runs in its own virtual machine instead of in Docker.
+
+## Next steps
+
+- Run another process in the instance. Refer to [`exec()`](/containers/api/durable-object-container/#exec).
+- Deploy your Worker. Refer to [Deploy Containers](/containers/guides/deploy/). A deploy does not replace a running instance. Refer to [Sandbox lifetime](/sandbox/concepts/lifetime/#deploys-keep-instances-running).
+- Run JavaScript. Refer to [Run JavaScript](/sandbox/get-started/dynamic-workers/).
+- Use the [Durable Object container API](/containers/api/durable-object-container/) for `start()` and `exec()`.
+- Start a project from the [minimal sandbox template](https://github.com/cloudflare/sandbox-sdk/tree/main/examples/minimal). It adds a `Dockerfile`, a sandbox for each name in the URL, and file reads and writes with `@cloudflare/sandbox`.

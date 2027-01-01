@@ -1,21 +1,24 @@
 ---
 pcx_content_type: reference
 title: Pricing
+description: Pages Functions requests are billed as Cloudflare Workers requests across free and paid plans.
 sidebar:
   order: 12
+products:
+  - pages
 ---
 
 Requests to your Functions are billed as Cloudflare Workers requests. Workers plans and pricing can be found [in the Workers documentation](/workers/platform/pricing/).
 
 ## Paid Plans
 
-Requests to your Pages functions count towards your quota for Workers Paid plans, including requests from your Function to KV or Durable Object bindings.
+Requests to your Pages Functions count toward your Workers Paid plan request quota and CPU limits. Subrequests from a Function to bindings such as KV or Durable Objects do not count as additional Workers requests, though each bound service has its own usage quotas and pricing.
 
-Pages supports the [Standard usage model](/workers/platform/pricing/#example-pricing-standard-usage-model).
+Pages supports the [Workers Standard usage model](/workers/platform/pricing/#workers).
 
 :::note
 
-Workers Enterprise accounts are billed based on the usage model specified in their contract. To switch to the Standard usage model, reach out to your Customer Success Manager (CSM). Some Workers Enterprise customers maintain the ability to [change usage models](/workers/platform/pricing/#how-to-switch-usage-models).
+Workers Enterprise accounts are billed based on the usage model specified in their contract. To switch to the Standard usage model, reach out to your account team. Some Workers Enterprise customers maintain the ability to [change usage models](/workers/platform/pricing/#how-to-switch-usage-models).
 
 :::
 

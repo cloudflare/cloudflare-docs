@@ -1,0 +1,274 @@
+---
+title: Observability
+pcx_content_type: reference
+description: Monitor tunnel health, connectors, and connection status.
+products:
+  - tunnel
+tags:
+  - Logging
+sidebar:
+  order: 9
+---
+
+import {
+	AvailableNotifications,
+	DashButton,
+	Details,
+	Render,
+	TabItem,
+	Tabs,
+} from "~/components";
+
+Cloudflare Tunnel exposes logs, metrics, and diagnostic tools to help you monitor tunnel health and resolve issues.
+
+## Tunnel health
+
+You can check your tunnel connection status in the [Cloudflare dashboard](https://dash.cloudflare.com/) by going to **Networking** > **Tunnels**, by running `cf tunnels list --tun-types cfd_tunnel --is-deleted false` with the [Cloudflare CLI](/cf/), or by running `cloudflared tunnel list`. To filter by health with `cf`, add `--status healthy`, `--status degraded`, `--status down`, or `--status inactive`. To list a tunnel's active connections, run `cf tunnels connections list --tunnel-id <TUNNEL_ID>`.
+
+<DashButton url="/?to=/:account/tunnels" />
+
+<Render file="tunnel/tunnel-status" product="cloudflare-one" />
+
+:::note[Tunnel status scope]
+The tunnel status only reflects the connection between `cloudflared` and the Cloudflare network. It does not indicate whether `cloudflared` can reach your internal services. A tunnel can appear **Healthy** while users are unable to connect to an application.
+:::
+
+### Notifications
+
+Administrators can receive alerts when tunnels change health or deployment status. Notifications can be delivered by email, webhook, or third-party services.
+
+To configure tunnel notifications, refer to [Create a notification](/notifications/get-started/#create-an-alert).
+
+<AvailableNotifications product="Tunnel" />
+
+## Logs
+
+Tunnel logs record all activity between `cloudflared` and the Cloudflare global network, and all activity between `cloudflared` and your origin server.
+
+### Server-side logs
+
+<Render
+	file="tunnel/logs/view-logs-on-server"
+	product="cloudflare-one"
+	params={{
+		loglevelURL: "/tunnel/reference/run-parameters/#loglevel",
+		logfileURL: "/tunnel/reference/run-parameters/#logfile",
+		runParametersURL:
+			"/tunnel/reference/run-parameters/#add-run-parameters-to-tunnel-service",
+	}}
+/>
+
+### Remote log streaming
+
+You can stream real-time logs from a running tunnel without SSH access to the server.
+
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Dashboard">
+
+<Render file="tunnel/logs/view-logs-dashboard" product="cloudflare-one" />
+
+</TabItem>
+<TabItem label="Cloudflare CLI">
+
+The [Cloudflare CLI (`cf`)](/cf/) runs `cloudflared tail` for you with your `cf` sign-in, so you do not need to authenticate `cloudflared`. If `cloudflared` is not installed, `cf` offers to download it.
+
+1. [Install `cf` and sign in](/cf/get-started/).
+
+2. Stream logs for a specific tunnel:
+
+   ```sh
+   cf tunnels tail <TUNNEL_ID>
+   ```
+
+3. If you are running multiple [replicas](/tunnel/configuration/#replicas-and-high-availability), you can specify which replica to stream logs from:
+
+   ```sh
+   cf tunnels tail <TUNNEL_ID> --connector-id <CONNECTOR_ID>
+   ```
+
+   To find the replica's connector ID, run `cf tunnels connections list --tunnel-id <TUNNEL_ID>`.
+
+4. To filter the logs, use the following flags:
+
+   | Flag       | Values                                                   |
+   | ---------- | -------------------------------------------------------- |
+   | `--event`  | `cloudflared`, `http`, `tcp`, or `udp`. Can be repeated. |
+   | `--level`  | `debug`, `info`, `warn`, or `error`.                     |
+   | `--sample` | A fraction greater than `0.0` and no greater than `1.0`. |
+
+   For example, to stream only HTTP errors:
+
+   ```sh
+   cf tunnels tail <TUNNEL_ID> --event http --level error
+   ```
+
+</TabItem>
+<TabItem label="cloudflared">
+
+<Render file="tunnel/logs/view-logs-cli" product="cloudflare-one" />
+
+3. If you are running multiple [replicas](/tunnel/configuration/#replicas-and-high-availability), you can specify which replica to stream logs from:
+   ```sh
+   cloudflared tail --connector-id <REPLICA ID> <UUID>
+   ```
+   To find the replica ID, go to **Networking** > **Tunnels** and select your tunnel. All active replicas appear in the **Connectors** list on the tunnel overview page. The replica ID is the **Connector ID**.
+
+<Details header="Log filtering options">
+	<Render
+		file="tunnel/logs/filter-logs"
+		product="cloudflare-one"
+		params={{
+			loglevelURL:
+				"/cloudflare-one/networks/connectors/cloudflare-tunnel/configure-tunnels/run-parameters/#loglevel",
+		}}
+	/>
+</Details>
+
+</TabItem>
+</Tabs>
+
+### Network session logs
+
+<Render
+	file="tunnel/logs/network-session-logs"
+	product="cloudflare-one"
+	params={{
+		tailURL: "#remote-log-streaming",
+	}}
+/>
+
+## Metrics
+
+<Render file="tunnel/metrics/intro" product="cloudflare-one" />
+
+### Default metrics server address
+
+<Render
+	file="tunnel/metrics/default-address"
+	product="cloudflare-one"
+	params={{
+		logsURL: "#server-side-logs",
+	}}
+/>
+
+### Configure a custom address
+
+<Render
+	file="tunnel/metrics/configure-address"
+	product="cloudflare-one"
+	params={{
+		updateRunParametersURL:
+			"/tunnel/reference/run-parameters/#add-run-parameters-to-tunnel-service",
+		grafanaTutorialURL: "/tunnel/tutorials/grafana/",
+	}}
+/>
+
+<Details header="cloudflared metrics">
+
+<Render file="tunnel/metrics/cloudflared" product="cloudflare-one" />
+
+</Details>
+
+<Details header="Prometheus metrics">
+
+<Render file="tunnel/metrics/prometheus" product="cloudflare-one" />
+
+</Details>
+
+<Details header="Go runtime metrics">
+
+<Render file="tunnel/metrics/go-runtime" product="cloudflare-one" />
+
+</Details>
+
+## Diagnostic logs
+
+Cloudflare Tunnel generates diagnostic reports that collect data from a single `cloudflared` instance running on the local machine. This requires `cloudflared` version 2024.12.2 or later.
+
+### Generate diagnostics
+
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Cloudflare CLI">
+
+1. (Linux only) To include network diagnostics in the logs, allow the `cloudflared` user to create RAW and PACKET sockets without root permissions:
+
+   ```sh
+   sudo setcap cap_net_raw+ep /usr/bin/traceroute
+   ```
+
+   If you do not set `cap_net_raw`, then traceroute data will be unavailable.
+
+2. Get diagnostic logs:
+
+   ```sh
+   cf tunnels diag
+   ```
+
+   If multiple instances of `cloudflared` are running on the same host, specify the [metrics server IP and port](#configure-a-custom-address) for the instance you want to diagnose. For example:
+
+   ```sh
+   cf tunnels diag --metrics 127.0.0.1:20241
+   ```
+
+   To collect logs from a Docker container or Kubernetes pod, add `--diag-container-id <CONTAINER>` or `--diag-pod-id <POD>`. To leave out a section of the report, add `--no-diag-logs`, `--no-diag-metrics`, `--no-diag-network`, `--no-diag-runtime`, or `--no-diag-system`.
+
+This command will output the status of each diagnostic task and place a `cloudflared-diag-YYYY-MM-DDThh-mm-ss.zip` file in your working directory.
+
+To check whether a local `cloudflared` instance is ready to serve traffic, query its `/ready` endpoint:
+
+```sh
+cf tunnels ready --metrics 127.0.0.1:20241
+```
+
+</TabItem>
+<TabItem label="cloudflared">
+
+<Render
+	file="tunnel/diagnostics/host-environment"
+	product="cloudflare-one"
+	params={{
+		metricsURL: "#configure-a-custom-address",
+	}}
+/>
+
+</TabItem>
+</Tabs>
+
+<Details header="Docker diagnostics">
+
+<Render
+	file="tunnel/diagnostics/docker"
+	product="cloudflare-one"
+	params={{
+		metricsURL: "#metrics",
+		defaultMetricsURL: "#default-metrics-server-address",
+	}}
+/>
+
+</Details>
+
+<Details header="Kubernetes diagnostics">
+
+<Render
+	file="tunnel/diagnostics/kubernetes"
+	product="cloudflare-one"
+	params={{
+		metricsURL: "#metrics",
+		defaultMetricsURL: "#default-metrics-server-address",
+	}}
+/>
+
+</Details>
+
+### Diagnostic file contents
+
+<Render
+	file="tunnel/diagnostics/tunnel-diag-file"
+	product="cloudflare-one"
+	params={{
+		runParametersURL: "/tunnel/reference/run-parameters/",
+		logsURL: "#logs",
+		metricsURL: "#metrics",
+		loglevelURL: "#server-side-logs",
+	}}
+/>

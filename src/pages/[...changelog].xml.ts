@@ -1,42 +1,68 @@
+/**
+ * Per-product changelog RSS — one feed per docs page tagged
+ * `pcx_content_type: changelog` that has a `release_notes_file_name`.
+ * Served at `/<docs-page-id>/index.xml`, which is exactly where the
+ * <RSSButton /> rendered by ProductReleaseNotes points.
+ *
+ * CF source: cloudflare-docs/src/pages/[...changelog].xml.ts
+ *
+ * Faithful port with two adaptations to this app's conventions:
+ *   - Site origin comes from `virtual:nimbus/config` (`config.site`) — the
+ *     same source the llms.txt routes use — rather than `context.site`.
+ *   - Not in upstream: entries with `deprecated: true` get a " (Deprecated)"
+ *     suffix on their RSS item title.
+ */
 import rss from "@astrojs/rss";
 import { getCollection, getEntry } from "astro:content";
 import type { APIRoute } from "astro";
-import { marked, type Token } from "marked";
 import { slug } from "github-slugger";
+import { config } from "virtual:nimbus/config";
 import { entryToString } from "~/util/container";
-import { toRSSHtml } from "~/util/rss-html";
+import { digestData, linkedReleaseNotesDocs } from "~/util/incremental-cache";
+import { renderMarkdown } from "~/util/markdown";
+import {
+	absolutizeUrls,
+	atomSelfLink,
+	dropDarkImages,
+	dropScripts,
+} from "~/util/rss";
+
+export const prerender = true;
 
 export async function getStaticPaths() {
-	const releaseNotes = await getCollection("docs", (entry) => {
-		return (
-			entry.data.pcx_content_type === "changelog" &&
-			entry.data.release_notes_file_name
-		);
-	});
+	const [docs, allReleaseNotes] = await Promise.all([
+		getCollection("docs"),
+		getCollection("release-notes"),
+	]);
+	const docsById = new Map(docs.map((entry) => [entry.id, entry]));
+	const releaseNotesById = new Map(
+		allReleaseNotes.map((entry) => [entry.id, entry]),
+	);
 
-	return releaseNotes.map((entry) => {
-		return {
-			params: {
-				changelog: entry.id + `/index`,
-			},
-			props: {
-				entry,
-			},
-		};
-	});
+	return docs
+		.filter(
+			(entry) =>
+				entry.data.pcx_content_type === "changelog" &&
+				Boolean(entry.data.release_notes_file_name),
+		)
+		.map((entry) => {
+			const matching = (entry.data.release_notes_file_name ?? [])
+				.map((id) => releaseNotesById.get(id))
+				.filter((rn): rn is NonNullable<typeof rn> => rn !== undefined);
+			const linkedDocs = linkedReleaseNotesDocs(matching, docsById);
+			return {
+				params: {
+					changelog: entry.id + `/index`,
+				},
+				props: {
+					entry,
+				},
+				cacheKey: digestData([entry, ...matching, ...linkedDocs]),
+			};
+		});
 }
 
 export const GET: APIRoute = async (context) => {
-	function walkTokens(token: Token) {
-		if (token.type === "image" || token.type === "link") {
-			if (token.href.startsWith("/")) {
-				token.href = context.site + token.href.slice(1);
-			}
-		}
-	}
-
-	marked.use({ walkTokens });
-
 	const entry = context.props.entry;
 
 	if (!entry.data.release_notes_file_name) {
@@ -96,6 +122,7 @@ export const GET: APIRoute = async (context) => {
 					date: entry.publish_date,
 					description,
 					title,
+					deprecated: entry.deprecated,
 				};
 			});
 		}),
@@ -107,7 +134,7 @@ export const GET: APIRoute = async (context) => {
 
 	const rssName = releaseNotes[0].data.productName;
 
-	const site = new URL(context.site ?? "");
+	const site = new URL(config.site);
 	site.pathname = entry.id.concat("/");
 
 	return rss({
@@ -115,12 +142,14 @@ export const GET: APIRoute = async (context) => {
 		description: `Updates to ${rssName}`,
 		site,
 		trailingSlash: false,
+		...atomSelfLink(`/${entry.id}/index.xml`),
 		items: entries.map((entry) => {
 			return {
-				title: `${entry.product} - ${entry.title ?? entry.date}`,
-				description: marked.parse(entry.description ?? "", {
-					async: false,
-				}) as string,
+				title: `${entry.product} - ${entry.title ?? entry.date}${entry.deprecated ? " (Deprecated)" : ""}`,
+				description: absolutizeUrls(
+					renderMarkdown(entry.description ?? ""),
+					site.href,
+				),
 				pubDate: new Date(entry.date),
 				link: entry.link,
 			};

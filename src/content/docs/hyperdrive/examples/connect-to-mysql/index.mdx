@@ -1,18 +1,19 @@
 ---
-
 pcx_content_type: example
 title: Connect to MySQL
+description: Use Hyperdrive to connect to MySQL and MySQL-compatible databases from Cloudflare Workers.
 hideChildren: false
 sidebar:
   order: 2
-  badge:
-    text: Beta
   group:
     hideIndex: false
 reviewed: 2025-04-25
+products:
+  - hyperdrive
+  - workers
 ---
 
-import { TabItem, Tabs, Render, WranglerConfig } from "~/components";
+import { CliVariant, CliVariants, Render } from "~/components";
 
 Hyperdrive supports MySQL and MySQL-compatible databases, [popular drivers](#supported-drivers), and Object Relational Mapper (ORM) libraries that use those drivers.
 
@@ -24,16 +25,37 @@ New to Hyperdrive? Refer to the [Get started guide](/hyperdrive/get-started/) to
 
 :::
 
-To create a Hyperdrive that connects to an existing MySQL database, use the [Wrangler](/workers/wrangler/install-and-update/) CLI or the [Cloudflare dashboard](https://dash.cloudflare.com/?to=/:account/workers/hyperdrive).
+To create a Hyperdrive that connects to an existing MySQL database, use the [Cloudflare CLI (`cf`)](/cf/), [Wrangler](/workers/wrangler/install-and-update/), or the [Cloudflare dashboard](https://dash.cloudflare.com/?to=/:account/workers/hyperdrive).
 
-When using Wrangler, replace the placeholder value provided to `--connection-string` with the connection string for your database:
+<CliVariants>
+<CliVariant cli="wrangler">
+
+Replace the placeholder value provided to `--connection-string` with the connection string for your database:
 
 ```sh
-# wrangler v3.11 and above required
 npx wrangler hyperdrive create my-first-hyperdrive --connection-string="mysql://user:password@database.host.example.com:3306/databasenamehere"
 ```
 
-The command above will output the ID of your Hyperdrive, which you will need to set in the [Wrangler configuration file](/workers/wrangler/configuration/) for your Workers project:
+</CliVariant>
+<CliVariant cli="cf">
+
+Run `cf hyperdrive create` with your database connection details:
+
+```sh
+cf hyperdrive create \
+  --name my-first-hyperdrive \
+  --origin-scheme mysql \
+  --origin-host database.host.example.com \
+  --origin-port 3306 \
+  --origin-database databasenamehere \
+  --origin-user user \
+  --origin-password password
+```
+
+</CliVariant>
+</CliVariants>
+
+The command outputs the `id` of your Hyperdrive configuration. Add it to your Worker configuration file:
 
 <Render file="hyperdrive-node-compatibility-requirement" product="hyperdrive" />
 
@@ -48,7 +70,7 @@ Hyperdrive uses Workers [TCP socket support](/workers/runtime-apis/tcp-sockets/#
 | Driver                   | Documentation                                                    | Minimum Version Required | Notes                                                                                                                                                                                             |
 | ------------------------ | ---------------------------------------------------------------- | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | mysql2 (**recommended**) | [mysql2 documentation](https://github.com/sidorares/node-mysql2) | `mysql2@3.13.0`          | Supported in both Workers & Pages. Using the Promise API is recommended.                                                                                                                          |
-| mysql                    | [mysql documentation](https://github.com/mysqljs/mysql)          | `mysql@2.18.0`           | Requires `compatibility_flags = ["nodejs_compat"]` and `compatibility_date = "2024-09-23"` - refer to [Node.js compatibility](/workers/runtime-apis/nodejs). Requires wrangler `3.78.7` or later. |
+| mysql                    | [mysql documentation](https://github.com/mysqljs/mysql)          | `mysql@2.18.0`           | Requires `nodejs_compat` and a compatibility date of `2024-09-23` or later — refer to [Node.js compatibility](/workers/runtime-apis/nodejs/). |
 | Drizzle                  | [Drizzle documentation](https://orm.drizzle.team/)               | Requires `mysql2@3.13.0` |                                                                                                                                                                                                   |
 | Kysely                   | [Kysely documentation](https://kysely.dev/)                      | Requires `mysql2@3.13.0` |                                                                                                                                                                                                   |
 
@@ -60,25 +82,32 @@ Other drivers and ORMs not listed may also be supported: this list is not exhaus
 
 [Node.js compatibility](/workers/runtime-apis/nodejs/) is required for database drivers, including mysql and mysql2, and needs to be configured for your Workers project.
 
+<CliVariants>
+<CliVariant cli="wrangler">
+
 <Render file="nodejs_compat" product="workers" />
+
+</CliVariant>
+<CliVariant cli="cf">
+
+Projects with a `compatibilityDate` of `2026-08-04` or later (including new projects created with `cf init`) enable `nodejs_compat` and `nodejs_compat_v2` by default. For earlier compatibility dates, add `compatibilityFlags: ["nodejs_compat"]` to `worker` in [`cloudflare.config.ts`](/cf/projects/cloudflare-config/).
+
+</CliVariant>
+</CliVariants>
 
 ## Supported TLS (SSL) modes
 
 Hyperdrive supports the following MySQL TLS/SSL connection modes when connecting to your origin database:
 
-| Mode              | Supported                       | Details                                                                                                            |
-| ----------------- | ------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| `DISABLED`        | No                              | Hyperdrive does not support insecure plain text connections.                                                       |
-| `PREFERRED`       | No (use `required`)             | Hyperdrive will always use TLS.                                                                                    |
-| `REQUIRED`        | Yes (default)                   | TLS is required, and server certificates are validated (based on WebPKI).                                          |
-| `VERIFY_CA`       | Not currently supported in beta | Verifies the server's TLS certificate is signed by a root CA on the client.                                        |
-| `VERIFY_IDENTITY` | Not currently supported in beta | Identical to `VERIFY_CA`, but also requires that the database hostname matches the certificate's Common Name (CN). |
+| Mode              | Supported           | Details                                                                                                                                                        |
+| ----------------- | ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `DISABLED`        | No                  | Hyperdrive does not support insecure plain text connections.                                                                                                   |
+| `PREFERRED`       | No (use `REQUIRED`) | Hyperdrive will always use TLS.                                                                                                                                |
+| `REQUIRED`        | Yes (default)       | TLS is required, and server certificates are validated (based on WebPKI).                                                                                      |
+| `VERIFY_CA`       | Yes                 | Verifies the server's TLS certificate is signed by a root CA on the client.                                                                                    |
+| `VERIFY_IDENTITY` | Yes                 | In addition to `VERIFY_CA` checks, Hyperdrive requires the database hostname to match a Subject Alternative Name (SAN) or Common Name (CN) on the certificate. |
 
-:::note
-
-Hyperdrive does not currently support `VERIFY_CA` or `VERIFY_IDENTITY` for MySQL (beta).
-
-:::
+Refer to [SSL/TLS certificates](/hyperdrive/configuration/tls-ssl-certificates-for-hyperdrive/) documentation for details on how to configure `VERIFY_CA` or `VERIFY_IDENTITY` TLS (SSL) modes for Hyperdrive.
 
 ## Driver examples
 

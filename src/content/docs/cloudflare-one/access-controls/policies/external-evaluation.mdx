@@ -1,8 +1,14 @@
 ---
 pcx_content_type: how-to
+description: External Evaluation rules in Access.
+products:
+  - cloudflare-one
 title: External Evaluation rules
 sidebar:
   order: 4
+tags:
+- JavaScript
+- JSON web token (JWT)
 ---
 
 import { GlossaryTooltip, Example, WranglerConfig, DashButton } from "~/components";
@@ -67,6 +73,7 @@ You can set up External Evaluation rules using any API service, but to get start
      "workers_dev": true,
      "compatibility_date": "$today",
      "main": "index.js",
+     "upload_source_maps": true,
      "kv_namespaces": [
        {
          "binding": "KV",
@@ -114,7 +121,7 @@ Other key formats (such as DSA) are not supported at this time.
 
 ### 4. Create an External Evaluation rule
 
-1. In [Cloudflare One](https://one.dash.cloudflare.com/), go to **Access controls** > **Policies**.
+1. In the [Cloudflare dashboard](https://dash.cloudflare.com/), go to **Zero Trust** > **Access controls** > **Policies**.
 
 2. Edit an existing policy or select **Add a policy**.
 
@@ -130,7 +137,7 @@ Other key formats (such as DSA) are not supported at this time.
 
 6. In the **Policies** tab, add the policy that contains the External Evaluation rule.
 
-7. Select **Save application**.
+7. Select **Save**.
 
 When a user logs in to your application, Access will now check their email, device, location, and other identity-based data against your business logic.
 
@@ -155,7 +162,7 @@ To debug your External Evaluation rule:
 4. Next, start a session to output realtime logs from your Worker.
 
    ```sh
-   wrangler tail -f pretty
+   wrangler tail --format pretty
    ```
 
 5. Log in to your Access application.

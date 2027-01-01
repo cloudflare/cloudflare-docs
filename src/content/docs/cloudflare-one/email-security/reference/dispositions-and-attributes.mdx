@@ -1,6 +1,9 @@
 ---
 title: Dispositions and attributes
 pcx_content_type: reference
+description: Reference information for Dispositions and attributes in Email Security.
+products:
+  - cloudflare-one
 sidebar:
   order: 2
 ---
@@ -17,7 +20,7 @@ Detection is the process Email security does to identify what threat an email ma
 
 Any traffic that flows through Email security is given a final disposition, which represents our evaluation of that specific message. Each message will receive only one disposition header, so your organization can take clear and specific actions on different message types.
 
-You can use disposition values when [setting up auto-moves](/cloudflare-one/email-security/settings/auto-moves/).
+You can use disposition values when [setting up auto-moves](/cloudflare-one/email-security/settings/detection-settings/auto-moves/).
 
 ### Available values
 
@@ -27,6 +30,10 @@ The following disposition values follow an order of maliciousness:
 	file="email-security/dispositions-and-attributes"
 	product="cloudflare-one"
 />
+
+:::note[Clean messages]
+Traffic that does not match any of these patterns is assessed as clean. In PhishNet [Cloudy summaries](/cloudflare-one/email-security/settings/submission-settings/phishnet-365/#cloudy-summaries), a clean assessment appears as a "Clean" verdict.
+:::
 
 ### Header structure
 

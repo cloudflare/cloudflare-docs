@@ -1,14 +1,26 @@
 ---
 title: Rate limiting best practices
 pcx_content_type: configuration
+description: Typical rate limiting configurations for login protection, API abuse, and more.
+products:
+  - rate-limiting
 sidebar:
   order: 21
   label: Best practices
+tags:
+  - GraphQL
+  - Account takeover
+  - Authentication
+  - Scraping
 ---
 
 import { Render } from "~/components";
 
 The following sections cover typical rate limiting configurations for common use cases. You can combine the provided example rules and adjust them to your own scenario.
+
+:::caution[Path matching and URL normalization]
+Path-based examples on this page assume that Cloudflare and your origin application interpret request paths consistently. Origin servers and frameworks may normalize or decode paths differently. As a result, alternative path representations could reach the same endpoint without matching the rule. Review your [URL normalization settings](/rules/normalization/) and test all path representations accepted by your application.
+:::
 
 The main use cases for rate limiting are the following:
 
@@ -30,17 +42,20 @@ A common use case is to limit the rate of requests performed by individual user 
 
 ### Limit reuse of a single `cf_clearance` cookie
 
-After a visitor successfully passes a Managed Challenge, Cloudflare issues a `cf_clearance` cookie to identify them as verified. However, malicious actors may attempt to reuse or share a single valid `cf_clearance` value across multiple requests or devices to bypass additional challenges.
+After a visitor successfully passes a Managed Challenge, Cloudflare issues a `cf_clearance` cookie to identify them as verified. However, malicious actors may attempt to reuse or share a single valid clearance identity across multiple requests or devices to bypass additional challenges.
 
-This rate limiting rule helps mitigate such abuse by restricting how many requests can be made with the same `cf_clearance` value within a defined period. Legitimate human users will remain unaffected, while automated or replayed requests using a single clearance token will be blocked once the threshold is exceeded.
+This rate limiting rule helps mitigate such abuse by restricting how many requests can be made with the same **Clearance UUID** within a defined period. The UUID remains stable when Cloudflare refreshes the encrypted cookie value, so JavaScript Detections and Precursor updates do not reset the request counter.
 
 | Setting                  | Value                                  |
 | ------------------------ | -------------------------------------- |
 | Matching criteria        | URI Path equals `/checkout`            |
 | Expression               | `http.request.uri.path eq "/checkout"` |
-| Counting characteristics | Cookie (`cf_clearance`)                |
+| Counting characteristics | Clearance UUID                         |
+| Counting expression      | `http.request.clearance.uuid ne ""`    |
 | Rate (Requests / Period) | 100 requests / 10 minutes              |
 | Action                   | Block                                  |
+
+Requests without a valid clearance cookie are excluded from this counter. To rate limit those requests, create a separate rule using another characteristic, such as **IP**.
 
 ### Allow specific IP addresses or ASNs
 
@@ -145,6 +160,40 @@ For example, rule #3 computes the rate considering `POST` requests to `/login` t
 
 Login endpoints are also commonly protected against the [use of exposed credentials](/waf/managed-rules/check-for-exposed-credentials/) and [bot abuse](/bots/).
 :::
+
+### Protect OTP and verification endpoints
+
+One-time password (OTP) and verification endpoints (such as `/api/otp/validate` or `/account/verify`) are frequent targets for brute force attacks. These endpoints are particularly sensitive because attackers attempt large volumes of requests with different codes to guess a valid OTP.
+
+When configuring rate limiting for these endpoints, follow these guidelines:
+
+- **Match the exact URI path**: The rule expression must match the path that receives attack traffic. Verify the path in analytics before creating the rule. A rule targeting `/validate/otp` will not match requests to `/api/otp/validate`.
+- **Use response-based counting**: Count only requests that return error responses (such as `401` or `403`) to avoid rate limiting legitimate users who submit valid codes.
+- **Scope geographic restrictions appropriately**: If you restrict by country, verify that attack traffic originates from all the countries you observe in analytics, not just one.
+
+The following example rule protects an OTP validation endpoint by counting only failed attempts:
+
+| Setting                  | Value                                                                                                                |
+| ------------------------ | -------------------------------------------------------------------------------------------------------------------- |
+| Matching criteria        | URI Path equals `/api/otp/validate` and Request Method equals `POST`                                                 |
+| Expression               | `http.request.uri.path eq "/api/otp/validate" and http.request.method eq "POST"`                                     |
+| Counting characteristics | IP                                                                                                                   |
+| Increment counter when   | URI Path equals `/api/otp/validate` and Request Method equals `POST` and Response Status Code is in (401, 403)       |
+| Counting expression      | `http.request.uri.path eq "/api/otp/validate" and http.request.method eq "POST" and http.response.code in {401 403}` |
+| Rate (Requests / Period) | 5 requests / 1 minute                                                                                                |
+| Action                   | Block for 10 minutes                                                                                                 |
+
+_The above example rule requires a Business plan or higher._
+
+If your OTP endpoint returns `200` for both valid and invalid codes (with the result in the response body), use request-based counting with a lower threshold instead:
+
+| Setting                  | Value                                                                            |
+| ------------------------ | -------------------------------------------------------------------------------- |
+| Matching criteria        | URI Path equals `/api/otp/validate` and Request Method equals `POST`             |
+| Expression               | `http.request.uri.path eq "/api/otp/validate" and http.request.method eq "POST"` |
+| Counting characteristics | IP                                                                               |
+| Rate (Requests / Period) | 10 requests / 1 minute                                                           |
+| Action                   | Managed Challenge                                                                |
 
 ## Limiting the number of operations
 
@@ -252,8 +301,8 @@ In this situation, you could configure a rule similar to the following:
 | Matching criteria        | Hostname equals `example.com`         |
 | Expression               | `http.host eq "example.com"`          |
 | Counting characteristics | IP                                    |
-| Increment counter when   | Response Status Code is in (401, 403) |
-| Counting expression      | `http.response.code in {401 403}`     |
+| Increment counter when   | Response Status Code is in (403, 404) |
+| Counting expression      | `http.response.code in {403 404}`     |
 | Rate (Requests / Period) | 5 requests / 3 minutes                |
 | Action                   | Managed Challenge                     |
 

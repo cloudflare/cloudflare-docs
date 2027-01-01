@@ -1,0 +1,265 @@
+---
+/**
+ * ApiExample — one operation's request, in every sample language, and its
+ * response, from the API reference, as code blocks in the guide. The page's
+ * Markdown spells it out whole.
+ *
+ *   <ApiExample coordinate="api:getDailyForecast" response={["location.name", "days.date"]} />
+ *   <ApiExample coordinate="api:createSubscription" samples={["curl"]} response={false} />
+ *
+ * `samples` shows only the named languages, in that order; without it every
+ * language shows, under tabs that share the reader's language with the API
+ * reference. `response` keeps only the named paths; `response={false}` shows
+ * the request alone. A response over PEEK_OVER lines shows its first
+ * PEEK_LINES until the reader opens it.
+ */
+import {
+	exampleResponse,
+	exampleSamples,
+	getApiCoordinate,
+	highlightedResponse,
+	operationOf,
+} from "@cloudflare/nimbus-docs/runtime";
+
+interface Props {
+	coordinate: string;
+	samples?: string[];
+	response?: string[] | false;
+}
+
+const PEEK_LINES = 10;
+const PEEK_OVER = 20;
+
+const operation = operationOf(
+	await getApiCoordinate(Astro, Astro.props.coordinate),
+);
+const samples = exampleSamples(operation, Astro.props.samples);
+const response = exampleResponse(operation, Astro.props.response);
+const responseHtml = response && (await highlightedResponse(response));
+const lines = response ? response.source.split("\n").length : 0;
+const peeks = lines > PEEK_OVER;
+---
+
+<div class="nb-api-example">
+	{operation.deprecated && (
+		<p class="nb-ax-note">{operation.title} is deprecated.</p>
+	)}
+	{samples.length > 1 ? (
+		<div data-nb-api-example-langs>
+			<div role="tablist" aria-label="Code sample" class="nb-ax-tabs">
+				{samples.map((sample, i) => (
+					<button
+						type="button"
+						role="tab"
+						class="nb-ax-tab"
+						data-nb-ax-tab
+						data-nb-ax-lang={sample.lang.toLowerCase()}
+						aria-selected={i === 0 ? "true" : "false"}
+						tabindex={i === 0 ? 0 : -1}
+					>
+						{sample.label}
+					</button>
+				))}
+			</div>
+			{samples.map((sample, i) => (
+				<div
+					role="tabpanel"
+					data-nb-ax-panel
+					aria-label={`${sample.label} request`}
+					hidden={i !== 0}
+				>
+					<Fragment set:html={sample.highlightedHtml} />
+				</div>
+			))}
+		</div>
+	) : (
+		samples[0] && <Fragment set:html={samples[0].highlightedHtml} />
+	)}
+	{response && (
+		<div
+			class="nb-ax-response"
+			data-nb-ax-peek={peeks ? "" : undefined}
+			data-open={peeks ? "false" : undefined}
+			style={peeks ? `--nb-ax-peek-lines: ${PEEK_LINES}` : undefined}
+		>
+			<div class="nb-ax-box">
+				<div class="nb-ax-title">{response.status} response</div>
+				<Fragment set:html={responseHtml} />
+				{peeks && <div class="nb-ax-fade" aria-hidden="true"></div>}
+			</div>
+			{peeks && (
+				<button
+					type="button"
+					class="nb-ax-more"
+					data-nb-ax-more
+					aria-expanded="false"
+				>
+					<span class="nb-ax-closed">Show all {lines} lines</span>
+					<span class="nb-ax-opened">Show less</span>
+					<svg viewBox="0 0 256 256" aria-hidden="true" class="nb-ax-chevron">
+						<path
+							fill="currentColor"
+							d="m213.66 101.66-80 80a8 8 0 0 1-11.32 0l-80-80a8 8 0 0 1 11.32-11.32L128 164.69l74.34-74.35a8 8 0 0 1 11.32 11.32"
+						/>
+					</svg>
+				</button>
+			)}
+		</div>
+	)}
+</div>
+
+<style>
+	.nb-api-example {
+		margin: 1rem 0;
+		direction: ltr;
+	}
+	.nb-api-example :global(.nb-code-figure) {
+		margin: 0;
+	}
+	.nb-ax-note {
+		margin: 0;
+		color: var(--nb-muted-foreground);
+		font-size: 0.875rem;
+	}
+	.nb-api-example > :global(* + *),
+	.nb-api-example [data-nb-ax-panel] {
+		margin-top: 0.75rem;
+	}
+	.nb-api-example [data-nb-ax-panel][hidden] {
+		display: none;
+	}
+
+	.nb-ax-tabs {
+		display: flex;
+		overflow-x: auto;
+		border-bottom: 1px solid var(--nb-border);
+		scrollbar-width: none;
+	}
+	.nb-ax-tab {
+		flex-shrink: 0;
+		margin: 0 0 -1px;
+		padding: 0.5rem 1rem;
+		border: 0;
+		border-bottom: 2px solid transparent;
+		background: none;
+		color: var(--nb-muted-foreground);
+		font: inherit;
+		font-size: 0.875rem;
+		font-weight: 500;
+		line-height: 1.5rem;
+		white-space: nowrap;
+		cursor: pointer;
+		transition: color 0.15s ease;
+	}
+	.nb-ax-tab:hover,
+	.nb-ax-tab[aria-selected="true"] {
+		color: var(--nb-foreground);
+	}
+	.nb-ax-tab[aria-selected="true"] {
+		border-bottom-color: var(--nb-brand, var(--nb-foreground));
+	}
+	.nb-ax-tab:focus-visible {
+		outline: 2px solid var(--nb-ring, var(--nb-foreground));
+		outline-offset: -2px;
+		border-radius: 0.25rem;
+	}
+
+	.nb-ax-response {
+		position: relative;
+	}
+	.nb-ax-box {
+		position: relative;
+		overflow: hidden;
+		border: 1px solid var(--nb-border);
+		border-radius: var(--nb-radius);
+		background: var(--nb-card);
+	}
+	.nb-api-example .nb-ax-box :global(.nb-code-figure) {
+		border: 0;
+		border-radius: 0;
+	}
+	.nb-api-example .nb-ax-box :global(.nb-code-figure[data-nb-lang])::before {
+		display: none;
+	}
+	.nb-ax-title {
+		padding: 0.5rem 0.75rem;
+		border-bottom: 1px solid var(--nb-border);
+		background: color-mix(in oklch, var(--nb-muted) 50%, transparent);
+		color: var(--nb-foreground);
+		font-family: var(--nb-font-mono);
+		font-size: 0.75rem;
+		font-weight: 500;
+		line-height: 1.25rem;
+	}
+
+	[data-nb-ax-peek][data-open="false"] .nb-ax-box :global(pre) {
+		max-height: calc(var(--nb-ax-peek-lines) * 1lh + 0.75rem);
+		overflow-y: hidden;
+	}
+	.nb-ax-fade {
+		position: absolute;
+		inset: auto 0 0;
+		height: 5rem;
+		background: linear-gradient(to bottom, transparent, var(--nb-card) 85%);
+		pointer-events: none;
+		transition: opacity 0.2s ease;
+	}
+	[data-open="true"] .nb-ax-fade {
+		opacity: 0;
+	}
+	.nb-ax-more {
+		position: absolute;
+		bottom: 0.75rem;
+		left: 50%;
+		translate: -50% 0;
+		display: inline-flex;
+		align-items: center;
+		gap: 0.375rem;
+		margin: 0;
+		padding: 0.25rem 0.625rem;
+		border: 1px solid var(--nb-border);
+		border-radius: 999px;
+		background: var(--nb-card);
+		color: var(--nb-foreground);
+		font: inherit;
+		font-size: 0.75rem;
+		font-weight: 500;
+		line-height: 1.25rem;
+		cursor: pointer;
+		box-shadow: 0 1px 2px
+			color-mix(in oklch, var(--nb-foreground) 8%, transparent);
+		transition: background 0.15s ease;
+	}
+	.nb-ax-more:hover {
+		background: var(--nb-muted);
+	}
+	.nb-ax-more:focus-visible {
+		outline: 2px solid var(--nb-ring, var(--nb-foreground));
+		outline-offset: 2px;
+	}
+	[data-open="true"] .nb-ax-more {
+		position: relative;
+		left: auto;
+		bottom: auto;
+		translate: none;
+		display: flex;
+		margin: 0.5rem auto 0;
+	}
+	[data-open="false"] .nb-ax-opened,
+	[data-open="true"] .nb-ax-closed {
+		display: none;
+	}
+	.nb-ax-chevron {
+		width: 0.875rem;
+		height: 0.875rem;
+		color: var(--nb-muted-foreground);
+		transition: rotate 0.2s cubic-bezier(0.2, 0, 0, 1);
+	}
+	[data-open="true"] .nb-ax-chevron {
+		rotate: 180deg;
+	}
+</style>
+
+<script>
+	import "./api-example.client";
+</script>

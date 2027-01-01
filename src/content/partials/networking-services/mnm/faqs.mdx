@@ -17,11 +17,11 @@ Yes. Both enterprise and free customers can send encrypted network flow data to 
 Enterprise customers with Magic Transit or Cloudflare WAN (formerly Magic WAN) can send encrypted network flow data via an IPsec tunnel to Cloudflare's network. You can achieve this by:
 
 1. Configuring your [NetFlow](/network-flow/routers/netflow-ipfix-config/) or [sFlow](/network-flow/routers/sflow-config/) data to be sent to Cloudflare's network for parsing.
-2. Directing that network flow data to be sent over [Magic Transit IPsec tunnels](/magic-transit/how-to/configure-tunnel-endpoints/) or [Cloudflare WAN IPsec tunnels](/cloudflare-wan/configuration/manually/how-to/configure-tunnel-endpoints/) to Cloudflare's network.
+2. Directing that network flow data to be sent over [Magic Transit IPsec tunnels](/magic-transit/how-to/configure-tunnel-endpoints/) or [Cloudflare WAN IPsec tunnels](/cloudflare-wan/configuration/how-to/configure-tunnel-endpoints/) to Cloudflare's network.
 
 Cloudflare identifies the flow traffic by its destination IP address and port, then forwards it to Network Flow for parsing.
 
-Free customers can route their network flow traffic through a device that is running the WARP client. Then, network flow traffic can be forwarded from the WARP enabled device to Cloudflare's network flow endpoints. Learn more in the [Encrypt network flow data tutorial](/network-flow/tutorials/encrypt-network-flow-data/).
+Free customers can route their network flow traffic through a device that is running the Cloudflare One Client. Then, network flow traffic can be forwarded from the Cloudflare One Client enabled device to Cloudflare's network flow endpoints. Learn more in the [Encrypt network flow data tutorial](/network-flow/tutorials/encrypt-network-flow-data/).
 
 ## I have Auto-Advertisement enabled and it was triggered by an attack. Do I have to turn Magic Transit off manually?
 
