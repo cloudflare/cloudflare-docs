@@ -98,6 +98,8 @@ To deploy a Worker that has [bindings](/workers/runtime-apis/bindings/) to resou
 
 Permissions on bound resources are only required if you need to access those resources directly, for example, reading KV keys, querying a D1 database, or listing R2 objects.
 
+For [Service Bindings between Workers in the same account](/workers/authorization/workers/#bindings), you need **Editor** access to the calling Worker, not the receiving Worker.
+
 ## Common access patterns
 
 | Use case                                                | Scope                                  | Role                                                                                           |
