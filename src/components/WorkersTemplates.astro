@@ -22,7 +22,7 @@ const dirs = contents.filter((ent: any) => ent.type === "dir");
 		.filter((dir: any) => dir.name !== ".github")
 		.map(async (dir: any) => {
 			const packageJson = await fetch(
-				`https://gh-code.developers.cloudflare.com/${REPO}/${latestCommit}/${dir.path}/package.json`,
+				`https://raw.githubusercontent.com/${REPO}/${latestCommit}/${dir.path}/package.json`,
 			)
 				.then((r) => r.json())
 				.catch((reason) => {
