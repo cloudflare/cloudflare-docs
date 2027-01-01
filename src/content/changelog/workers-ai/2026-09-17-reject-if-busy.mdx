@@ -28,13 +28,16 @@ For the native REST API, add the option to the request body:
 
 ```bash
 curl --request POST \
-  --url "https://api.cloudflare.com/client/v4/accounts/$ACCOUNT_ID/ai/run/@cf/google/gemma-4-26b-a4b-it" \
+  --url "https://api.cloudflare.com/client/v4/accounts/$ACCOUNT_ID/ai/run" \
   --header "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
   --header "Content-Type: application/json" \
   --data '{
-    "messages": [{ "role": "user", "content": "Explain capacity queues." }],
+    "model": "@cf/google/gemma-4-26b-a4b-it",
+    "input": {
+      "messages": [{ "role": "user", "content": "Explain capacity queues." }]
+    },
     "options": { "rejectIfBusy": true }
   }'
 ```
 
-Refer to [Reject busy requests](/workers-ai/features/reject-if-busy/) for OpenAI-compatible usage and error behavior.
+Refer to [Reject busy requests](/workers-ai/features/reject-if-busy/) for supported endpoints and error behavior.
