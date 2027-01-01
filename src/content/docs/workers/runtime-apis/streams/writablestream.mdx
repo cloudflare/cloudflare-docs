@@ -9,7 +9,7 @@ products:
 
 ## Background
 
-A `WritableStream` is the `writable` property of a [`TransformStream`](/workers/runtime-apis/streams/transformstream/). On the Workers platform, `WritableStream` cannot be directly created using the `WritableStream` constructor.
+A `WritableStream` represents a destination for streaming data. You can create a `WritableStream` directly with `new WritableStream(underlyingSink, strategy?)`, or obtain one from the `writable` property of a [`TransformStream`](/workers/runtime-apis/streams/transformstream/) (`transform.writable`).
 
 A typical way to write to a `WritableStream` is to pipe a [`ReadableStream`](/workers/runtime-apis/streams/readablestream/) to it.
 
@@ -28,6 +28,35 @@ writer.write(data);
 ```
 
 Refer to the [WritableStreamDefaultWriter](/workers/runtime-apis/streams/writablestreamdefaultwriter/) documentation for further detail.
+
+## Constructor
+
+```js
+const writableStream = new WritableStream(underlyingSink, strategy);
+```
+
+Workers enables the `WritableStream` constructor by default for compatibility dates on or after `2022-11-30`. For earlier compatibility dates, add the [`streams_enable_constructors`](/workers/configuration/compatibility-flags/#streams-constructors) compatibility flag. To turn off the constructor, add `streams_disable_constructors`.
+
+### Parameters
+
+* `underlyingSink` `object` optional
+
+  * An object defining optional callbacks (`start`, `write`, `close`, `abort`) that handle stream lifecycle events and incoming chunks.
+
+* `strategy` `object` optional
+
+  * A queuing strategy object that controls backpressure. Both `highWaterMark` and the `size(chunk)` function are optional.
+
+For example, create a `WritableStream` backed by an underlying sink:
+
+```js
+const received = [];
+const writableStream = new WritableStream({
+	write(chunk) {
+		received.push(chunk);
+	},
+});
+```
 
 ## Properties
 
