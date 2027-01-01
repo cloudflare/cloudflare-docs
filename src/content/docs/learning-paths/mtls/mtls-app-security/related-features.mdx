@@ -146,7 +146,7 @@ The header `Cf-Client-Cert-Sha256` can be used within the [Rate Limiting charact
 
 Example [Rate Limiting Rule](/waf/rate-limiting-rules/):
 
-![Example exmpression of a rate limiting rule from the Cloudflare dashboard](~/assets/images/learning-paths/mtls/rate-limiting-rule.png)
+![Example expression of a rate limiting rule from the Cloudflare dashboard](~/assets/images/learning-paths/mtls/rate-limiting-rule.png)
 
 ```txt
 (http.host in {"mtls.example.com" "mtls2.example.com"} and cf.tls_client_auth.cert_verified)
