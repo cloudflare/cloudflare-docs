@@ -1,6 +1,9 @@
 ---
 title: Setup
 pcx_content_type: tutorial
+difficulty: Intermediate
+products:
+  - dns
 sidebar:
   order: 1
 head:
@@ -14,9 +17,8 @@ import { Details, Render, GlossaryTooltip, Steps, Tabs, TabItem, APIRequest } fr
 
 <Render file="partial-setup-definition" product="dns" />
 
-:::note
-A CNAME setup (partial) is only available to customers on a Business or Enterprise plan.
-Partial setups are not supported on Cloudflare Registrar domains.
+:::note[Availability]
+A CNAME setup (partial) is only available to customers on a Business or Enterprise plan. Partial setups are not supported on Cloudflare Registrar domains.
 :::
 
 ---
@@ -33,6 +35,8 @@ Partial setups are not supported on Cloudflare Registrar domains.
    If you are only using [Universal SSL](/ssl/edge-certificates/universal-ssl/) prior to converting your zone, a certificate will be provisioned for your subdomains only after each of the respective DNS records ([step 3](#3-add-dns-records) below) are [proxied](/dns/proxy-status/). Refer to [Enable Universal SSL](/ssl/edge-certificates/universal-ssl/enable-universal-ssl/#partial-dns-setup) for details.
 
    If your domain is sensitive to downtime, instead of using Universal SSL, consider using an [advanced certificate](/ssl/edge-certificates/advanced-certificate-manager/) with [delegated DCV](/ssl/edge-certificates/changing-dcv-method/methods/delegated-dcv/#setup).
+
+   Without Delegated DCV, a certificate renewal that uses TXT requires you to add new DCV records at your authoritative DNS provider. For details, refer to [Certificate renewal falling back to TXT](/ssl/edge-certificates/changing-dcv-method/troubleshooting/#certificate-renewal-falling-back-to-txt).
 
 </Steps>
 
@@ -74,6 +78,10 @@ If you are adding a zone for the first time via API you can add it directly with
 ## 2. Verify ownership for your domain
 
 <Render file="partial-setup-verification-record" product="dns" />
+
+:::note
+If your zone stays in **Pending Nameserver Update** status after adding the verification TXT record, confirm your authoritative DNS provider serves the record (for example, with `dig TXT cloudflare-verify.<YOUR_DOMAIN>` or a web-based tool such as [digwebinterface.com](https://www.digwebinterface.com/) or [whatsmydns.net](https://www.whatsmydns.net/)). For the full activation troubleshooting flow, refer to [Zone stuck in Pending Nameserver Update](/dns/zone-setups/troubleshooting/pending-nameservers/).
+:::
 
 ## 3. Add DNS records
 

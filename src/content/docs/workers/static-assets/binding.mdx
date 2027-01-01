@@ -7,6 +7,8 @@ sidebar:
   order: 2
 head: []
 description: Details on how to configure Workers static assets and its binding.
+products:
+  - workers
 ---
 
 import {
@@ -78,8 +80,9 @@ Controls whether to invoke the Worker script regardless of a request which would
 	"name": "my-worker",
 	"compatibility_date": "$today",
 	"main": "src/index.ts",
+	"upload_source_maps": true,
 	// The following configuration unconditionally invokes the Worker script at
-	// `src/index.ts`, which can programatically fetch assets via the ASSETS binding
+	// `src/index.ts`, which can programmatically fetch assets via the ASSETS binding
 	"assets": {
 		"directory": "./public/",
 		"binding": "ASSETS",
@@ -107,6 +110,7 @@ The order in which the patterns are listed is not significant.
 	"name": "my-spa-worker",
 	"compatibility_date": "$today",
 	"main": "./src/index.ts",
+	"upload_source_maps": true,
 	"assets": {
 		"directory": "./dist/",
 		"not_found_handling": "single-page-application",
@@ -120,11 +124,17 @@ The order in which the patterns are listed is not significant.
 
 In this configuration, requests to `/api/*` routes will invoke the Worker script first, except for `/api/docs/*` which will follow the default asset-first routing behavior.
 
+:::note
+When providing `run_worker_first` as an array, you can specify at most 100 entries. This limit counts raw entries, not distinct patterns — duplicate entries count toward the limit. If you are approaching the limit, check whether an existing wildcard pattern already covers the path before adding a new rule.
+:::
+
 Common uses for `run_worker_first` include authentication checks, A/B testing, and [injecting bootstrap data into your SPA shell](/workers/examples/spa-shell/).
 
 ## `binding`
 
-Configuring the optional [binding](/workers/runtime-apis/bindings) gives you access to the collection of assets from within your Worker script.
+Configure the optional [binding](/workers/runtime-apis/bindings/) to serve static assets from your Worker script. `env.ASSETS.fetch(request)` returns a response using the configured [HTML handling](/workers/static-assets/routing/advanced/html-handling/) and [missing-asset fallbacks](/workers/static-assets/#routing-behavior).
+
+The binding uses the current Worker version's assets and configuration. It does not search other versions' assets. Refer to [Version skew and static assets](/workers/versions-and-deployments/version-skew/) for how this affects deployments.
 
 <WranglerConfig>
 
@@ -133,6 +143,7 @@ Configuring the optional [binding](/workers/runtime-apis/bindings) gives you acc
 	"$schema": "./node_modules/wrangler/config-schema.json",
 	"name": "my-worker",
 	"main": "./src/index.js",
+	"upload_source_maps": true,
 	"compatibility_date": "$today",
 	"assets": {
 		"directory": "./public/",
@@ -153,9 +164,11 @@ In the example above, assets would be available through `env.ASSETS`.
 
 - `request: Request | URL | string` Pass a [Request object](/workers/runtime-apis/request/), URL object, or URL string. Requests made through this method have `html_handling` and `not_found_handling` configuration applied to them.
 
+The binding matches the URL pathname [case-sensitively](/workers/static-assets/routing/advanced/html-handling/#case-sensitive-path-matching) against deployed assets.
+
 **Response**
 
-- `Promise<Response>` Returns a static asset response for the given request.
+- `Promise<Response>` Returns the response for the request, including any HTML redirects or missing-asset handling.
 
 **Example**
 
@@ -218,7 +231,7 @@ For the various static asset routing configuration options, refer to [Routing](/
 
 If you desire to run your [Worker code ahead of assets](/workers/static-assets/routing/worker-script/#run-your-worker-script-first) by setting `run_worker_first=true`, all requests must first travel to your Smart-Placed Worker. As a result, you may experience increased latency for asset requests.
 
-Use Smart Placement with `run_worker_first=true` when you need to integrate with other backend services, authenticate requests before serving any assets, or if your want to make modifications to your assets before serving them.
+Use Smart Placement with `run_worker_first=true` when you need to integrate with other backend services, authenticate requests before serving any assets, or if you want to make modifications to your assets before serving them.
 
 If you want some assets served as quickly as possible to the user, but others to be served behind a smart-placed Worker, considering splitting your app into multiple Workers and [using service bindings to connect them](/workers/configuration/placement/#multiple-workers).
 

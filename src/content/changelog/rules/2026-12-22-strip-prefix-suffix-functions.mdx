@@ -1,0 +1,20 @@
+---
+title: Remove a known prefix or suffix with strip functions
+description: Use strip_prefix() and strip_suffix() in Rules expressions to remove a known prefix or suffix from request values.
+date: 2026-12-16
+---
+
+Cloudflare Rules supports two new functions for removing a known value from the start or end of a string. All HTTP products support these functions on all plans:
+
+- `strip_prefix()` removes a prefix from the start of a value.
+- `strip_suffix()` removes a suffix from the end of a value.
+
+Each function removes the prefix or suffix once, and returns the value unchanged if it does not match. Matching is exact and case-sensitive. If the input value is nil, these functions return nil.
+
+For example, this expression removes your domain from the hostname to compare only the subdomain:
+
+```txt
+strip_suffix(http.host, ".example.com") in {"shop" "store"}
+```
+
+For details, refer to the [`strip_prefix()`](/ruleset-engine/rules-language/functions/#strip_prefix) and [`strip_suffix()`](/ruleset-engine/rules-language/functions/#strip_suffix) function references.

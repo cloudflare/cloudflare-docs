@@ -1,0 +1,234 @@
+{
+	"model_id": "quiverai/arrow-2",
+	"name": "Arrow 2",
+	"description": "Arrow 2 is QuiverAI's vector model. It writes clean, editable SVG code from a text prompt, optionally guided by up to 14 reference images, for icons, logos and illustrations.",
+	"task": "Text-to-Image",
+	"author": "quiverai",
+	"modality": "text-to-image",
+	"tags": [
+		"Text-to-Image",
+		"Vector",
+		"SVG"
+	],
+	"context_length": null,
+	"max_output_tokens": null,
+	"schema_version": "1.0.0",
+	"pricing": {
+		"Input tokens (per 1M)": 4,
+		"Output tokens (per 1M)": 20,
+		"Cached input tokens (per 1M)": 0.4,
+		"Cache creation tokens (per 1M)": 5
+	},
+	"examples": [
+		{
+			"name": "App Icon",
+			"description": "A flat SVG app icon from a short prompt.",
+			"input": {
+				"prompt": "a minimalist fox head app icon, orange and white"
+			},
+			"output": {
+				"image": "https://examples.aig.cloudflare.com/quiverai/arrow-2/app-icon.svg"
+			},
+			"raw_response": {
+				"state": "Completed",
+				"result": {
+					"image": "https://examples.aig.cloudflare.com/quiverai/arrow-2/app-icon.svg"
+				}
+			},
+			"code_snippets": [
+				{
+					"label": "typescript",
+					"language": "typescript",
+					"code": "const response = await env.AI.run(\n  'quiverai/arrow-2',\n  { prompt: 'a minimalist fox head app icon, orange and white' },\n)\nconsole.log(response)"
+				},
+				{
+					"label": "curl",
+					"language": "bash",
+					"code": "curl https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/ai/run \\\n  --header \"Authorization: Bearer $CLOUDFLARE_API_TOKEN\" \\\n  --header \"Content-Type: application/json\" \\\n  --data '{\n  \"model\": \"quiverai/arrow-2\",\n  \"input\": {\n    \"prompt\": \"a minimalist fox head app icon, orange and white\"\n  }\n}'"
+				}
+			]
+		},
+		{
+			"name": "Logo with Instructions",
+			"description": "Keep the subject and the style apart with `instructions`.",
+			"input": {
+				"prompt": "a coffee shop logo with a steaming cup",
+				"instructions": "two colors only, thick strokes, no gradients"
+			},
+			"output": {
+				"image": "https://examples.aig.cloudflare.com/quiverai/arrow-2/logo-with-instructions.svg"
+			},
+			"raw_response": {
+				"state": "Completed",
+				"result": {
+					"image": "https://examples.aig.cloudflare.com/quiverai/arrow-2/logo-with-instructions.svg"
+				}
+			},
+			"code_snippets": [
+				{
+					"label": "typescript",
+					"language": "typescript",
+					"code": "const response = await env.AI.run(\n  'quiverai/arrow-2',\n  {\n    prompt: 'a coffee shop logo with a steaming cup',\n    instructions: 'two colors only, thick strokes, no gradients',\n  },\n)\nconsole.log(response)"
+				},
+				{
+					"label": "curl",
+					"language": "bash",
+					"code": "curl https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/ai/run \\\n  --header \"Authorization: Bearer $CLOUDFLARE_API_TOKEN\" \\\n  --header \"Content-Type: application/json\" \\\n  --data '{\n  \"model\": \"quiverai/arrow-2\",\n  \"input\": {\n    \"prompt\": \"a coffee shop logo with a steaming cup\",\n    \"instructions\": \"two colors only, thick strokes, no gradients\"\n  }\n}'"
+				}
+			]
+		}
+	],
+	"default_example": null,
+	"code_snippets": [],
+	"supports_async": false,
+	"zdr": false,
+	"zdr_comment": null,
+	"external_info": "https://docs.quiver.ai/models",
+	"terms": null,
+	"cover_image_url": null,
+	"metadata": {
+		"Context Window": "131,072 tokens",
+		"Max Output Tokens": "65,536",
+		"Output Format": "SVG",
+		"Reference Images": "Up to 14"
+	},
+	"request_formats": null,
+	"provider_id": "quiverai",
+	"providers": null,
+	"provider_details": [
+		{
+			"id": "quiverai",
+			"pricing": {
+				"input_tokens": 4,
+				"output_tokens": 20,
+				"input_cached_tokens": 0.4,
+				"input_cache_creation_tokens": 5
+			}
+		}
+	],
+	"model_providers": [
+		{
+			"provider": "quiverai",
+			"pricing": {
+				"input_tokens": 4,
+				"output_tokens": 20,
+				"input_cached_tokens": 0.4,
+				"input_cache_creation_tokens": 5
+			},
+			"rates": [
+				{
+					"key": null,
+					"label": null,
+					"description": null,
+					"rates": [
+						{
+							"key": "input_tokens",
+							"label": "Input",
+							"unit": "per_1m_tokens",
+							"value": 4
+						},
+						{
+							"key": "input_cache_creation_tokens",
+							"label": "Cache write",
+							"unit": "per_1m_tokens",
+							"value": 5
+						},
+						{
+							"key": "input_cached_tokens",
+							"label": "Cached input",
+							"unit": "per_1m_tokens",
+							"value": 0.4
+						},
+						{
+							"key": "output_tokens",
+							"label": "Output",
+							"unit": "per_1m_tokens",
+							"value": 20
+						}
+					]
+				}
+			],
+			"byok_only": false
+		}
+	],
+	"banner": null,
+	"pinned": false,
+	"created_at": "2026-12-15 18:39:14",
+	"schema": {
+		"input": {
+			"$schema": "https://json-schema.org/draft/2020-12/schema",
+			"type": "object",
+			"properties": {
+				"prompt": {
+					"type": "string",
+					"minLength": 1,
+					"description": "What the SVG should show."
+				},
+				"instructions": {
+					"description": "Style guidance, kept separate from the subject in `prompt`.",
+					"type": "string"
+				},
+				"references": {
+					"description": "Up to 14 reference images, as public http(s) URLs or base64 data URIs.",
+					"maxItems": 14,
+					"type": "array",
+					"items": {
+						"type": "string"
+					}
+				},
+				"reasoning_effort": {
+					"description": "How much the model reasons before drawing.",
+					"type": "string",
+					"enum": [
+						"low",
+						"medium",
+						"high",
+						"xhigh"
+					]
+				},
+				"max_output_tokens": {
+					"description": "Upper bound on output tokens, including reasoning.",
+					"type": "integer",
+					"minimum": 1,
+					"maximum": 65536
+				},
+				"temperature": {
+					"description": "Sampling temperature.",
+					"type": "number",
+					"minimum": 0,
+					"maximum": 2
+				},
+				"top_p": {
+					"description": "Nucleus sampling probability mass.",
+					"type": "number",
+					"exclusiveMinimum": 0,
+					"maximum": 1
+				},
+				"presence_penalty": {
+					"description": "Penalizes tokens that have already appeared.",
+					"type": "number",
+					"minimum": -2,
+					"maximum": 2
+				}
+			},
+			"required": [
+				"prompt"
+			],
+			"additionalProperties": false
+		},
+		"output": {
+			"$schema": "https://json-schema.org/draft/2020-12/schema",
+			"type": "object",
+			"properties": {
+				"image": {
+					"type": "string",
+					"description": "URL of the generated SVG."
+				}
+			},
+			"required": [
+				"image"
+			],
+			"additionalProperties": false
+		}
+	}
+}

@@ -1,0 +1,217 @@
+{
+	"model_id": "klingai/kling-v4-5-preview",
+	"name": "Kling 4.5 Preview",
+	"description": "Kling 4.5 Preview is Kling AI's next-generation video model, generating 3 to 45 seconds of 480p or 1080p video from text prompts up to 26,000 characters.",
+	"task": "Text-to-Video",
+	"author": "klingai",
+	"modality": "text-to-video",
+	"tags": [
+		"Video Generation",
+		"Text-to-Video",
+		"Preview",
+		"1080p"
+	],
+	"context_length": null,
+	"max_output_tokens": null,
+	"schema_version": "1.0.0",
+	"pricing": {
+		"@480p (per second)": 0.049,
+		"@1080p (per second)": 0.197,
+		"Default (per second)": 0.197
+	},
+	"examples": [
+		{
+			"name": "Rainy Neon Alley",
+			"description": "Widescreen 16:9 text-to-video generation.",
+			"input": {
+				"aspect_ratio": "16:9",
+				"duration": 3,
+				"prompt": "A paper boat drifts down a narrow, rain-soaked Tokyo alley at night. Neon signs in pink and teal reflect in the puddles and ripple as raindrops fall. The camera tracks low alongside the boat, close to the water. Cinematic, photorealistic, shallow depth of field.",
+				"resolution": "480p"
+			},
+			"output": {
+				"video": "https://examples.aig.cloudflare.com/klingai/kling-v4-5-preview/rainy-neon-alley.mp4"
+			},
+			"raw_response": {
+				"state": "Completed",
+				"result": {
+					"video": "https://examples.aig.cloudflare.com/klingai/kling-v4-5-preview/rainy-neon-alley.mp4"
+				}
+			},
+			"code_snippets": [
+				{
+					"label": "typescript",
+					"language": "typescript",
+					"code": "const response = await env.AI.run(\n  'klingai/kling-v4-5-preview',\n  {\n    aspect_ratio: '16:9',\n    duration: 3,\n    prompt:\n      'A paper boat drifts down a narrow, rain-soaked Tokyo alley at night. Neon signs in pink and teal reflect in the puddles and ripple as raindrops fall. The camera tracks low alongside the boat, close to the water. Cinematic, photorealistic, shallow depth of field.',\n    resolution: '480p',\n  },\n)\nconsole.log(response)"
+				},
+				{
+					"label": "curl",
+					"language": "bash",
+					"code": "curl https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/ai/run \\\n  --header \"Authorization: Bearer $CLOUDFLARE_API_TOKEN\" \\\n  --header \"Content-Type: application/json\" \\\n  --data '{\n  \"model\": \"klingai/kling-v4-5-preview\",\n  \"input\": {\n    \"aspect_ratio\": \"16:9\",\n    \"duration\": 3,\n    \"prompt\": \"A paper boat drifts down a narrow, rain-soaked Tokyo alley at night. Neon signs in pink and teal reflect in the puddles and ripple as raindrops fall. The camera tracks low alongside the boat, close to the water. Cinematic, photorealistic, shallow depth of field.\",\n    \"resolution\": \"480p\"\n  }\n}'"
+				}
+			]
+		},
+		{
+			"name": "Vertical Draft at 480p",
+			"description": "Fast vertical 9:16 preview at 480p for rapid iteration.",
+			"input": {
+				"aspect_ratio": "9:16",
+				"duration": 5,
+				"prompt": "A barista pours steamed milk into a latte in slow motion, forming a heart. Warm morning light streams through a cafe window behind her. The camera starts on the cup and slowly tilts up to her smile. Cozy, realistic, soft focus background.",
+				"resolution": "480p"
+			},
+			"output": {
+				"video": "https://examples.aig.cloudflare.com/klingai/kling-v4-5-preview/vertical-draft-at-480p.mp4"
+			},
+			"raw_response": {
+				"state": "Completed",
+				"result": {
+					"video": "https://examples.aig.cloudflare.com/klingai/kling-v4-5-preview/vertical-draft-at-480p.mp4"
+				}
+			},
+			"code_snippets": [
+				{
+					"label": "typescript",
+					"language": "typescript",
+					"code": "const response = await env.AI.run(\n  'klingai/kling-v4-5-preview',\n  {\n    aspect_ratio: '9:16',\n    duration: 5,\n    prompt:\n      'A barista pours steamed milk into a latte in slow motion, forming a heart. Warm morning light streams through a cafe window behind her. The camera starts on the cup and slowly tilts up to her smile. Cozy, realistic, soft focus background.',\n    resolution: '480p',\n  },\n)\nconsole.log(response)"
+				},
+				{
+					"label": "curl",
+					"language": "bash",
+					"code": "curl https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/ai/run \\\n  --header \"Authorization: Bearer $CLOUDFLARE_API_TOKEN\" \\\n  --header \"Content-Type: application/json\" \\\n  --data '{\n  \"model\": \"klingai/kling-v4-5-preview\",\n  \"input\": {\n    \"aspect_ratio\": \"9:16\",\n    \"duration\": 5,\n    \"prompt\": \"A barista pours steamed milk into a latte in slow motion, forming a heart. Warm morning light streams through a cafe window behind her. The camera starts on the cup and slowly tilts up to her smile. Cozy, realistic, soft focus background.\",\n    \"resolution\": \"480p\"\n  }\n}'"
+				}
+			]
+		}
+	],
+	"default_example": null,
+	"code_snippets": [],
+	"supports_async": false,
+	"zdr": false,
+	"zdr_comment": null,
+	"external_info": "https://klingai.com/",
+	"terms": "https://klingai.com/terms",
+	"cover_image_url": null,
+	"metadata": {
+		"Aspect Ratios": "21:9, 16:9, 9:16, 1:1",
+		"Billing": "Pay-as-you-go, per output second",
+		"Duration": "3-45 seconds",
+		"Input Types": "Text",
+		"Resolutions": "480p, 1080p"
+	},
+	"request_formats": null,
+	"provider_id": "klingai",
+	"providers": null,
+	"provider_details": [
+		{
+			"id": "klingai",
+			"pricing": {
+				"480p": 0.049,
+				"1080p": 0.197,
+				"default": 0.197
+			}
+		}
+	],
+	"model_providers": [
+		{
+			"provider": "klingai",
+			"pricing": {
+				"480p": 0.049,
+				"1080p": 0.197,
+				"default": 0.197
+			},
+			"rates": [
+				{
+					"key": null,
+					"label": null,
+					"description": null,
+					"rates": [
+						{
+							"key": "default",
+							"label": "Default (per second)",
+							"unit": null,
+							"value": 0.197
+						},
+						{
+							"key": "1080p",
+							"label": "@1080p (per second)",
+							"unit": null,
+							"value": 0.197
+						},
+						{
+							"key": "480p",
+							"label": "@480p (per second)",
+							"unit": null,
+							"value": 0.049
+						}
+					]
+				}
+			],
+			"byok_only": false
+		}
+	],
+	"banner": null,
+	"pinned": false,
+	"created_at": "2026-12-15 20:39:59",
+	"schema": {
+		"input": {
+			"$schema": "https://json-schema.org/draft/2020-12/schema",
+			"type": "object",
+			"properties": {
+				"prompt": {
+					"type": "string",
+					"minLength": 1,
+					"maxLength": 26000,
+					"description": "Text prompt describing the video: scene, actions, camera movement, and style. Up to 26,000 characters."
+				},
+				"duration": {
+					"default": 5,
+					"description": "Video duration in seconds",
+					"type": "integer",
+					"minimum": 3,
+					"maximum": 45
+				},
+				"aspect_ratio": {
+					"default": "16:9",
+					"description": "Video aspect ratio",
+					"type": "string",
+					"enum": [
+						"21:9",
+						"16:9",
+						"9:16",
+						"1:1"
+					]
+				},
+				"resolution": {
+					"default": "1080p",
+					"description": "Output resolution",
+					"type": "string",
+					"enum": [
+						"480p",
+						"1080p"
+					]
+				}
+			},
+			"required": [
+				"prompt",
+				"duration",
+				"aspect_ratio",
+				"resolution"
+			],
+			"additionalProperties": false
+		},
+		"output": {
+			"$schema": "https://json-schema.org/draft/2020-12/schema",
+			"type": "object",
+			"properties": {
+				"video": {
+					"type": "string",
+					"description": "URL to the generated video"
+				}
+			},
+			"required": [
+				"video"
+			],
+			"additionalProperties": false
+		}
+	}
+}

@@ -1,8 +1,14 @@
 ---
 pcx_content_type: how-to
+description: Managed networks in Zero Trust.
+products:
+  - cloudflare-one
 title: Managed networks
 sidebar:
   order: 3
+tags:
+  - TLS
+  - PowerShell
 ---
 
 import { Details, Render, TabItem, Tabs } from "~/components";
@@ -24,7 +30,7 @@ import { Details, Render, TabItem, Tabs } from "~/components";
 
 </Details>
 
-The Cloudflare One Client (formerly WARP) allows you to selectively apply specific [device profiles](/cloudflare-one/team-and-resources/devices/cloudflare-one-client/configure/device-profiles/) and device client settings when a device connects to a secure network location, such as an office. The Cloudflare One Client identifies these managed networks by detecting a TLS endpoint you set up on the network.
+The Cloudflare One Client (formerly WARP) allows you to selectively apply specific [device profiles](/cloudflare-one/team-and-resources/devices/cloudflare-one-client/configure/device-profiles/) and device client settings when a device connects to a known network location, such as an office. To detect which network a device is on, the Cloudflare One Client connects to a TLS endpoint that you host on that network and validates its certificate. If the certificate matches, the device is on your managed network and receives the corresponding [device profile](#4-configure-device-profile) (if one has been configured for that network).
 
 On this page, you will learn how to:
 
@@ -192,7 +198,7 @@ The SHA-256 fingerprint is only required if your TLS endpoint uses a self-signed
 
 <Tabs syncKey="dashPlusAPI"> <TabItem label="Dashboard">
 
-1. In [Cloudflare One](https://one.dash.cloudflare.com), go to **Team & Resources** > **Devices** > **Device profiles**.
+1. In the [Cloudflare dashboard](https://dash.cloudflare.com/), go to **Zero Trust** > **Team & Resources** > **Devices** > **Device profiles**.
 2. Select **Managed networks** and select **Add new managed network**.
 3. Name your network location.
 4. In **Host and Port**, enter the private IP address and port number of your [TLS endpoint](#create-a-new-tls-endpoint) (for example, `192.168.185.198:3333`).
@@ -203,6 +209,26 @@ The SHA-256 fingerprint is only required if your TLS endpoint uses a self-signed
 
 5. (Optional) In **TLS Cert SHA-256**, enter the [SHA-256 fingerprint](#2-extract-the-sha-256-fingerprint) of the TLS certificate. This field is only needed for self-signed certificates. If a TLS fingerprint is not supplied, the Cloudflare One Client validates the certificate against the local certificate store and checks that it is signed by a public certificate authority.
 6. Select **Save**.
+
+</TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+Install the [Cloudflare CLI (`cf`)](/cf/get-started/) and sign in with `cf auth login`, or set `CLOUDFLARE_API_TOKEN` to an API token with **Zero Trust Write** permission.
+
+Add the managed network with [`cf zero-trust devices networks create`](/cloudflare-one/team-and-resources/devices/cli-commands/#cf-zero-trust-devices-networks-create):
+
+```sh
+cf zero-trust devices networks create \
+  --name "Office managed network" \
+  --type tls \
+  --network-config-tls-sockaddr 192.168.185.198:3333 \
+  --network-config-sha256 <SHA_256_FINGERPRINT>
+```
+
+- `--network-config-tls-sockaddr`: The private IP address and port of your [TLS endpoint](#create-a-new-tls-endpoint), in `host:port` format.
+- `--network-config-sha256`: (Optional) The [SHA-256 fingerprint](#2-extract-the-sha-256-fingerprint) of the TLS certificate. Only needed for self-signed certificates.
+
+Note the `name` of the network to use in a [device profile](#4-configure-device-profile). `cf zero-trust devices networks update` replaces the whole managed network, so pass `--name`, `--type`, and all `--network-config-*` values when you make changes. If you omit `--network-config-sha256`, the fingerprint is removed.
 
 </TabItem>
 <TabItem label="Terraform (v5)">
@@ -237,7 +263,7 @@ If a device profile uses [Split Tunnels](/cloudflare-one/team-and-resources/devi
 
 <Tabs syncKey="dashPlusAPI"> <TabItem label="Dashboard">
 
-1. In [Cloudflare One](https://one.dash.cloudflare.com), go to **Team & Resources** > **Devices** > **Device profiles** > **General profiles**.
+1. In the [Cloudflare dashboard](https://dash.cloudflare.com/), go to **Zero Trust** > **Team & Resources** > **Devices** > **Device profiles** > **General profiles**.
 
 2. Create a [new profile](/cloudflare-one/team-and-resources/devices/cloudflare-one-client/configure/device-profiles/) or edit an existing profile.
 

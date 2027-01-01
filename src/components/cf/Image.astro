@@ -1,0 +1,65 @@
+---
+/**
+ * Image — an image from `src/assets/images/`, with an optional dark version
+ * that the site's theme toggle switches to. Wraps Astro's `<Image />`.
+ */
+import { Image as AstroImage } from "astro:assets";
+import type { ImageMetadata } from "astro";
+import type { HTMLAttributes } from "astro/types";
+
+type Source = string | ImageMetadata;
+
+interface Props extends Omit<
+	HTMLAttributes<"img">,
+	"src" | "alt" | "width" | "height"
+> {
+	/** A path written as in Markdown (`~/assets/images/...`), or an imported image. */
+	src: Source;
+	/** The image to show in dark mode. Without it, `src` shows in both themes. */
+	dark?: Source;
+	alt: string;
+}
+
+const { src, dark, alt, class: className, ...attrs } = Astro.props;
+
+const images = import.meta.glob<{ default: ImageMetadata }>(
+	"/src/assets/images/**/*.{avif,gif,jpeg,jpg,png,svg,webp}",
+);
+
+async function load(source: Source) {
+	if (typeof source !== "string") return source;
+	const image = images[source.replace(/^~\//, "/src/")];
+	if (!image) {
+		throw new Error(
+			`<Image> cannot find "${source}". Use a path that starts with ~/assets/images/.`,
+		);
+	}
+	return (await image()).default;
+}
+---
+
+{dark ? (
+	<>
+		<AstroImage
+			{...attrs}
+			src={await load(src)}
+			alt={alt}
+			class:list={[className, "light-only"]}
+		/>
+		<AstroImage
+			{...attrs}
+			src={await load(dark)}
+			alt={alt}
+			class:list={[className, "dark-only"]}
+		/>
+	</>
+) : (
+	<AstroImage {...attrs} src={await load(src)} alt={alt} class={className} />
+)}
+
+<style is:global>
+	[data-mode="dark"] .light-only,
+	:root:not([data-mode="dark"]) .dark-only {
+		display: none;
+	}
+</style>

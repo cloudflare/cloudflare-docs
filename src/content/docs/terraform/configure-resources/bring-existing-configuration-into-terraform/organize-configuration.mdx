@@ -1,0 +1,119 @@
+---
+title: Organize configuration
+description: Clean up, rename, and structure the Terraform configuration that you generated, before you import it.
+pcx_content_type: how-to
+sidebar:
+  order: 4
+products:
+  - terraform
+---
+
+import { Steps } from "~/components";
+
+The generated configuration works as it is, but it is hard to read and maintain. Nothing is in the Terraform state yet, so you can change names and move files freely. This is the easiest time to organize your configuration.
+
+After each change, run `terraform plan` to check that the change does not change anything in Cloudflare:
+
+```sh
+terraform plan
+```
+
+The last line must still show `0 to add, 0 to change, 0 to destroy`, except for [resources that cannot be imported](/terraform/configure-resources/bring-existing-configuration-into-terraform/handle-special-cases/#resources-that-cannot-be-imported). After you split the configuration into folders, run it in each folder.
+
+## Rename resources
+
+`cf-terraforming` names each resource `terraform_managed_resource_<ID>_<NUMBER>`. Give each resource a name that says what it is. Change the name in two places: the resource block, and the `to` line of its import block.
+
+```hcl title="dns.tf" del={1} ins={2}
+resource "cloudflare_dns_record" "terraform_managed_resource_<DNS_RECORD_ID_1>_0" {
+resource "cloudflare_dns_record" "a_apex" {
+```
+
+```hcl title="imports.tf" del={2} ins={3}
+import {
+  to = cloudflare_dns_record.terraform_managed_resource_<DNS_RECORD_ID_1>_0
+  to = cloudflare_dns_record.a_apex
+  id = "<ZONE_ID>/<DNS_RECORD_ID_1>"
+}
+```
+
+Renaming a resource in Terraform does not change its name in Cloudflare.
+
+## Use variables for IDs
+
+`cf-terraforming` writes your zone ID and account ID into every resource. Replace them with variables.
+
+<Steps>
+
+1. Create a file named `vars.tf`:
+
+   ```hcl title="vars.tf"
+   variable "cloudflare_zone_id" {
+     description = "Cloudflare zone ID"
+     type        = string
+   }
+
+   variable "cloudflare_account_id" {
+     description = "Cloudflare account ID"
+     type        = string
+   }
+   ```
+
+2. Create a file named `terraform.tfvars` with your IDs:
+
+   ```hcl title="terraform.tfvars"
+   cloudflare_zone_id    = "<ZONE_ID>"
+   cloudflare_account_id = "<ACCOUNT_ID>"
+   ```
+
+3. In your resource blocks and import blocks, replace each quoted ID with the variable:
+
+   ```hcl del={1,3} ins={2,4}
+     zone_id  = "<ZONE_ID>"
+     zone_id  = var.cloudflare_zone_id
+     id = "<ZONE_ID>/<DNS_RECORD_ID_1>"
+     id = "${var.cloudflare_zone_id}/<DNS_RECORD_ID_1>"
+   ```
+
+</Steps>
+
+Replace only the quoted values. Some generated resource names also contain the zone ID.
+
+## Split the configuration into folders
+
+Cloudflare recommends a folder for each account, zone, and product, each with its own state. This lets you plan and apply one product at a time. For more information, refer to [Directory structure](/terraform/best-practices/#directory-structure).
+
+Splitting is easiest now, because you only move files. After you import, moving a resource to another folder means importing it there and removing it from the first state.
+
+```txt
+demo_account_a/
+├── lists/                 # account-level lists
+├── load_balancing/        # account-level pools and monitors
+├── workers/               # account-level Workers scripts
+└── demo_zone_a/
+    ├── dns/               # DNS records, DNS settings
+    ├── load_balancing/    # load balancers
+    ├── zone_settings/     # zone settings, Universal SSL
+    ├── rulesets/
+    ├── page_rules/
+    ├── access_rules/
+    ├── workers/           # Workers routes
+    └── zone_features/     # Managed Transforms, URL normalization, Tiered Cache, bot management
+```
+
+<Steps>
+
+1. Create the folders, and move each resource block into the folder for its product, together with its import block.
+
+2. Copy `provider.tf`, `vars.tf`, and `terraform.tfvars` into every folder.
+
+3. Run `terraform init` in every folder. To download the provider once instead of once for each folder, set a shared plugin cache first:
+
+   ```sh
+   mkdir -p "$HOME/.terraform.d/plugin-cache"
+   export TF_PLUGIN_CACHE_DIR="$HOME/.terraform.d/plugin-cache"
+   ```
+
+4. Delete the files that remain in the zone folder: the generated `.tf` files you emptied, `provider.tf`, `vars.tf`, `terraform.tfvars`, `.terraform.lock.hcl`, and the `.terraform` folder. Each product folder now has its own copies.
+
+</Steps>

@@ -1,0 +1,9 @@
+releaseNotes: This hotfix resolves a regression specific to client versions
+  2026.7.1343.0 - 2026.9.3927.0 on Windows, where the in-app captive portal
+  login window did not appear after a captive portal was detected, and selecting
+  Open login page had no effect.
+version: 2026.9.4083.0
+releaseDate: 2026-12-01T22:00:00.162Z
+packageURL: https://downloads.cloudflareclient.com/v1/download/windows/version/2026.9.4083.0
+packageSize: 68591616
+platformName: Windows

@@ -1,0 +1,385 @@
+---
+pcx_content_type: how-to
+title: Connect to a private database using Workers VPC (Recommended)
+description: Connect Hyperdrive to a private database using Workers VPC Services and Cloudflare Tunnel.
+sidebar:
+  order: 4
+  badge:
+    text: Beta
+products:
+  - hyperdrive
+---
+
+import {
+	CliVariant,
+	CliVariants,
+	PackageManagers,
+	Render,
+	TabItem,
+	Tabs,
+} from "~/components";
+
+[Workers VPC](/workers-vpc/) provides a way to connect Hyperdrive to a private database without configuring Cloudflare Access applications or service tokens. Instead, you create a TCP [VPC Service](/workers-vpc/configuration/vpc-services/) that points to your database and pass its service ID to Hyperdrive.
+
+For the Tunnel and Access approach, refer to [Connect to a private database using Tunnel](/hyperdrive/configuration/connect-to-private-database/).
+
+## How it works
+
+When your database is isolated within a private network (such as a [virtual private cloud](https://www.cloudflare.com/learning/cloud/what-is-a-virtual-private-cloud) or an on-premise network), you must enable a secure connection from your network to Cloudflare.
+
+- [Cloudflare Tunnel](/cloudflare-one/networks/connectors/cloudflare-tunnel/) is used to establish a secure outbound connection from your private network to Cloudflare.
+- A [VPC Service](/workers-vpc/configuration/vpc-services/) is used to route traffic from your Worker through the tunnel to your database, without requiring Cloudflare Access applications or service tokens.
+
+A request from the Cloudflare Worker to the origin database goes through Hyperdrive, the VPC Service, and the Cloudflare Tunnel established by `cloudflared`. `cloudflared` must be running in the private network in which your database is accessible.
+
+```mermaid
+flowchart LR
+    A[Cloudflare Worker] --> B[Hyperdrive] --> C[VPC Service] --> D[Cloudflare Tunnel] --> E[Private Database]
+```
+
+<Render file="tutorials-before-you-start" product="workers" />
+
+## Prerequisites
+
+- A database in your private network, [configured to use TLS/SSL](/hyperdrive/examples/connect-to-postgres/#supported-tls-ssl-modes).
+- A [Cloudflare Tunnel](/workers-vpc/configuration/tunnel/) running in a network that can reach your database.
+- The **Connectivity Directory Admin** role on your Cloudflare account to create VPC Services.
+
+## 1. Set up a Cloudflare Tunnel
+
+If you do not already have a tunnel running in the same network as your database, create one.
+
+<Render file="create-tunnel-steps" product="workers-vpc" />
+
+The tunnel must be able to reach your database host and port from within the private network.
+
+For full tunnel documentation, refer to [Cloudflare Tunnel for Workers VPC](/workers-vpc/configuration/tunnel/).
+
+## 2. Create a TCP VPC Service
+
+Create a VPC Service of type `tcp` that points to your database. Set the `--app-protocol` flag to `postgresql` or `mysql` so that Hyperdrive can optimize connections.
+
+<Tabs>
+<TabItem label="PostgreSQL">
+
+<CliVariants>
+<CliVariant cli="wrangler">
+
+```sh
+npx wrangler vpc service create my-postgres-db \
+  --type tcp \
+  --tcp-port 5432 \
+  --app-protocol postgresql \
+  --tunnel-id <YOUR_TUNNEL_ID> \
+  --ipv4 <YOUR_DATABASE_IP>
+```
+
+</CliVariant>
+<CliVariant cli="cf">
+
+```sh
+cf workers-vpc services create \
+  --name my-postgres-db \
+  --type tcp \
+  --tcp-port 5432 \
+  --app-protocol postgresql \
+  --host-network-tunnel-id <YOUR_TUNNEL_ID> \
+  --host-ipv4 <YOUR_DATABASE_IP>
+```
+
+</CliVariant>
+</CliVariants>
+
+</TabItem>
+<TabItem label="MySQL">
+
+<CliVariants>
+<CliVariant cli="wrangler">
+
+```sh
+npx wrangler vpc service create my-mysql-db \
+  --type tcp \
+  --tcp-port 3306 \
+  --app-protocol mysql \
+  --tunnel-id <YOUR_TUNNEL_ID> \
+  --ipv4 <YOUR_DATABASE_IP>
+```
+
+</CliVariant>
+<CliVariant cli="cf">
+
+```sh
+cf workers-vpc services create \
+  --name my-mysql-db \
+  --type tcp \
+  --tcp-port 3306 \
+  --app-protocol mysql \
+  --host-network-tunnel-id <YOUR_TUNNEL_ID> \
+  --host-ipv4 <YOUR_DATABASE_IP>
+```
+
+</CliVariant>
+</CliVariants>
+
+</TabItem>
+</Tabs>
+
+Replace:
+
+- `<YOUR_TUNNEL_ID>` with the tunnel ID from step 1.
+- `<YOUR_DATABASE_IP>` with the private IP address of your database (for example, `10.0.0.5`). To use a DNS hostname instead of an IP address, pass `--host-hostname <YOUR_DATABASE_HOSTNAME>` and `--host-resolver-network-tunnel-id <YOUR_TUNNEL_ID>` instead of `--host-ipv4` and `--host-network-tunnel-id` in `cf` (or `--hostname` instead of `--ipv4` in Wrangler).
+
+The command will return a service ID. Save this value for the next step.
+
+You can also create a TCP VPC Service from the [Workers VPC dashboard](https://dash.cloudflare.com/?to=/:account/workers/vpc). Refer to [VPC Services](/workers-vpc/configuration/vpc-services/) for all configuration options.
+
+### TLS certificate verification
+
+Unlike Hyperdrive, which does not verify the origin server certificate by default, Workers VPC defaults to `verify_full` — it verifies both the certificate chain and the hostname. If your database uses a self-signed certificate or a certificate from a private certificate authority (CA), the TLS handshake will fail unless you adjust the verification mode.
+
+For databases with self-signed certificates, set the certificate verification mode when creating the VPC Service:
+
+- `verify_ca` — Verifies the certificate chain but skips hostname verification. Use this when your database has a certificate signed by a CA you control but the hostname does not match the certificate.
+- `disabled` — Skips certificate verification entirely. Use this only for development or testing.
+
+<CliVariants>
+<CliVariant cli="wrangler">
+
+Create a VPC Service for a PostgreSQL database with `verify_ca`:
+
+```sh
+npx wrangler vpc service create my-postgres-db \
+  --type tcp \
+  --tcp-port 5432 \
+  --app-protocol postgresql \
+  --tunnel-id <YOUR_TUNNEL_ID> \
+  --ipv4 <YOUR_DATABASE_IP> \
+  --cert-verification-mode verify_ca
+```
+
+To change the verification mode of an existing VPC Service, use [`wrangler vpc service update`](/workers-vpc/reference/cli-commands/#vpc-service-update):
+
+```sh
+npx wrangler vpc service update <YOUR_SERVICE_ID> \
+  --name my-postgres-db \
+  --type tcp \
+  --tcp-port 5432 \
+  --app-protocol postgresql \
+  --tunnel-id <YOUR_TUNNEL_ID> \
+  --ipv4 <YOUR_DATABASE_IP> \
+  --cert-verification-mode verify_ca
+```
+
+</CliVariant>
+<CliVariant cli="cf">
+
+Create a VPC Service for a PostgreSQL database with `verify_ca`:
+
+```sh
+cf workers-vpc services create \
+  --name my-postgres-db \
+  --type tcp \
+  --tcp-port 5432 \
+  --app-protocol postgresql \
+  --host-network-tunnel-id <YOUR_TUNNEL_ID> \
+  --host-ipv4 <YOUR_DATABASE_IP> \
+  --tls-settings-cert-verification-mode verify_ca
+```
+
+To change the verification mode of an existing VPC Service, inspect its current settings with `cf workers-vpc services get <YOUR_SERVICE_ID>` first, then run `cf workers-vpc services update` (a full `PUT` replacement that requires the service's full configuration):
+
+```sh
+cf workers-vpc services update <YOUR_SERVICE_ID> \
+  --name my-postgres-db \
+  --type tcp \
+  --tcp-port 5432 \
+  --app-protocol postgresql \
+  --host-network-tunnel-id <YOUR_TUNNEL_ID> \
+  --host-ipv4 <YOUR_DATABASE_IP> \
+  --tls-settings-cert-verification-mode verify_ca
+```
+
+</CliVariant>
+</CliVariants>
+
+For the full list of verification modes, refer to [TLS certificate verification mode](/workers-vpc/configuration/vpc-services/#tls-certificate-verification-mode).
+
+### Private CA and client certificates
+
+If your database uses a certificate signed by a private CA (for example, the Amazon RDS CA bundle), or requires a client certificate, upload the certificates and attach them to the VPC Service instead of weakening verification:
+
+<CliVariants>
+<CliVariant cli="wrangler">
+
+```sh
+npx wrangler cert upload certificate-authority --ca-cert ./db-ca.pem --name db-ca
+npx wrangler cert upload mtls-certificate --cert ./client.pem --key ./client-key.pem --name db-client
+
+npx wrangler vpc service create my-postgres-db \
+  --type tcp \
+  --tcp-port 5432 \
+  --app-protocol postgresql \
+  --tunnel-id <YOUR_TUNNEL_ID> \
+  --hostname <YOUR_DATABASE_HOSTNAME> \
+  --certificate-authority <CA_CERTIFICATE_ID> \
+  --client-certificate <CLIENT_CERTIFICATE_ID> \
+  --cert-verification-mode verify_full
+```
+
+</CliVariant>
+<CliVariant cli="cf">
+
+```sh
+cf ssl mtls-certificates create --ca --certificates="$(cat ./db-ca.pem)" --name db-ca
+cf ssl mtls-certificates create --ca=false --certificates="$(cat ./client.pem)" --private-key="$(cat ./client-key.pem)" --name db-client
+
+cf workers-vpc services create \
+  --name my-postgres-db \
+  --type tcp \
+  --tcp-port 5432 \
+  --app-protocol postgresql \
+  --host-resolver-network-tunnel-id <YOUR_TUNNEL_ID> \
+  --host-hostname <YOUR_DATABASE_HOSTNAME> \
+  --tls-settings-certificate-authority <CA_CERTIFICATE_ID> \
+  --tls-settings-client-certificate <CLIENT_CERTIFICATE_ID> \
+  --tls-settings-cert-verification-mode verify_full
+```
+
+</CliVariant>
+</CliVariants>
+
+Omit the client certificate flag if your database does not require client certificate authentication. Refer to [Custom CA and client certificates](/workers-vpc/configuration/vpc-services/#custom-ca-and-client-certificates) for all options, including the dashboard, the API, and certificate rotation. In the dashboard, you can upload and select both certificates in the **TLS settings** of the VPC Service.
+
+## 3. Create a Hyperdrive configuration
+
+Point Hyperdrive at the VPC Service you created instead of providing a public origin host or port. Hyperdrive routes traffic through the VPC Service.
+
+<Tabs>
+<TabItem label="PostgreSQL">
+
+<CliVariants>
+<CliVariant cli="wrangler">
+
+```sh
+npx wrangler hyperdrive create <YOUR_CONFIG_NAME> \
+  --service-id <YOUR_VPC_SERVICE_ID> \
+  --database <DATABASE_NAME> \
+  --user <DATABASE_USER> \
+  --password <DATABASE_PASSWORD> \
+  --scheme postgresql
+```
+
+</CliVariant>
+<CliVariant cli="cf">
+
+```sh
+cf hyperdrive create \
+  --name <YOUR_CONFIG_NAME> \
+  --origin-service-id <YOUR_VPC_SERVICE_ID> \
+  --origin-database <DATABASE_NAME> \
+  --origin-user <DATABASE_USER> \
+  --origin-password <DATABASE_PASSWORD> \
+  --origin-scheme postgresql
+```
+
+</CliVariant>
+</CliVariants>
+
+</TabItem>
+<TabItem label="MySQL">
+
+<CliVariants>
+<CliVariant cli="wrangler">
+
+```sh
+npx wrangler hyperdrive create <YOUR_CONFIG_NAME> \
+  --service-id <YOUR_VPC_SERVICE_ID> \
+  --database <DATABASE_NAME> \
+  --user <DATABASE_USER> \
+  --password <DATABASE_PASSWORD> \
+  --scheme mysql
+```
+
+</CliVariant>
+<CliVariant cli="cf">
+
+```sh
+cf hyperdrive create \
+  --name <YOUR_CONFIG_NAME> \
+  --origin-service-id <YOUR_VPC_SERVICE_ID> \
+  --origin-database <DATABASE_NAME> \
+  --origin-user <DATABASE_USER> \
+  --origin-password <DATABASE_PASSWORD> \
+  --origin-scheme mysql
+```
+
+</CliVariant>
+</CliVariants>
+
+</TabItem>
+</Tabs>
+
+Replace:
+
+- `<YOUR_VPC_SERVICE_ID>` with the service ID from step 2.
+- `<DATABASE_NAME>` with the name of your database.
+- `<DATABASE_USER>` and `<DATABASE_PASSWORD>` with your database credentials.
+
+If successful, the command will output a Hyperdrive configuration with an `id` field. Copy this ID for the next step.
+
+:::note
+You cannot combine a VPC Service ID (`--origin-service-id` in `cf`, `--service-id` in Wrangler) with host, port, connection string, or Cloudflare Access flags. To switch an existing Hyperdrive configuration to a VPC Service, run `cf hyperdrive replace <HYPERDRIVE_ID>` with `--origin-service-id` and the full origin fields (or `wrangler hyperdrive update` with `--service-id`).
+:::
+
+## 4. Bind Hyperdrive to a Worker
+
+<Render file="create-hyperdrive-binding" product="hyperdrive" />
+
+## 5. Query the database
+
+<Tabs>
+<TabItem label="PostgreSQL">
+
+Use [node-postgres](https://node-postgres.com/) (`pg`) to send a test query.
+
+<Render file="use-node-postgres-to-make-query" product="hyperdrive" />
+
+Deploy your Worker:
+
+<PackageManagers
+	type="exec"
+	pkg="wrangler"
+	args="deploy"
+	cfCommand="cf deploy"
+/>
+
+If you receive a list of `pg_tables` from your database when you access your deployed Worker, Hyperdrive is connected to your private database through Workers VPC.
+
+</TabItem>
+<TabItem label="MySQL">
+
+Use [mysql2](https://github.com/sidorares/node-mysql2) to send a test query.
+
+<Render file="use-mysql2-to-make-query" product="hyperdrive" />
+
+Deploy your Worker:
+
+<PackageManagers
+	type="exec"
+	pkg="wrangler"
+	args="deploy"
+	cfCommand="cf deploy"
+/>
+
+If you receive a list of tables from your database when you access your deployed Worker, Hyperdrive is connected to your private database through Workers VPC.
+
+</TabItem>
+</Tabs>
+
+## Next steps
+
+- Learn more about [how Hyperdrive works](/hyperdrive/concepts/how-hyperdrive-works/).
+- Configure [query caching](/hyperdrive/concepts/query-caching/) for Hyperdrive.
+- Review [VPC Service configuration options](/workers-vpc/configuration/vpc-services/) including TLS certificate verification.
+- Set up [high availability tunnels](/workers-vpc/configuration/tunnel/hardware-requirements/) for production workloads.
+- [Troubleshoot common issues](/hyperdrive/observability/troubleshooting/) when connecting a database to Hyperdrive.

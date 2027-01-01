@@ -3,6 +3,9 @@ title: Microsoft 365 journaling setup
 tags:
   - Microsoft
 pcx_content_type: how-to
+description: Microsoft 365 journaling setup in Email Security.
+products:
+  - cloudflare-one
 sidebar:
   order: 2
 ---
@@ -44,8 +47,8 @@ On the **Set up Email security** page:
 1. **Connect domains**: Select at least one domain. Then, select **Continue**.
 2. (**Optional**) **Add manual domains**: Select **Add domain name** to manually enter additional domains. Then, select **Continue**.
 3. (**Optional**) **Adjust hop count**: Enter the number of <GlossaryTooltip term="Hops">hops</GlossaryTooltip>. Then, select **Continue**.
-4. (**Optional**, select **Skip for now** to skip this step) **Move messages**: Refer to [Auto-moves](/cloudflare-one/email-security/settings/auto-moves/) to configure auto-moves. Then, select **Continue**.
-5. **Select your processing location**: Configure where you want Cloudflare to process your email. **Global** will be the default option. If you choose **Global**, `<account tag>@CF-emailsecurity.com` will be your regional service address. Once you have chosen your processing location, select **Continue**.
+4. (**Optional**, select **Skip for now** to skip this step) **Move messages**: Refer to [Auto-moves](/cloudflare-one/email-security/settings/detection-settings/auto-moves/) to configure auto-moves. Then, select **Continue**.
+5. **Select your processing location**: Configure where you want Cloudflare to [process your email](/cloudflare-one/email-security/reference/regional-processing/). **Global** will be the default option. If you choose **Global**, `<account tag>@CF-emailsecurity.com` will be your regional service address. Once you have chosen your processing location, select **Continue**.
 6. **Review details**: Review your connected domains and service addresses. Then, select **Go to domains.**
 
 Your domains are now added successfully.
@@ -86,7 +89,7 @@ Once saved, the rule is automatically active. However, it may take a few minutes
 
 ## Verify successful addition
 
-To verift that your domain has been added successfully and that your emails are being scanned:
+To verify that your domain has been added successfully and that your emails are being scanned:
 
 1. In [Cloudflare One](https://one.dash.cloudflare.com/), select **Email security**.
 2. Go to **Settings** > **Domain management** > **Domains**, then select **View**.

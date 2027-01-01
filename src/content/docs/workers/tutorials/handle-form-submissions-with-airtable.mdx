@@ -8,6 +8,8 @@ tags:
   - JavaScript
 description: >-
   Use Cloudflare Workers and Airtable to persist form submissions from a front-end user interface. Workers will handle incoming form submissions and use Airtables REST API to asynchronously persist the data in an Airtable base.
+products:
+  - workers
 ---
 
 import { Render, PackageManagers, WranglerConfig } from "~/components";
@@ -27,7 +29,7 @@ For this tutorial, you will be building a Workers function that handles input fr
 If this is your first time building a form and you would like to follow a tutorial to create a form with Cloudflare Pages, refer to the [HTML forms](/pages/tutorials/forms) tutorial.
 :::
 
-Review a simplified example of the form used in this tuttorial. Note that the `action` parameter of the `<form>` tag should point to the deployed Workers application that you will build in this tutorial.
+Review a simplified example of the form used in this tutorial. Note that the `action` parameter of the `<form>` tag should point to the deployed Workers application that you will build in this tutorial.
 
 ```html title="Your front-end code" {1}
 <form action="https://workers-airtable-form.signalnerve.workers.dev/submit" method="POST">
@@ -89,10 +91,9 @@ Create a new `airtable-form-handler` Worker project:
 />
 
 <Render
-	file="c3-post-run-steps"
+	file="c3-post-run-steps-hello-world"
 	product="workers"
 	params={{
-		category: "hello-world",
 		type: "Worker only",
 		lang: "JavaScript",
 	}}
@@ -121,7 +122,7 @@ After you have created a new base, set it up for use with the front-end form. De
 | Subject      | "Single line text"  |
 | Message      | "Long text"         |
 
-Note that the field names are case-sensitive. If you change the field names, you will need to exactly match your new field names in the API request you make to Airtable later in the tutorial. Finally, you can optionally rename your table -- by defaulte it will have a name like Table 1. In the below code, we assume the table has been renamed with a more descriptive name, like `Form Submissions`.
+Note that the field names are case-sensitive. If you change the field names, you will need to exactly match your new field names in the API request you make to Airtable later in the tutorial. Finally, you can optionally rename your table -- by default it will have a name like Table 1. In the below code, we assume the table has been renamed with a more descriptive name, like `Form Submissions`.
 
 Next, navigate to [Airtable's API page](https://airtable.com/api) and select your new base. Note that you must be logged into Airtable to see your base information. In the API documentation page, find your **Airtable base ID**.
 
@@ -130,7 +131,7 @@ You will also need to create a **Personal access token** that you'll use to acce
 - Scope: the `data.records:write` scope must be set on the token
 - Access: access should be granted to the base you have been working with in this tutorial
 
-The results access token should now be set in your application. To make the token available in your codebase, use the [`wrangler secret`](/workers/wrangler/commands/#secret) command. The `secret` command encrypts and stores environment variables for use in your function, without revealing them to users.
+The results access token should now be set in your application. To make the token available in your codebase, use the [`wrangler secret`](/workers/wrangler/commands/general/#secret) command. The `secret` command encrypts and stores environment variables for use in your function, without revealing them to users.
 
 Run `wrangler secret put`, passing `AIRTABLE_ACCESS_TOKEN` as the name of your secret:
 
@@ -162,7 +163,7 @@ export default {
 	async fetch(request, env) {
 		const url = new URL(request.url);
 		if (url.pathname === "/submit") {
-			await submitHandler(request, env);
+			return submitHandler(request, env);
 		}
 		return new Response("Not found", { status: 404 });
 	},
@@ -176,6 +177,7 @@ async function submitHandler(request, env) {
 	if (request.method !== "POST") {
 		return new Response("Method Not Allowed", {
 			status: 405,
+			headers: { Allow: "POST" },
 		});
 	}
 	const body = await request.formData();
@@ -197,6 +199,7 @@ async function submitHandler(request, env) {
 		},
 	};
 	await createAirtableRecord(env, reqBody);
+	return new Response("Thanks for your submission", { status: 200 });
 }
 
 // Existing code
@@ -205,7 +208,7 @@ async function submitHandler(request, env) {
 
 <Render file="request-dot-clone-warning" product="workers" />
 
-While the majority of this function is concerned with parsing the request body (the data being sent as part of the request), there are two important things to note. First, if the HTTP method sent to this function is not `POST`, you will return a new response with the status code of [`405 Method Not Allowed`](https://httpstatuses.com/405).
+While the majority of this function is concerned with parsing the request body (the data being sent as part of the request), there are two important things to note. First, if the HTTP method sent to this function is not `POST`, you will return a new response with the status code of [`405 Method Not Allowed`](https://httpstatuses.net/405/) and an `Allow: POST` header listing the method this route accepts.
 
 The variable `reqBody` represents a collection of fields, which are key-value pairs for each column in your Airtable table. By formatting `reqBody` as an object with a collection of fields, you are creating a new record in your table with a value for each field.
 
@@ -247,6 +250,7 @@ Add a `vars` table at the end of your Wrangler file:
 	"$schema": "./node_modules/wrangler/config-schema.json",
 	"name": "workers-airtable-form",
 	"main": "src/index.js",
+	"upload_source_maps": true,
 	"compatibility_date": "$today",
 	"vars": {
 		"AIRTABLE_BASE_ID": "exampleBaseId",
@@ -285,7 +289,7 @@ With this tutorial completed, you have created a Worker that can accept form sub
 
 ## Related resources
 
-- [Build a Slackbot](/workers/tutorials/build-a-slackbot)
-- [Build a To-Do List Jamstack App](/workers/tutorials/build-a-jamstack-app)
-- [Build a blog using Nuxt.js and Sanity.io on Cloudflare Pages](/pages/tutorials/build-a-blog-using-nuxt-and-sanity)
+- [Build a Slackbot](/workers/tutorials/build-a-slackbot/)
+- [Build a To-Do List Jamstack App](/workers/tutorials/build-a-jamstack-app/)
+- [Deploy a Nuxt app on Cloudflare Workers](/workers/framework-guides/web-apps/more-web-frameworks/nuxt/)
 - [James Quick's video on building a Cloudflare Workers + Airtable integration](https://www.youtube.com/watch?v=tFQ2kbiu1K4)

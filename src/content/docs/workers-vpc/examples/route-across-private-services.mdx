@@ -1,10 +1,18 @@
 ---
 title: Route to private services from Workers
+description: Build a Worker gateway that routes and load balances across multiple private VPC Services.
 pcx_content_type: example
 reviewed: 2025-11-04
+products:
+  - workers-vpc
 ---
 
-import { Tabs, TabItem, WranglerConfig } from "~/components";
+import {
+	CliVariant,
+	CliVariants,
+	PackageManagers,
+	WranglerConfig,
+} from "~/components";
 
 This example shows how to use Workers VPC to create a centralized gateway that routes requests based on URL paths, provides authentication and rate limiting, and load balances across internal services.
 
@@ -17,6 +25,9 @@ This example shows how to use Workers VPC to create a centralized gateway that r
 ## 1. Create the VPC Services
 
 First, create services for your internal APIs using hostnames:
+
+<CliVariants>
+<CliVariant cli="wrangler">
 
 ```bash
 # Create user service
@@ -32,18 +43,60 @@ npx wrangler vpc service create order-service \
   --hostname orders-api.internal.example.com
 ```
 
+</CliVariant>
+<CliVariant cli="cf">
+
+```sh
+# Create user service
+cf workers-vpc services create \
+  --name user-service \
+  --type http \
+  --host-hostname user-api.internal.example.com \
+  --host-resolver-network-tunnel-id <YOUR_TUNNEL_ID>
+
+# Create orders service
+cf workers-vpc services create \
+  --name order-service \
+  --type http \
+  --host-hostname orders-api.internal.example.com \
+  --host-resolver-network-tunnel-id <YOUR_TUNNEL_ID>
+```
+
+</CliVariant>
+</CliVariants>
+
 Note the service IDs returned for the next step.
 
 ## 2. Configure your Worker
 
-Update your Wrangler configuration file:
+Update your Worker configuration file:
 
-<WranglerConfig>
+<WranglerConfig
+	cfConfig={`import { bindings, defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.js" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "api-gateway",
+		entrypoint,
+		compatibilityDate: "$today",
+		env: {
+			USER_SERVICE: bindings.vpcService({
+				id: "<YOUR_USER_SERVICE_ID>",
+			}),
+			ORDER_SERVICE: bindings.vpcService({
+				id: "<YOUR_ORDER_SERVICE_ID>",
+			}),
+		},
+	},
+});`}
+>
 ```jsonc
 {
 	"$schema": "./node_modules/wrangler/config-schema.json",
 	"name": "api-gateway",
 	"main": "src/index.js",
+	"upload_source_maps": true,
 	"compatibility_date": "$today",
 	"vpc_services": [
 		{
@@ -86,9 +139,12 @@ export default {
 
 Now, you can deploy and test your Worker:
 
-```bash
-npx wrangler deploy
-```
+<PackageManagers
+	type="exec"
+	pkg="wrangler"
+	args="deploy"
+	cfCommand="cf deploy"
+/>
 
 ```bash
 # Test user service requests
@@ -100,6 +156,7 @@ curl https://api-gateway.workers.dev/api/orders
 
 ## Next steps
 
+- [Authenticate requests to your private API with OIDC tokens](/workers-vpc/examples/authenticate-private-api-oidc/) without storing static API keys
 - Add [authentication and authorization](/workers/examples/auth-with-headers/)
 - Implement [rate limiting](/durable-objects/api/)
 - Set up [monitoring and alerting](/analytics/analytics-engine/)

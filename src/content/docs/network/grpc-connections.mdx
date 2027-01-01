@@ -2,11 +2,16 @@
 pcx_content_type: concept
 source: https://support.cloudflare.com/hc/en-us/articles/360050483011-Understanding-Cloudflare-gRPC-support
 title: gRPC connections
+description: Protect gRPC APIs on proxied endpoints with Cloudflare.
+products:
+  - network
 ---
 
-import { FeatureTable, Render } from "~/components";
+import { Render } from "~/components";
 
 Cloudflare offers support for gRPC to protect your APIs on any [proxied gRPC endpoints](/dns/proxy-status/). The gRPC protocol helps build efficient APIs with smaller payloads for reduced bandwidth usage, decreased latency, and faster implementations.
+
+You can also [serve gRPC requests directly from a Cloudflare Worker](/workers/runtime-apis/grpc/#serve-grpc-requests) without running a separate origin server.
 
 :::note
 When gRPC is not enabled on a zone, Cloudflare will respond to gRPC requests with a `403 Forbidden` response.
@@ -14,7 +19,9 @@ When gRPC is not enabled on a zone, Cloudflare will respond to gRPC requests wit
 
 ## Availability
 
-<FeatureTable id="network.grpc" />
+|  | Free | Pro | Business | Enterprise |
+| - | - | - | - | - |
+| Availability | Yes | Yes | Yes | Yes |
 
 Charges may occur for gRPC traffic over add-on products such as [Argo Smart Routing](/argo-smart-routing/), [WAF](/waf/), and [Bot Management](/bots/).
 

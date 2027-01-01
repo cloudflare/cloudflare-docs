@@ -1,0 +1,89 @@
+---
+title: Install Terraform
+description: Install the Terraform CLI on macOS, Linux, or Windows.
+sidebar:
+  order: 1
+pcx_content_type: how-to
+products:
+  - terraform
+---
+
+import { Tabs, TabItem } from "~/components";
+
+Install the latest version of the Terraform CLI from [HashiCorp's official installation guide](https://developer.hashicorp.com/terraform/install).
+
+## Mac
+
+```sh
+brew tap hashicorp/tap
+brew install hashicorp/tap/terraform
+```
+
+## Linux
+
+Install via your distribution's package manager:
+
+<Tabs>
+
+<TabItem label="Ubuntu/Debian">
+
+```sh
+wget -O - https://apt.releases.hashicorp.com/gpg | sudo gpg --dearmor -o /usr/share/keyrings/hashicorp-archive-keyring.gpg
+echo "deb [arch=$(dpkg --print-architecture) signed-by=/usr/share/keyrings/hashicorp-archive-keyring.gpg] https://apt.releases.hashicorp.com $(grep -oP '(?<=UBUNTU_CODENAME=).*' /etc/os-release || lsb_release -cs) main" | sudo tee /etc/apt/sources.list.d/hashicorp.list
+sudo apt update && sudo apt install terraform
+```
+
+</TabItem>
+
+<TabItem label="CentOS/RHEL">
+
+```sh
+sudo yum install -y yum-utils
+sudo yum-config-manager --add-repo https://rpm.releases.hashicorp.com/RHEL/hashicorp.repo
+sudo yum -y install terraform
+```
+
+</TabItem>
+
+<TabItem label="Fedora">
+
+```sh
+wget -O- https://rpm.releases.hashicorp.com/fedora/hashicorp.repo | sudo tee /etc/yum.repos.d/hashicorp.repo
+sudo yum list available | grep hashicorp
+sudo dnf -y install terraform
+```
+
+</TabItem>
+
+<TabItem label="Amazon Linux">
+
+```sh
+sudo yum install -y yum-utils shadow-utils
+sudo yum-config-manager --add-repo https://rpm.releases.hashicorp.com/AmazonLinux/hashicorp.repo
+sudo yum install terraform
+```
+
+</TabItem>
+
+<TabItem label="Homebrew">
+
+```sh
+brew tap hashicorp/tap
+brew install hashicorp/tap/terraform
+```
+
+</TabItem>
+
+</Tabs>
+
+## Windows
+
+Download the binary for your system (386, AMD64, or ARM64) from [HashiCorp's installation page](https://developer.hashicorp.com/terraform/install), unzip it, and add its folder to your `PATH`.
+
+## Verify the installation
+
+To confirm that Terraform is installed, run:
+
+```sh
+terraform version
+```

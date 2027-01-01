@@ -1,0 +1,868 @@
+{
+	"model_id": "meta/muse-ember-1.1",
+	"name": "Muse Ember 1.1",
+	"description": "Muse Ember 1.1 is Meta's successor to Muse Ember 1.0, a fast, efficient model built for subagent workloads.",
+	"task": "Text Generation",
+	"author": "meta",
+	"modality": "text-generation",
+	"tags": [
+		"Text Generation",
+		"Reasoning",
+		"Multimodal"
+	],
+	"context_length": null,
+	"max_output_tokens": null,
+	"schema_version": "1.0.0",
+	"pricing": {
+		"Input tokens (per 1M)": 0.07,
+		"Cached input tokens (per 1M)": 0.002,
+		"Output tokens (per 1M)": 0.35
+	},
+	"examples": [
+		{
+			"name": "Pull Request Summary",
+			"description": "Summarize a code change for a reviewer, the kind of short task a subagent handles.",
+			"input": {
+				"input": [
+					{
+						"role": "system",
+						"content": "You are a code review assistant. Be brief and concrete."
+					},
+					{
+						"role": "user",
+						"content": "Summarize this change for a reviewer in three bullet points, then list one risk.\n\n- function getUser(id) {\n-   return db.query('SELECT * FROM users WHERE id = ' + id)\n- }\n+ function getUser(id: string) {\n+   return db.query('SELECT * FROM users WHERE id = $1', [id])\n+ }"
+					}
+				],
+				"max_output_tokens": 4096,
+				"safety_identifier": "user-1234"
+			},
+			"output": {
+				"text": "- Adds TypeScript `string` type to `getUser(id)` parameter.\n- Replaces SQL string concatenation with parameterized placeholder `$1`.\n- Passes `id` separately as `[id]` instead of interpolating into query.\n\nRisk: Breaking change for callers passing numeric `id`; they will now fail TypeScript checks."
+			},
+			"raw_response": {
+				"id": "resp_6b183ffa340b719a5eb34814",
+				"object": "response",
+				"created_at": 1796751354,
+				"model": "meta/muse-ember-1.1",
+				"output": [
+					{
+						"type": "reasoning",
+						"id": "rs_6b183ffa340b719a5eb34814:rs_80f51473-939e-45eb-a88e-9905578ae92f",
+						"summary": [],
+						"status": "completed"
+					},
+					{
+						"type": "message",
+						"id": "msg_c12549bc-e973-48d6-8dc8-4a07ca6b7e07",
+						"role": "assistant",
+						"content": [
+							{
+								"type": "output_text",
+								"text": "- Adds TypeScript `string` type to `getUser(id)` parameter.\n- Replaces SQL string concatenation with parameterized placeholder `$1`.\n- Passes `id` separately as `[id]` instead of interpolating into query.\n\nRisk: Breaking change for callers passing numeric `id`; they will now fail TypeScript checks.",
+								"annotations": [],
+								"logprobs": []
+							}
+						],
+						"status": "completed"
+					}
+				],
+				"status": "completed",
+				"usage": {
+					"input_tokens": 97,
+					"output_tokens": 914,
+					"total_tokens": 1011,
+					"input_tokens_details": {
+						"cached_tokens": 0
+					},
+					"output_tokens_details": {
+						"reasoning_tokens": 839
+					}
+				},
+				"top_logprobs": 0,
+				"temperature": 1,
+				"top_p": 1,
+				"safety_identifier": "user-1234",
+				"service_tier": "default",
+				"background": false,
+				"tools": [],
+				"tool_choice": "auto",
+				"truncation": "disabled",
+				"completed_at": 1796751354,
+				"error": null,
+				"incomplete_details": null,
+				"instructions": null,
+				"parallel_tool_calls": true,
+				"store": true,
+				"max_output_tokens": 4096
+			},
+			"code_snippets": [
+				{
+					"label": "typescript",
+					"language": "typescript",
+					"code": "const response = await env.AI.run(\n  'meta/muse-ember-1.1',\n  {\n    input: [\n      { role: 'system', content: 'You are a code review assistant. Be brief and concrete.' },\n      {\n        role: 'user',\n        content:\n          \"Summarize this change for a reviewer in three bullet points, then list one risk.\\n\\n- function getUser(id) {\\n-   return db.query('SELECT * FROM users WHERE id = ' + id)\\n- }\\n+ function getUser(id: string) {\\n+   return db.query('SELECT * FROM users WHERE id = $1', [id])\\n+ }\",\n      },\n    ],\n    max_output_tokens: 4096,\n    safety_identifier: 'user-1234',\n  },\n)\nconsole.log(response)"
+				},
+				{
+					"label": "curl",
+					"language": "bash",
+					"code": "curl https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/ai/v1/responses \\\n  --header \"Authorization: Bearer $CLOUDFLARE_API_TOKEN\" \\\n  --header \"Content-Type: application/json\" \\\n  --data '{\n  \"model\": \"meta/muse-ember-1.1\",\n  \"input\": [\n    {\n      \"role\": \"system\",\n      \"content\": \"You are a code review assistant. Be brief and concrete.\"\n    },\n    {\n      \"role\": \"user\",\n      \"content\": \"Summarize this change for a reviewer in three bullet points, then list one risk.\\n\\n- function getUser(id) {\\n-   return db.query('\\''SELECT * FROM users WHERE id = '\\'' + id)\\n- }\\n+ function getUser(id: string) {\\n+   return db.query('\\''SELECT * FROM users WHERE id = $1'\\'', [id])\\n+ }\"\n    }\n  ],\n  \"max_output_tokens\": 4096,\n  \"safety_identifier\": \"user-1234\"\n}'"
+				}
+			]
+		},
+		{
+			"name": "Structured Extraction",
+			"description": "Pull structured fields out of free text as JSON.",
+			"input": {
+				"input": "Extract the vendor, invoice number, total and due date from this text as a JSON object with keys vendor, invoice_number, total and due_date: 'Invoice INV-20431 from Northwind Supplies. Amount due: $1,284.50, payable by 15 December 2026.'",
+				"max_output_tokens": 4096,
+				"safety_identifier": "user-1234"
+			},
+			"output": {
+				"text": "{\"vendor\": \"Northwind Supplies\", \"invoice_number\": \"INV-20431\", \"total\": \"$1,284.50\", \"due_date\": \"15 December 2026\"}"
+			},
+			"raw_response": {
+				"id": "resp_6b183ffd008d2708d2894018",
+				"object": "response",
+				"created_at": 1796751357,
+				"model": "meta/muse-ember-1.1",
+				"output": [
+					{
+						"type": "reasoning",
+						"id": "rs_6b183ffd008d2708d2894018:rs_1b7f1be3-b6a1-4739-b143-bc50ca16d11f",
+						"summary": [],
+						"status": "completed"
+					},
+					{
+						"type": "message",
+						"id": "msg_c23a08b8-6d08-47da-9c10-226a335388df",
+						"role": "assistant",
+						"content": [
+							{
+								"type": "output_text",
+								"text": "{\"vendor\": \"Northwind Supplies\", \"invoice_number\": \"INV-20431\", \"total\": \"$1,284.50\", \"due_date\": \"15 December 2026\"}",
+								"annotations": [],
+								"logprobs": []
+							}
+						],
+						"status": "completed"
+					}
+				],
+				"status": "completed",
+				"usage": {
+					"input_tokens": 68,
+					"output_tokens": 993,
+					"total_tokens": 1061,
+					"input_tokens_details": {
+						"cached_tokens": 0
+					},
+					"output_tokens_details": {
+						"reasoning_tokens": 945
+					}
+				},
+				"top_logprobs": 0,
+				"temperature": 1,
+				"top_p": 1,
+				"safety_identifier": "user-1234",
+				"service_tier": "default",
+				"background": false,
+				"tools": [],
+				"tool_choice": "auto",
+				"truncation": "disabled",
+				"completed_at": 1796751357,
+				"error": null,
+				"incomplete_details": null,
+				"instructions": null,
+				"parallel_tool_calls": true,
+				"store": true,
+				"max_output_tokens": 4096
+			},
+			"code_snippets": [
+				{
+					"label": "typescript",
+					"language": "typescript",
+					"code": "const response = await env.AI.run(\n  'meta/muse-ember-1.1',\n  {\n    input:\n      \"Extract the vendor, invoice number, total and due date from this text as a JSON object with keys vendor, invoice_number, total and due_date: 'Invoice INV-20431 from Northwind Supplies. Amount due: $1,284.50, payable by 15 December 2026.'\",\n    max_output_tokens: 4096,\n    safety_identifier: 'user-1234',\n  },\n)\nconsole.log(response)"
+				},
+				{
+					"label": "curl",
+					"language": "bash",
+					"code": "curl https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/ai/v1/responses \\\n  --header \"Authorization: Bearer $CLOUDFLARE_API_TOKEN\" \\\n  --header \"Content-Type: application/json\" \\\n  --data '{\n  \"model\": \"meta/muse-ember-1.1\",\n  \"input\": \"Extract the vendor, invoice number, total and due date from this text as a JSON object with keys vendor, invoice_number, total and due_date: '\\''Invoice INV-20431 from Northwind Supplies. Amount due: $1,284.50, payable by 15 December 2026.'\\''\",\n  \"max_output_tokens\": 4096,\n  \"safety_identifier\": \"user-1234\"\n}'"
+				}
+			]
+		},
+		{
+			"name": "Web Search Grounding",
+			"description": "Use Meta's Responses API web search grounding to answer a current-events question with citations.",
+			"input": {
+				"input": "Who won the most recent Formula 1 race? Include the race date and cite the sources.",
+				"tools": [
+					{
+						"type": "web_search"
+					}
+				],
+				"safety_identifier": "user-1234"
+			},
+			"output": {
+				"text": "Searching for the latest Grand Prix result to identify the winner and race date."
+			},
+			"raw_response": {
+				"id": "resp_6b183ffd4b701f6ac89c4749",
+				"object": "response",
+				"created_at": 1796751357,
+				"model": "meta/muse-ember-1.1",
+				"output": [
+					{
+						"type": "reasoning",
+						"id": "rs_6b183ffd4b701f6ac89c4749:rs_55ad018f-75ec-4bfc-b2ef-6e7540db8e47",
+						"summary": [],
+						"status": "completed"
+					},
+					{
+						"type": "message",
+						"id": "rs_3b55ba4c-d90a-4e2d-91dc-baf355766a71",
+						"role": "assistant",
+						"content": [
+							{
+								"type": "output_text",
+								"text": "Searching for the latest Grand Prix result to identify the winner and race date.",
+								"annotations": [],
+								"logprobs": []
+							}
+						],
+						"phase": "commentary",
+						"status": "completed"
+					},
+					{
+						"type": "web_search_call",
+						"id": "ws_call_3e70e1d3-a384-4ab1-b572-216868adfabf",
+						"status": "completed",
+						"action": {
+							"type": "search",
+							"query": "most recent Formula 1 race winner latest Grand Prix result"
+						}
+					},
+					{
+						"type": "web_search_call",
+						"id": "ws_call_534e35a9-0166-4a4b-a4fa-99b99aa0fbc8",
+						"status": "completed",
+						"action": {
+							"type": "search",
+							"query": "latest F1 race result December 2026 winner"
+						}
+					},
+					{
+						"type": "web_search_call",
+						"id": "ws_call_ed4eaae2-13aa-4914-996e-d944d8fccebe",
+						"status": "completed",
+						"action": {
+							"type": "search",
+							"query": "site:formula1.com latest race results winner"
+						}
+					},
+					{
+						"type": "web_search_call",
+						"id": "ws_call_0b28f705-8d24-45ec-a5a7-57e02ded4f2c",
+						"status": "completed",
+						"action": {
+							"type": "search",
+							"query": "2026 Formula 1 calendar results most recent race"
+						}
+					},
+					{
+						"type": "reasoning",
+						"id": "rs_6b183ffd4b701f6ac89c4749:rs_54d800c1-b945-41b6-bb47-d75dafa31f08",
+						"summary": [],
+						"status": "completed"
+					},
+					{
+						"type": "message",
+						"id": "rs_08da46fa-da0f-42ff-a023-014d0e545a1a",
+						"role": "assistant",
+						"content": [
+							{
+								"type": "output_text",
+								"text": "Initial results point to the Abu Dhabi season finale on Dec. 6. I'll open the official F1 report and results list to verify the winner and date directly.",
+								"annotations": [],
+								"logprobs": []
+							}
+						],
+						"phase": "commentary",
+						"status": "completed"
+					},
+					{
+						"type": "web_search_call",
+						"id": "ws_call_b1bccfe9-e572-470f-adb3-94fd3efa2b44",
+						"status": "completed",
+						"action": {
+							"type": "open_page",
+							"url": "https://www.formula1.com/en/results/2026/races?ch=COWB&lead_source=web_f1core"
+						}
+					},
+					{
+						"type": "web_search_call",
+						"id": "ws_call_2543c1ba-8130-44cf-b346-28b8cb8d5d28",
+						"status": "completed",
+						"action": {
+							"type": "open_page",
+							"url": "https://www.formula1.com/en/latest/article/verstappen-storms-to-sensational-victory-over-piastri-in-abu-dhabi-thriller.4tjWMYdxUNZVi4Rh1DttkW"
+						}
+					},
+					{
+						"type": "web_search_call",
+						"id": "ws_call_2f9edfee-085f-4024-a4e9-f5e029f6af79",
+						"status": "completed",
+						"action": {
+							"type": "open_page",
+							"url": "https://fastestlap.com/news/2026-abu-dhabi-grand-prix-r-results/"
+						}
+					},
+					{
+						"type": "reasoning",
+						"id": "rs_6b183ffd4b701f6ac89c4749:rs_3f8a1040-ea6f-46dc-b53f-ceeab3e833bf",
+						"summary": [],
+						"status": "completed"
+					},
+					{
+						"type": "message",
+						"id": "msg_fd6496f7-0924-4acb-a605-128ef965175a",
+						"role": "assistant",
+						"content": [
+							{
+								"type": "output_text",
+								"text": "**Max Verstappen** won the most recent Formula 1 race, the Abu Dhabi Grand Prix, on **6 December 2026**.",
+								"annotations": [
+									{
+										"type": "url_citation",
+										"url": "https://fastestlap.com/news/2026-abu-dhabi-grand-prix-r-results/",
+										"start_index": 0,
+										"end_index": 104,
+										"title": "2026 Abu Dhabi Grand Prix Race results: Max Verstappen wins"
+									}
+								],
+								"logprobs": []
+							}
+						],
+						"status": "completed"
+					}
+				],
+				"status": "completed",
+				"usage": {
+					"input_tokens": 22856,
+					"output_tokens": 1811,
+					"total_tokens": 24667,
+					"input_tokens_details": {
+						"cached_tokens": 0
+					},
+					"output_tokens_details": {
+						"reasoning_tokens": 1227
+					}
+				},
+				"top_logprobs": 0,
+				"temperature": 1,
+				"top_p": 1,
+				"safety_identifier": "user-1234",
+				"service_tier": "default",
+				"background": false,
+				"tools": [
+					{
+						"type": "web_search"
+					}
+				],
+				"tool_choice": "auto",
+				"truncation": "disabled",
+				"completed_at": 1796751364,
+				"error": null,
+				"incomplete_details": null,
+				"instructions": null,
+				"parallel_tool_calls": true,
+				"store": true
+			},
+			"code_snippets": [
+				{
+					"label": "typescript",
+					"language": "typescript",
+					"code": "const response = await env.AI.run(\n  'meta/muse-ember-1.1',\n  {\n    input: 'Who won the most recent Formula 1 race? Include the race date and cite the sources.',\n    tools: [{ type: 'web_search' }],\n    safety_identifier: 'user-1234',\n  },\n)\nconsole.log(response)"
+				},
+				{
+					"label": "curl",
+					"language": "bash",
+					"code": "curl https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/ai/v1/responses \\\n  --header \"Authorization: Bearer $CLOUDFLARE_API_TOKEN\" \\\n  --header \"Content-Type: application/json\" \\\n  --data '{\n  \"model\": \"meta/muse-ember-1.1\",\n  \"input\": \"Who won the most recent Formula 1 race? Include the race date and cite the sources.\",\n  \"tools\": [\n    {\n      \"type\": \"web_search\"\n    }\n  ],\n  \"safety_identifier\": \"user-1234\"\n}'"
+				}
+			]
+		}
+	],
+	"default_example": null,
+	"code_snippets": [],
+	"supports_async": false,
+	"zdr": true,
+	"zdr_comment": "Meta lists muse-ember-1.1 under Zero Data Retention for ZDR-enabled Model API teams (dev.meta.ai/help/policies-and-privacy/zero-data-retention); matches meta/muse-ember-1.0.",
+	"external_info": "https://dev.meta.ai/docs/models",
+	"terms": null,
+	"cover_image_url": null,
+	"metadata": {
+		"Input Modalities": "Text, image",
+		"Output Modalities": "Text"
+	},
+	"request_formats": [
+		"responses",
+		"chat-completions"
+	],
+	"provider_id": "meta",
+	"providers": null,
+	"provider_details": [
+		{
+			"id": "meta",
+			"pricing": {
+				"input_tokens": 0.07,
+				"input_cached_tokens": 0.002,
+				"output_tokens": 0.35
+			}
+		}
+	],
+	"model_providers": [
+		{
+			"provider": "meta",
+			"pricing": {
+				"input_tokens": 0.07,
+				"input_cached_tokens": 0.002,
+				"output_tokens": 0.35
+			},
+			"rates": [
+				{
+					"key": null,
+					"label": null,
+					"description": null,
+					"rates": [
+						{
+							"key": "input_tokens",
+							"label": "Input",
+							"unit": "per_1m_tokens",
+							"value": 0.07
+						},
+						{
+							"key": "input_cached_tokens",
+							"label": "Cached input",
+							"unit": "per_1m_tokens",
+							"value": 0.002
+						},
+						{
+							"key": "output_tokens",
+							"label": "Output",
+							"unit": "per_1m_tokens",
+							"value": 0.35
+						}
+					]
+				}
+			],
+			"byok_only": false
+		}
+	],
+	"banner": null,
+	"pinned": false,
+	"created_at": "2026-12-08 19:43:05",
+	"schema": {
+		"input": {
+			"$schema": "https://json-schema.org/draft/2020-12/schema",
+			"oneOf": [
+				{
+					"type": "object",
+					"properties": {
+						"input": {
+							"anyOf": [
+								{
+									"type": "string"
+								},
+								{
+									"type": "array",
+									"items": {}
+								}
+							]
+						},
+						"instructions": {
+							"type": "string"
+						},
+						"temperature": {
+							"type": "number",
+							"minimum": 0,
+							"maximum": 2
+						},
+						"max_output_tokens": {
+							"type": "number",
+							"exclusiveMinimum": 0
+						},
+						"top_p": {
+							"type": "number",
+							"minimum": 0,
+							"maximum": 1
+						},
+						"stream": {
+							"type": "boolean"
+						},
+						"tools": {
+							"type": "array",
+							"items": {}
+						},
+						"tool_choice": {},
+						"text": {
+							"type": "object",
+							"properties": {
+								"format": {}
+							},
+							"additionalProperties": {}
+						},
+						"reasoning": {
+							"type": "object",
+							"properties": {
+								"effort": {
+									"description": "Reasoning effort; availability and accepted values are model-dependent.",
+									"type": "string",
+									"enum": [
+										"none",
+										"low",
+										"medium",
+										"high",
+										"xhigh",
+										"max"
+									]
+								}
+							},
+							"additionalProperties": {}
+						}
+					},
+					"required": [
+						"input"
+					],
+					"additionalProperties": {},
+					"title": "Responses"
+				},
+				{
+					"type": "object",
+					"properties": {
+						"messages": {
+							"type": "array",
+							"items": {
+								"type": "object",
+								"properties": {
+									"role": {
+										"type": "string",
+										"enum": [
+											"system",
+											"developer",
+											"user",
+											"assistant",
+											"tool"
+										]
+									},
+									"content": {
+										"anyOf": [
+											{
+												"type": "string"
+											},
+											{
+												"type": "null"
+											},
+											{
+												"type": "array",
+												"items": {}
+											}
+										]
+									}
+								},
+								"required": [
+									"role"
+								],
+								"additionalProperties": {}
+							}
+						},
+						"temperature": {
+							"type": "number",
+							"minimum": 0,
+							"maximum": 2
+						},
+						"max_tokens": {
+							"type": "number",
+							"exclusiveMinimum": 0
+						},
+						"max_completion_tokens": {
+							"type": "number",
+							"exclusiveMinimum": 0
+						},
+						"top_p": {
+							"type": "number",
+							"minimum": 0,
+							"maximum": 1
+						},
+						"frequency_penalty": {
+							"type": "number",
+							"minimum": -2,
+							"maximum": 2
+						},
+						"presence_penalty": {
+							"type": "number",
+							"minimum": -2,
+							"maximum": 2
+						},
+						"stream": {
+							"type": "boolean"
+						},
+						"stream_options": {
+							"type": "object",
+							"properties": {
+								"include_usage": {
+									"type": "boolean"
+								}
+							},
+							"additionalProperties": false
+						},
+						"tools": {
+							"type": "array",
+							"items": {}
+						},
+						"tool_choice": {},
+						"response_format": {},
+						"modalities": {
+							"type": "array",
+							"items": {
+								"type": "string",
+								"enum": [
+									"text",
+									"audio"
+								]
+							}
+						},
+						"audio": {
+							"type": "object",
+							"properties": {
+								"voice": {
+									"type": "string",
+									"enum": [
+										"alloy",
+										"ash",
+										"ballad",
+										"coral",
+										"echo",
+										"sage",
+										"shimmer",
+										"verse"
+									]
+								},
+								"format": {
+									"type": "string",
+									"enum": [
+										"wav",
+										"mp3",
+										"flac",
+										"opus",
+										"pcm16"
+									]
+								}
+							},
+							"additionalProperties": false
+						},
+						"reasoning_effort": {
+							"description": "Optional reasoning control; availability and accepted values are model-dependent.",
+							"type": [
+								"string",
+								"null"
+							]
+						}
+					},
+					"required": [
+						"messages"
+					],
+					"additionalProperties": {},
+					"title": "Chat Completions"
+				}
+			]
+		},
+		"output": {
+			"$schema": "https://json-schema.org/draft/2020-12/schema",
+			"oneOf": [
+				{
+					"type": "object",
+					"properties": {
+						"id": {
+							"type": "string"
+						},
+						"object": {
+							"type": "string",
+							"const": "response"
+						},
+						"created_at": {
+							"type": "number"
+						},
+						"model": {
+							"type": "string"
+						},
+						"output": {
+							"type": "array",
+							"items": {}
+						},
+						"output_text": {
+							"type": "string"
+						},
+						"status": {
+							"type": "string",
+							"enum": [
+								"in_progress",
+								"completed",
+								"failed",
+								"incomplete"
+							]
+						},
+						"usage": {
+							"type": "object",
+							"properties": {
+								"input_tokens": {
+									"type": "number"
+								},
+								"output_tokens": {
+									"type": "number"
+								},
+								"total_tokens": {
+									"type": "number"
+								}
+							},
+							"required": [
+								"input_tokens",
+								"output_tokens",
+								"total_tokens"
+							],
+							"additionalProperties": {}
+						}
+					},
+					"required": [
+						"id",
+						"object",
+						"created_at",
+						"model",
+						"output"
+					],
+					"additionalProperties": {},
+					"title": "Responses"
+				},
+				{
+					"type": "object",
+					"properties": {
+						"id": {
+							"type": "string"
+						},
+						"object": {
+							"type": "string"
+						},
+						"created": {
+							"type": "number"
+						},
+						"model": {
+							"type": "string"
+						},
+						"choices": {
+							"type": "array",
+							"items": {
+								"type": "object",
+								"properties": {
+									"index": {
+										"type": "number"
+									},
+									"message": {
+										"type": "object",
+										"properties": {
+											"role": {
+												"type": "string"
+											},
+											"content": {
+												"type": [
+													"string",
+													"null"
+												]
+											},
+											"tool_calls": {
+												"anyOf": [
+													{
+														"type": "array",
+														"items": {}
+													},
+													{
+														"type": "null"
+													}
+												]
+											},
+											"audio": {
+												"anyOf": [
+													{
+														"type": "object",
+														"properties": {
+															"id": {
+																"type": "string"
+															},
+															"data": {
+																"type": "string"
+															},
+															"expires_at": {
+																"type": "number"
+															},
+															"transcript": {
+																"type": "string"
+															}
+														},
+														"additionalProperties": {}
+													},
+													{
+														"type": "null"
+													}
+												]
+											}
+										},
+										"required": [
+											"role"
+										],
+										"additionalProperties": {}
+									},
+									"finish_reason": {
+										"type": [
+											"string",
+											"null"
+										]
+									}
+								},
+								"required": [
+									"index",
+									"message",
+									"finish_reason"
+								],
+								"additionalProperties": {}
+							}
+						},
+						"usage": {
+							"type": "object",
+							"properties": {
+								"prompt_tokens": {
+									"type": "number"
+								},
+								"completion_tokens": {
+									"type": "number"
+								},
+								"total_tokens": {
+									"type": "number"
+								}
+							},
+							"required": [
+								"prompt_tokens",
+								"completion_tokens",
+								"total_tokens"
+							],
+							"additionalProperties": {}
+						}
+					},
+					"required": [
+						"id",
+						"object",
+						"created",
+						"model",
+						"choices"
+					],
+					"additionalProperties": {},
+					"title": "Chat Completions"
+				}
+			]
+		}
+	}
+}

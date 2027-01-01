@@ -1,6 +1,9 @@
 ---
 title: OpenAI
+description: Route OpenAI API requests through AI Gateway for observability and control.
 pcx_content_type: get-started
+products:
+  - ai-gateway
 ---
 
 import {
@@ -50,7 +53,7 @@ const client = new OpenAI({
 });
 
 const response = await client.chat.completions.create({
-	model: "gpt-4o-mini",
+	model: "gpt-6-luna",
 	messages: [{ role: "user", content: "Hello, world!" }],
 });
 ```
@@ -66,7 +69,7 @@ const client = new OpenAI({
 });
 
 const response = await client.chat.completions.create({
-	model: "gpt-4o-mini",
+	model: "gpt-6-luna",
 	messages: [{ role: "user", content: "Hello, world!" }],
 });
 ```
@@ -86,7 +89,7 @@ const client = new OpenAI({
 // Ensure your OpenAI API key is stored with BYOK
 // or Unified Billing has credits
 const response = await client.chat.completions.create({
-	model: "gpt-4o-mini",
+	model: "gpt-6-luna",
 	messages: [{ role: "user", content: "Hello, world!" }],
 });
 ```
@@ -104,7 +107,7 @@ curl -X POST https://gateway.ai.cloudflare.com/v1/{account_id}/{gateway_id}/open
   --header 'cf-aig-authorization: Bearer {CF_AIG_TOKEN}' \
   --header 'Content-Type: application/json' \
   --data '{
-  	"model": "gpt-5.1",
+  	"model": "gpt-6.2-sol",
   	"input": [
     	{
       	"role": "user",
@@ -120,7 +123,7 @@ curl -X POST https://gateway.ai.cloudflare.com/v1/{account_id}/{gateway_id}/open
   --header 'Authorization: Bearer {OPENAI_API_KEY}' \
   --header 'Content-Type: application/json' \
   --data '{
-  	"model": "gpt-5.1",
+  	"model": "gpt-6.2-sol",
   	"input": [
     	{
       	"role": "user",
@@ -141,7 +144,7 @@ curl -X POST https://gateway.ai.cloudflare.com/v1/{account_id}/{gateway_id}/open
   --header 'cf-aig-authorization: Bearer {CF_AIG_TOKEN}' \
   --header 'Content-Type: application/json' \
   --data '{
-    "model": "gpt-4o-mini",
+    "model": "gpt-6-luna",
     "messages": [
       {
         "role": "user",
@@ -157,7 +160,7 @@ curl -X POST https://gateway.ai.cloudflare.com/v1/{account_id}/{gateway_id}/open
   --header 'Authorization: Bearer {OPENAI_API_KEY}' \
   --header 'Content-Type: application/json' \
   --data '{
-    "model": "gpt-4o-mini",
+    "model": "gpt-6-luna",
     "messages": [
       {
         "role": "user",
@@ -175,7 +178,7 @@ curl -X POST https://gateway.ai.cloudflare.com/v1/{account_id}/{gateway_id}/open
   --header 'cf-aig-authorization: Bearer {CF_AIG_TOKEN}' \
   --header 'Content-Type: application/json' \
   --data '{
-  	"model": "gpt-5.1",
+  	"model": "gpt-6.2-sol",
   	"input": [
     	{
       	"role": "user",
@@ -191,7 +194,7 @@ curl -X POST https://gateway.ai.cloudflare.com/v1/{account_id}/{gateway_id}/open
   --header 'cf-aig-authorization: Bearer {CF_AIG_TOKEN}' \
   --header 'Content-Type: application/json' \
   --data '{
-    "model": "gpt-4o-mini",
+    "model": "gpt-6-luna",
     "messages": [
       {
         "role": "user",

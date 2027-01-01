@@ -3,10 +3,11 @@ pcx_content_type: configuration
 title: Request
 head: []
 description: Interface that represents an HTTP request.
-
+products:
+  - workers
 ---
 
-import { Type, MetaInfo, Render } from "~/components";
+import { Type, MetaInfo, Render, TypeScriptExample } from "~/components";
 
 The [`Request`](https://developer.mozilla.org/en-US/docs/Web/API/Request/Request) interface represents an HTTP request and is part of the [Fetch API](/workers/runtime-apis/fetch/).
 
@@ -86,7 +87,8 @@ An object containing properties that you want to apply to the request.
 
 * `redirect` <Type text="string" /> <MetaInfo text="optional" />
 
-  * The redirect mode to use: `follow`, `error`, or `manual`. The default  for a new `Request` object is `follow`. Note, however, that the incoming `Request` property of a `FetchEvent` will have redirect mode `manual`.
+  * How `fetch()` handles redirect responses: `follow`, `manual`, or `error`. If you pass a URL, the default is `follow`. If you pass an existing `Request`, the new request keeps its redirect mode unless you override it.
+  * Workers enables `error` by default for compatibility dates on or after `2026-12-22`. For earlier dates, add the [`fetch_redirect_error`](/workers/configuration/compatibility-flags/#reject-redirects-in-fetch) compatibility flag. Without `error` support, `new Request(url, { redirect: "error" })` throws a `TypeError` immediately and `fetch(url, { redirect: "error" })` rejects before sending a request. Refer to [Redirect handling](#redirect-handling) for mode comparisons and differences from browser Fetch.
 
 * `signal` AbortSignal optional
   * If provided, the request can be canceled by triggering an abort on the corresponding `AbortController`.
@@ -117,10 +119,12 @@ Invalid or incorrectly-named keys in the `cf` object will be silently ignored. C
 * `cacheKey` <Type text="string" /> <MetaInfo text="optional" />
 
   * A request’s cache key is what determines if two requests are the same for caching purposes. If a request has the same cache key as some previous request, then Cloudflare can serve the same cached response for both.
+  * On outgoing `fetch()` subrequests, custom `cacheKey` overrides require an Enterprise plan (refer to [Cache Keys](/cache/how-to/cache-keys/)). On [Workers Cache](/workers/cache/cache-keys/) subrequests through `ctx.exports`, `cf.cacheKey` is available on all plans.
 
 * `cacheTags` Array\<string> optional
 
-  * This option appends additional [**Cache-Tag**](/cache/how-to/purge-cache/purge-by-tags/) headers to the response from the origin server. This allows for purges of cached content based on tags provided by the Worker, without modifications to the origin server. This is performed using the [**Purge by Tag**](/cache/how-to/purge-cache/purge-by-tags/#purge-using-cache-tags) feature.
+  * Adds [cache tags](/cache/how-to/purge-cache/purge-by-tags/#cache-tag-limits) to the response that `fetch()` caches. Cloudflare combines the origin tags with the Worker tags and ignores tag changes from Cache Response Rules. Cloudflare ignores `cacheTags` when you fetch a hostname on another Cloudflare zone.
+  * The default limit for Worker tags is 1,024 bytes in total. Each comma between tags counts as one byte. Cloudflare processes the array in order. If a tag does not fit, Cloudflare skips that tag and continues with the next one. For example, two 512-byte tags need 1,025 bytes with the comma, so only the first tag fits.
 
 * `cacheTtl` <Type text="number" /> <MetaInfo text="optional" />
 
@@ -130,9 +134,21 @@ Invalid or incorrectly-named keys in the `cf` object will be silently ignored. C
 
   * This option is a version of the `cacheTtl` feature which chooses a TTL based on the response’s status code. If the response to this request has a status code that matches, Cloudflare will cache for the instructed time and override cache instructives sent by the origin. For example: `{ "200-299": 86400, "404": 1, "500-599": 0 }`. The value can be any integer, including zero and negative integers. A value of `0` indicates that the cache asset expires immediately. Any negative value instructs Cloudflare not to cache at all. This option applies to `GET` and `HEAD` request methods only.
 
+* `originRangeRequests` <Type text="string" /> <MetaInfo text="optional" />
+
+  * Turns [Origin Range Requests](/cache/how-to/cache-rules/settings/#origin-range-requests) on or off for a single `fetch()` request. The possible values are `on` and `off`. If both `cf.originRangeRequests` and a Cache Rule set Origin Range Requests, `cf.originRangeRequests` takes precedence for this subrequest. On Enterprise plans, requests that use Origin Range Requests have a default [cacheable size limit](/cache/concepts/default-cache-behavior/#cacheable-size-limits) of 200 GB. Cloudflare ignores `originRangeRequests` when you fetch a hostname on another Cloudflare zone.
+
+* `vary` <Type text="RequestInitCfPropertiesVary" /> <MetaInfo text="optional" />
+
+  * Controls how Cloudflare caches origin responses with a `Vary` header for a single `fetch()` request. If both `cf.vary` and [Cache Rules Vary](/cache/how-to/cache-rules/settings/#vary) apply, `cf.vary` takes precedence for this subrequest.
+
+* `grpcWeb` <Type text="string" /> <MetaInfo text="optional" />
+
+  * Controls whether Cloudflare converts an outbound gRPC-Web request to native gRPC. Refer to [The `cf.grpcWeb` property](#the-cfgrpcweb-property).
+
 * `image` Object | null optional
 
-  * Enables [Image Resizing](/images/transform-images/) for this request. The possible values are described in [Transform images via Workers](/images/transform-images/transform-via-workers/) documentation.
+  * Enables [Image Resizing](/images/optimization/transformations/url/) for this request. The possible values are described in [Transform images via Workers](/images/optimization/transformations/transform-via-workers/) documentation.
 
 * `polish` <Type text="string" /> <MetaInfo text="optional" />
 
@@ -150,6 +166,90 @@ Invalid or incorrectly-named keys in the `cf` object will be silently ignored. C
 
   * Enables or disables [WebP](https://blog.cloudflare.com/a-very-webp-new-year-from-cloudflare/) image format in [Polish](/images/polish/).
 
+
+
+#### The `cf.grpcWeb` property
+
+Use `cf.grpcWeb` to control whether Cloudflare converts an outbound gRPC-Web request to native gRPC:
+
+| Value | Behavior |
+| --- | --- |
+| `"passthrough"` | Send the request as gRPC-Web, unless the Worker is handling an incoming native gRPC request. |
+| `"convert"` | Convert the gRPC-Web request to native gRPC over HTTP/2 and convert the response back to gRPC-Web for the Worker. |
+
+For a Worker handling an ordinary HTTP request, the default is `"passthrough"`. The [`auto_grpc_convert` compatibility flag](/workers/configuration/compatibility-flags/#convert-outbound-grpc-web-requests-to-grpc) changes the default to `"convert"`. An explicit `cf.grpcWeb` value takes precedence over the flag.
+
+:::note
+When a Worker handles an incoming native gRPC request, Cloudflare automatically converts its outgoing gRPC-Web subrequests to native gRPC, even if you set `cf.grpcWeb` to `"passthrough"`. This does not affect subrequests with other content types, such as `application/json`.
+:::
+
+This option does not encode JSON or Protocol Buffers messages. Use a gRPC-Web client to construct the request, as shown in [Call a gRPC service](/workers/runtime-apis/grpc/#call-a-grpc-service).
+
+#### The `cf.vary` property
+
+The `cf.vary` object controls how Cloudflare handles request headers named by the origin `Vary` response header for a single `fetch()` request. It uses the same `default` and `headers` shape as [Cache Rules Vary](/cache/how-to/cache-rules/settings/#vary), and the same actions and normalization behavior as [Vary](/cache/concepts/vary/).
+
+If you omit `cf.vary`, Cloudflare uses other Vary behavior for the zone, including Cache Rules Vary if configured.
+
+The origin response must include a `Vary` header for this setting to affect the cache key. A response containing `Vary: *` always bypasses cache.
+
+The `cf.vary` object supports these keys:
+
+| Key       | Required | Description                                                                                        |
+| --------- | -------- | -------------------------------------------------------------------------------------------------- |
+| `default` | Yes      | Configuration for any header name in the origin `Vary` response that is not included in `headers`. |
+| `headers` | No       | A map of lowercase request header names to configuration objects.                                  |
+
+If the `vary` object is present, `default` is required. An empty `vary` object is invalid. Invalid `cf.vary` configurations are ignored for that request.
+
+Each header configuration object, and the `default` object, must include an `action` key set to one of `normalize`, `passthrough`, or `bypass`. For guidance, refer to [Actions](/cache/concepts/vary/#actions).
+
+Additional parameters can be specified for certain header names:
+
+| Header            | Additional key | Description                                                                                                 |
+| ----------------- | -------------- | ----------------------------------------------------------------------------------------------------------- |
+| `accept`          | `media_types`  | MIME types to keep when normalizing the `Accept` header. Maximum 10 items and 255 characters per item.    |
+| `accept-language` | `languages`    | Languages to keep when normalizing the `Accept-Language` header. Maximum 20 items and 64 characters per item. |
+
+The `default` object and `headers` entries other than `accept` and `accept-language` support only `action`.
+
+For most deployments, set `default.action` to `bypass`, add `headers` entries for expected origin `Vary` headers, and use `normalize` for `accept` and `accept-language` unless your origin requires raw header values.
+
+The following limits and validation rules apply:
+
+- Header names in `headers` must be lowercase.
+- Header names can contain lowercase letters, numbers, underscores, and hyphens.
+- Header names cannot exceed 128 characters.
+- Header names beginning with `cf-` or `cf_` are not allowed.
+- Certain hop-by-hop, cache-control, or proxy-control headers are not allowed. Examples include `connection`, `content-length`, `cache-control`, `host`, `range`, `origin`, and `x-forwarded-for`.
+- `headers` can contain up to 50 entries.
+- `accept.media_types` can contain up to 10 entries.
+- `accept-language.languages` can contain up to 20 entries.
+- Values in `media_types` and `languages` must be non-empty printable ASCII strings.
+
+The following request init fragment normalizes `Accept` and `Accept-Language`, and bypasses cache for any other header in the origin `Vary` response:
+
+```json title="Request init fragment"
+{
+	"cf": {
+		"vary": {
+			"default": {
+				"action": "bypass"
+			},
+			"headers": {
+				"accept": {
+					"action": "normalize",
+					"media_types": ["text/html", "application/json"]
+				},
+				"accept-language": {
+					"action": "normalize",
+					"languages": ["en", "fr", "de"]
+				}
+			}
+		}
+	}
+}
+```
 
 
 ***
@@ -181,7 +281,7 @@ All properties of an incoming `Request` object (the request you receive from the
 
   :::caution
 
-  If the response is a redirect and the redirect mode is set to `follow` (see below), then all headers will be forwarded to the redirect destination, even if the destination is a different hostname or domain. This includes sensitive headers like `Cookie`, `Authorization`, or any application-specific headers. If this is not the behavior you want, you should set redirect mode to `manual` and implement your own redirect policy. Note that redirect mode defaults to `manual` for requests that originated from the Worker's client, so this warning only applies to `fetch()`es made by a Worker that are not proxying the original request.
+  If the response is a redirect and the redirect mode is set to `follow`, sensitive headers such as `Cookie`, `X-API-Key`, and application-specific headers are forwarded to the redirect destination, even across origins. (For compatibility dates on or after `2025-09-01`, the [`strip_authorization_on_cross_origin_redirect`](/workers/configuration/compatibility-flags/#strip-authorization-header-on-cross-origin-redirects) flag removes `Authorization` on cross-origin redirects, but same-origin redirects and other sensitive headers are still forwarded.) Set `redirect: "error"` to reject redirects without sending a request to the destination, or set `redirect: "manual"` to inspect the response and enforce your own redirect policy. Incoming requests use `manual`. If you pass one to `fetch()`, this warning applies only if you override its redirect mode to `follow`.
   :::
 
 * `method` string read-only
@@ -190,10 +290,10 @@ All properties of an incoming `Request` object (the request you receive from the
 
 * `redirect` string read-only
 
-  * The redirect mode to use: `follow`, `error`, or `manual`. The `fetch` method will automatically follow redirects if the redirect mode is set to `follow`. If set to `manual`, the `3xx` redirect response will be returned to the caller as-is. The default for a new `Request` object is `follow`. Note, however, that the incoming `Request` property of a `FetchEvent` will have redirect mode `manual`.
+  * The request's redirect mode: `follow`, `manual`, or, when [supported by the Worker's compatibility settings](/workers/configuration/compatibility-flags/#reject-redirects-in-fetch), `error`. For example, `new Request(url).redirect` returns `"follow"`. Refer to [Redirect handling](#redirect-handling) for details.
 
 * `signal` AbortSignal read-only
-  * The `AbortSignal` corresponding to this request. If you use the [`enable_request_signal`](/workers/configuration/compatibility-flags/#enable-requestsignal-for-incoming-requests) compatibility flag, you can attach an event listener to the signal. This allows you to perform cleanup tasks or write to logs before your Worker's invocation ends.
+  * The `AbortSignal` corresponding to this request. For compatibility dates on or after November 17, 2026, the signal fires an `abort` event when the client disconnects. For earlier dates, add the [`enable_request_signal`](/workers/configuration/compatibility-flags/#enable-requestsignal-for-incoming-requests) compatibility flag. You can listen for the event to perform cleanup tasks or write logs before your Worker's invocation ends. Use `disable_request_signal` to opt out.
     For example, if you run the Worker below, and then abort the request from the client, a log will be written:
     <Render file="request-signal-example" product="workers" />
 
@@ -221,11 +321,19 @@ All plans have access to:
 
 * `botManagement` Object | null
 
-  * Only set when using Cloudflare Bot Management. Object with the following properties: `score`, `verifiedBot`, `staticResource`, `ja3Hash`, `ja4`, and `detectionIds`. Refer to [Bot Management Variables](/bots/reference/bot-management-variables/) for more details.
+  * Only set when using Cloudflare Bot Management. Object with the following properties: `score`, `verifiedBot`, `signedAgent`, `staticResource`, `ja3Hash`, `ja4`, and `detectionIds`. Refer to [Bot Management Variables](/bots/reference/bot-management-variables/) for more details.
 
 * `clientAcceptEncoding` string | null
 
   * If Cloudflare replaces the value of the `Accept-Encoding` header, the original value is stored in the `clientAcceptEncoding` property, for example, `"gzip, deflate, br"`.
+
+* `clientQuicRtt` number | undefined
+
+  * The smoothed round-trip time (RTT) between Cloudflare and the client for QUIC connections, in milliseconds. Only present when the client connected over QUIC (HTTP/3). For example, `42`.
+
+* `clientTcpRtt` number | undefined
+
+  * The smoothed round-trip time (RTT) between the client and Cloudflare for TCP connections, in milliseconds. Only present when the client connected over TCP (HTTP/1 and HTTP/2). For example, `22`.
 
 * `colo` string
 
@@ -234,6 +342,12 @@ All plans have access to:
 * `country` string | null
 
   * Country of the incoming request. The two-letter country code in the request. This is the same value as that provided in the `CF-IPCountry` header, for example, `"US"`.
+
+* `edgeL4` Object | undefined
+
+  * Layer 4 transport statistics for the connection between the client and Cloudflare. Contains the following property:
+    * `deliveryRate` number - The most recent data delivery rate estimate for the connection, in bytes per second. For example, `123456`.
+
 
 * `isEUCountry` string | null
 
@@ -257,7 +371,7 @@ All plans have access to:
 
 * `tlsClientAuth` Object | null
 
-  * Only set when using Cloudflare Access or API Shield (mTLS). Object with the following properties: `certFingerprintSHA1`, `certFingerprintSHA256`, `certIssuerDN`, `certIssuerDNLegacy`, `certIssuerDNRFC2253`, `certIssuerSKI`, `certIssuerSerial`, `certNotAfter`, `certNotBefore`, `certPresented`, `certRevoked`, `certSKI`, `certSerial`, `certSubjectDN`, `certSubjectDNLegacy`, `certSubjectDNRFC2253`, `certVerified`.
+  * Various details about the client certificate (for mTLS connections). Refer to [Client certificate variables](/ssl/client-certificates/client-certificate-variables/) for more details.
 
 * `tlsClientCiphersSha1` string
 
@@ -274,6 +388,10 @@ All plans have access to:
 * `tlsClientHelloLength` string
 
   * The length of the client hello message sent in a [TLS handshake](https://www.cloudflare.com/learning/ssl/what-happens-in-a-tls-handshake/). For example, `"508"`. Specifically, the length of the bytestring of the client hello.
+
+* `tlsClientKeyExchangeGroup` string | undefined
+
+  * The TLS key exchange group negotiated between the client and Cloudflare, for example, `"X25519MLKEM768"` for a [hybrid post-quantum key exchange](/ssl/post-quantum-cryptography/#hybrid-key-agreement), or `"X25519"` or `"P-256"` for a classical key exchange. Returns `"UNK"` if TLS was used but no group was reported, which does not prove the exchange was classical, and `"NONE"` if no named group was used, for example TLS 1.2 with RSA key exchange. The property is not present if client TLS metadata is unavailable. The value describes the connection to Cloudflare, not the connection from Cloudflare to your origin. Your Worker reads the value after the TLS handshake, so it cannot upgrade a classical connection to post-quantum TLS. Refer to [Warn visitors without post-quantum TLS](/workers/examples/post-quantum-tls-notice/) for an example.
 
 * `tlsClientRandom` string
 
@@ -427,12 +545,44 @@ Using any other type of `ReadableStream` as the body of a request will result in
 
 ***
 
+## Modify an incoming `Request`
+
+An incoming `Request` has immutable headers. Calling `request.headers.set()` or `request.headers.delete()` directly on it throws a `TypeError`.
+
+Choose how to construct the new request based on what you want to keep:
+
+- **Keep the URL:** Use `new Request(request)` to create a request with mutable headers. The new request takes over the original body stream, if present.
+- **Change the URL and keep the request's settings:** Use `new Request(url, request)` to copy the method, headers, redirect mode, `cache` mode, and `cf` properties. Both requests share the same body stream, if present.
+- **Change the URL and choose what to forward:** Use a URL string and a plain `RequestInit` object. Set the options you want explicitly. The new request does not inherit `cf` or `cache` from the original.
+
+When you build a `RequestInit` object, use `new Headers(request.headers)` if you want to copy and edit the incoming headers. That copies HTTP cache headers such as `Cache-Control` too. Omit `body` for `GET` and `HEAD` requests.
+
+Construct the new request before reading the original body. This example forwards a request to your API origin and adds the original host as a header:
+
+<TypeScriptExample filename="src/index.ts">
+```ts
+export default {
+	async fetch(request): Promise<Response> {
+		const originalUrl = new URL(request.url);
+		const targetUrl = new URL(originalUrl);
+		targetUrl.hostname = "api.example.com";
+
+		const forwardedRequest = new Request(targetUrl.toString(), request);
+		forwardedRequest.headers.set("X-Forwarded-Host", originalUrl.host);
+		return fetch(forwardedRequest);
+	},
+} satisfies ExportedHandler;
+```
+</TypeScriptExample>
+
+***
+
 ## Differences
 
 The Workers implementation of the `Request` interface includes several extensions to the web standard `Request` API. These differences are intentional and provide additional functionality specific to the Workers runtime.
 
 :::note[TypeScript users]
-Workers type definitions (from `@cloudflare/workers-types` or generated via [`wrangler types`](/workers/wrangler/commands/#types)) define a `Request` type that includes Workers-specific properties like `cf`. This type is not directly compatible with the standard `Request` type from `lib.dom.d.ts`. If you are working with code that uses both Workers types and standard web types, you may need to use type assertions or create a new `Request` object.
+Workers type definitions (from `@cloudflare/workers-types` or generated via [`wrangler types`](/workers/wrangler/commands/workers/#types)) define a `Request` type that includes Workers-specific properties like `cf`. This type is not directly compatible with the standard `Request` type from `lib.dom.d.ts`. If you are working with code that uses both Workers types and standard web types, you may need to use type assertions or create a new `Request` object.
 :::
 
 ### The `cf` property
@@ -445,7 +595,23 @@ The `headers` property returns a Workers-specific [`Headers`](/workers/runtime-a
 
 ### Immutability
 
-Incoming `Request` objects passed to the [`fetch()` handler](/workers/runtime-apis/handlers/fetch/) are immutable. To modify properties of an incoming request, you must create a new `Request` object.
+The [`fetch()` handler](/workers/runtime-apis/handlers/fetch/) receives an immutable `Request`. To change its properties or headers, [create a new `Request`](#modify-an-incoming-request).
+
+### Redirect handling
+
+Workers supports the three redirect modes from the [WHATWG Fetch Standard](https://fetch.spec.whatwg.org/#requestredirect): `follow`, `manual`, and `error`. The [`fetch_redirect_error`](/workers/configuration/compatibility-flags/#reject-redirects-in-fetch) compatibility flag controls `error` support.
+
+If you pass a URL to `fetch()` or `new Request()`, the default is `follow`. If you pass an existing `Request`, both use its redirect mode unless you override it. An incoming `Request` passed to a [`fetch()` handler](/workers/runtime-apis/handlers/fetch/) uses `manual`, so `fetch(request)` returns the origin's redirect response without following it.
+
+| Mode     | Behavior on redirect (`301`, `302`, `303`, `307`, `308`)                                         | Typical use cases                                                                                                |
+| -------- | ------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------- |
+| `follow` | Attempts to follow `Location`. If the header is missing, returns the redirect response.          | Fetching public web pages or endpoints where you expect redirects                                                |
+| `manual` | Returns the redirect response without following it.                                              | Proxying responses to clients, inspecting `Location`, or validating each hop against an allowlist                |
+| `error`  | Rejects with a `TypeError` without contacting the redirect destination, even without `Location`. | Authenticated API calls, OAuth token exchanges, or blocking redirect hops after you validate a user-supplied URL |
+
+Other `3xx` responses, such as `304 Not Modified`, do not trigger redirect handling.
+
+When a browser receives a redirect in `manual` mode, it returns an `opaqueredirect` response with status `0` and no response headers. Workers returns the actual status and headers so you can inspect or forward them. Use `redirect: "error"` if you want your code to reject redirects in both browsers and Workers.
 
 ---
 

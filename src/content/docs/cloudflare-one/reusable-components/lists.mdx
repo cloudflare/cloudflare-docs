@@ -1,5 +1,8 @@
 ---
 pcx_content_type: how-to
+description: Lists in Zero Trust.
+products:
+  - cloudflare-one
 title: Lists
 sidebar:
   order: 1
@@ -7,13 +10,15 @@ sidebar:
 
 import { Render } from "~/components";
 
-With Cloudflare One, you can create lists of URLs, hostnames, or other entries to reference when creating [Gateway policies](/cloudflare-one/traffic-policies/) or [Access policies](/cloudflare-one/access-controls/policies/). This allows you to quickly create rules that match and take actions against several items at once.
+With Cloudflare One, you can create lists of URLs, hostnames, or other entries to reference when creating [Gateway policies](/cloudflare-one/traffic-controls/) or [Access policies](/cloudflare-one/access-controls/policies/). This allows you to quickly create rules that match and take actions against several items at once.
 
 Before creating a list, make note of the [limitations](#limitations).
 
 :::note
 The lists described in this page are not the same as [custom lists](/waf/tools/lists/custom-lists/) defined at the account level. The two types of lists support different data types and have different validation rules.
 :::
+
+To reuse a complete Gateway condition, including its selector and operator, use a [traffic profile](/cloudflare-one/traffic-controls/traffic-profiles/). Profiles can also reference lists.
 
 ## List types
 
@@ -25,6 +30,7 @@ Lists can contain a single type of data each. Supported data types include:
 - User email addresses
 - IP addresses
 - Device ID numbers
+- AAGUIDs (used by [Access independent MFA](/cloudflare-one/access-controls/access-settings/independent-mfa/#restrict-authenticators-by-aaguid) to restrict the WebAuthn authenticators users can enroll)
 
 <Render file="gateway/lists" product="cloudflare-one" />
 

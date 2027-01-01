@@ -1,8 +1,11 @@
 ---
 pcx_content_type: how-to
 title: Use webhooks
+description: Receive webhook notifications when Cloudflare Stream videos finish processing or encounter errors.
 sidebar:
   order: 7
+products:
+  - stream
 ---
 
 import { Details, DashButton } from "~/components";
@@ -12,6 +15,12 @@ Webhooks notify your service when videos successfully finish processing and are 
 :::note
 
 Webhooks works differently for live broadcasting. For more information, refer to [Receive Live Webhooks](/stream/stream-live/webhooks/).
+
+:::
+
+:::tip[Need more control over events?]
+
+Webhooks send all video ready and error events to one URL. To choose which events you receive and route them to multiple destinations, use [event subscriptions](/stream/event-subscriptions/) instead. Event subscriptions also include caption, download, and video update events.
 
 :::
 
@@ -90,7 +99,7 @@ When a video on your account finishes processing, you will receive a `POST` requ
 ```
 
 - `uid` – The video's unique identifier.
-- `readytoStream` – Returns `true` when at least one quality level is encoded and ready to be streamed.
+- `readytoStream` – Returns `true` when at least one quality level is encoded and ready to be streamed. For videos that use [preview-first encoding](/stream/uploading-videos/#preview-first-encoding), this is `true` as soon as the preview is ready.
 - `status` – The processing status.
   - `state` – Returns `ready` when a video is done processing and all quality levels are encoded.
   - `pctComplete` – The percentage of processing that is complete. When this reaches `100`, all quality levels are available.
@@ -173,7 +182,7 @@ If the signatures match, you can trust that Cloudflare sent the webhook.
 
 - Webhooks will only be sent after video processing is complete, and the body will indicate whether the video processing succeeded or failed.
 - Only one webhook subscription is allowed per-account.
-- Cloudflare cannot send webhooks to `localhost` or local IP addresses. A publicly accessible URL is required. For local testing, use a [Quick Tunnel](/cloudflare-one/networks/connectors/cloudflare-tunnel/do-more-with-tunnels/trycloudflare/) to expose your local server to the Internet. For a step-by-step walkthrough, refer to [Test webhooks locally](/stream/examples/test-webhooks-locally/).
+- Cloudflare cannot send webhooks to `localhost` or local IP addresses. A publicly accessible URL is required. For local testing, use a [Quick Tunnel](/tunnel/get-started/quick-tunnels/) to expose your local server to the Internet. For a step-by-step walkthrough, refer to [Test webhooks locally](/stream/examples/test-webhooks-locally/).
 
 ## Examples
 

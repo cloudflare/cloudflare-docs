@@ -1,12 +1,14 @@
 ---
 pcx_content_type: concept
 title: Troubleshooting
+description: Debug and resolve common issues with Workers AI embedded function calling.
 sidebar:
   order: 8
 head:
   - tag: title
     content: Troubleshooting
-
+products:
+  - workers-ai
 ---
 
 This section will describe tools for troubleshooting and address common errors.
@@ -40,7 +42,7 @@ The `runWithTools` function has a `verbose` mode that emits helpful logs for deb
 ```ts title="Enabled verbose mode" {13}
 const response = await runWithTools(
   env.AI,
-  '@hf/nousresearch/hermes-2-pro-mistral-7b',
+  '@cf/ibm-granite/granite-4.0-h-micro',
   {
     messages: [
       ...
@@ -68,7 +70,7 @@ Consider the following to improve performance:
 async fetch(request, env, ctx) {
   const response = (await runWithTools(
     env.AI,
-    '@hf/nousresearch/hermes-2-pro-mistral-7b',
+    '@cf/ibm-granite/granite-4.0-h-micro',
     {
       messages: [
         ...

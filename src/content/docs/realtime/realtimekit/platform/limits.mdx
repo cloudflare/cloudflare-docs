@@ -1,0 +1,56 @@
+---
+title: Limits
+description: Review RealtimeKit API and SDK rate limits, SIP dial-in limits, and phone call timeouts.
+pcx_content_type: reference
+sidebar:
+  order: 2
+products:
+  - realtime
+---
+
+RealtimeKit applies limits to API requests, SDK operations, and SIP dial-in. Use these values when designing your application.
+
+## API rate limits
+
+RealtimeKit API requests count toward the global Cloudflare API limit, which
+applies across all `api.cloudflare.com` API requests. Recording APIs are
+subject to a separate limit.
+
+| API                  | Limit                           |
+| -------------------- | ------------------------------- |
+| All RealtimeKit APIs | 3,500 requests per five minutes |
+| Recording APIs       | 1,000 requests per 50 seconds   |
+
+## SDK rate limits
+
+Each participant has a separate limit for SDK operations during an active session.
+Limits are not shared across participants or applied to your app as a whole. For
+example, in a two-participant meeting, each participant can send up to 180 text
+messages per minute.
+
+| Operation                                                                                                                                                         | Limit                        |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------- |
+| Write to a [meeting key-value store](/realtime/realtimekit/collaboration/meeting-key-value-store/) (`set()`, `update()`, `delete()`, `bulkSet()`, `bulkDelete()`) | 5 invocations per second     |
+| Broadcast a message (`broadcastMessage()`)                                                                                                                        | 5 invocations per second     |
+| Send a text message (`sendTextMessage()`)                                                                                                                         | 180 invocations per minute   |
+| Send a message (`sendMessage()`)                                                                                                                                  | 180 invocations per minute   |
+| Send an image (`sendImageMessage()`)                                                                                                                              | 20 invocations per minute    |
+| Send a file (`sendFileMessage()`)                                                                                                                                 | 20 invocations per minute    |
+| Fetch connected meetings (`getConnectedMeetings()`)                                                                                                               | 60 invocations per minute    |
+| Fetch meeting participants (`getAllJoinedPeers()`)                                                                                                                | 10 invocations per minute    |
+| Update participant permissions (`updatePermissions()`)                                                                                                            | 1,000 invocations per minute |
+
+## SIP dial-in
+
+These limits apply to [phone callers in a RealtimeKit meeting](/realtime/realtimekit/sip-dial-in/):
+
+| Condition                                       | Limit                                                                                                                                            |
+| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Audio mix for each phone caller                 | Up to 32 tracks. RealtimeKit gives unmuted tracks priority.                                                                                      |
+| Time without another participant in the meeting | RealtimeKit disconnects the caller after 60 seconds. Other phone callers, recorders, livestreamers, and people in the waiting room do not count. |
+
+Check [SIP dial-in limits](/realtime/sfu/platform/limits/#sip-dial-in) for supported codecs, signaling requirements, and possible call interruptions.
+
+## Data retention
+
+For the retention periods for recordings, chat, transcripts, analytics, and webhook logs, refer to [Data retention](/realtime/realtimekit/platform/data-retention/).

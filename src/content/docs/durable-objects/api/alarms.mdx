@@ -1,8 +1,11 @@
 ---
 title: Alarms
+description: Schedule future wake-ups for Durable Objects using the Alarms API with guaranteed at-least-once execution.
 pcx_content_type: concept
 sidebar:
   order: 8
+products:
+  - durable-objects
 ---
 
 import { Type, GlossaryTooltip, Tabs, TabItem } from "~/components";
@@ -19,7 +22,7 @@ Notably:
 
 :::note[How are alarms different from Cron Triggers?]
 
-Alarms are more fine grained than [Cron Triggers](/workers/configuration/cron-triggers/). A Worker can have up to three Cron Triggers configured at once, but it can have an unlimited amount of Durable Objects, each of which can have an alarm set.
+Alarms are more fine grained than [Cron Triggers](/workers/configuration/cron-triggers/). Cron Triggers have a [per-account limit](/workers/platform/limits/#account-plan-limits), but a Worker can have an unlimited number of Durable Objects, each of which can have an alarm set.
 
 Alarms are directly scheduled from within your Durable Object. Cron Triggers, on the other hand, are not programmatic. [Cron Triggers](/workers/configuration/cron-triggers/) execute based on their schedules, which have to be configured through the Cloudflare dashboard or API.
 
@@ -111,12 +114,13 @@ This is due to the fact that, if the Durable Object wakes up after being inactiv
 
 - <code>alarm(alarmInfo <Type text="Object" />)</code>: <Type text="void" />
 
-  - Called by the system when a scheduled alarm time is reached.
+  - Called by the system at or after the scheduled time.
 
-  - The optional parameter `alarmInfo` object has two properties:
+  - The optional parameter `alarmInfo` object has three properties:
 
     - `retryCount` <Type text="number"/>: The number of times this alarm event has been retried.
     - `isRetry` <Type text="boolean"/>: A boolean value to indicate if the alarm has been retried. This value is `true` if this alarm event is a retry.
+    - `scheduledTime` <Type text="number"/>: The scheduled time for this alarm, in milliseconds since the Unix epoch.
 
   - Only one instance of `alarm()` will ever run at a given time per Durable Object instance.
   - The `alarm()` handler has guaranteed at-least-once execution and will be retried upon failure using exponential backoff, starting at 2 second delays for up to 6 retries. This only applies to the most recent `setAlarm()` call. Retries will be performed if the method fails with an uncaught exception.
@@ -163,6 +167,7 @@ export class AlarmExample extends DurableObject {
 		if (currentAlarm == null) {
 			this.storage.setAlarm(Date.now() + 10 * SECONDS);
 		}
+		return new Response("Alarm is set");
 	}
 	async alarm() {
 		// The alarm handler will be invoked whenever an alarm fires.
@@ -179,7 +184,7 @@ export class AlarmExample extends DurableObject {
 ```python
 import time
 
-from workers import DurableObject, WorkerEntrypoint
+from workers import DurableObject, Response, WorkerEntrypoint
 
 class Default(WorkerEntrypoint):
     async def fetch(self, request):
@@ -197,6 +202,7 @@ class AlarmExample(DurableObject):
         current_alarm = await self.storage.getAlarm()
         if current_alarm is None:
             self.storage.setAlarm(int(time.time() * 1000) + 10 * SECONDS)
+        return Response("Alarm is set")
 
     async def alarm(self):
         # The alarm handler will be invoked whenever an alarm fires.
@@ -220,7 +226,7 @@ class MyDurableObject extends DurableObject {
 	async alarm(alarmInfo) {
 		if (alarmInfo?.retryCount != 0) {
 			console.log(
-				"This alarm event has been attempted ${alarmInfo?.retryCount} times before.",
+				`This alarm event has been attempted ${alarmInfo?.retryCount} times before.`,
 			);
 		}
 	}

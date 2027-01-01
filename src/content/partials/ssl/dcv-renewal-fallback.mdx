@@ -5,4 +5,4 @@
 
 If any one of the conditions is not met, the certificate renewal falls back to your chosen method and you will need to [repeat the DCV process](/ssl/edge-certificates/changing-dcv-method/methods/txt/#get-dcv-values) manually.
 
-Cloudflare generates renewal tokens 30 days before certificate expiration.
+Cloudflare generates renewal tokens when the auto renewal period starts, which depends on the certificate validity period. For certificates with a 90-day validity period, renewal starts 30 days before expiry. Advanced certificates with shorter validity periods, such as 30 or 14 days, enter renewal closer to expiry. For the auto renewal period of each validity period, refer to [Validity periods and renewal](/ssl/reference/certificate-validity-periods/).

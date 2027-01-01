@@ -1,6 +1,11 @@
 ---
 pcx_content_type: concept
 title: Custom metadata
+products:
+  - cloudflare-for-saas
+tags:
+  - JSON
+  - TypeScript
 sidebar:
   order: 5
 head: []
@@ -39,10 +44,6 @@ You may add custom metadata to Cloudflare via the Custom Hostnames API. This dat
 	path="/zones/{zone_id}/custom_hostnames/{custom_hostname_id}"
 	method="PATCH"
 	json={{
-		ssl: {
-			method: "http",
-			type: "dv",
-		},
 		custom_metadata: {
 			customer_id: "12345",
 			redirect_to_https: true,
@@ -107,7 +108,7 @@ lookup_json_string(cf.hostname.metadata, "security_tag") eq "low"
 - Define fallback behaviour in the non-presence of metadata
 - Define fallback behaviour if a key or value in the metadata are unknown
 
-General guidance is to follow [Google's JSON Style guide](https://google.github.io/styleguide/jsoncstyleguide.xml) where appropriate.
+General guidance is to follow [Google's JSON Style guide](https://google.github.io/styleguide/jsoncguide.html) where appropriate.
 
 ---
 

@@ -1,0 +1,141 @@
+---
+summary: Show browsers a dismissible notice when their connection to Cloudflare did not use post-quantum TLS.
+tags:
+  - Security
+  - Middleware
+  - TypeScript
+  - JavaScript
+pcx_content_type: example
+title: Warn visitors without post-quantum TLS
+sidebar:
+  order: 1001
+description: Use request.cf.tlsClientKeyExchangeGroup and HTMLRewriter to show browsers a dismissible notice when their connection to Cloudflare did not use post-quantum TLS.
+reviewed: 2026-12-14
+products:
+  - workers
+---
+
+import { TypeScriptExample } from "~/components";
+
+This example reads [`request.cf.tlsClientKeyExchangeGroup`](/workers/runtime-apis/request/#incomingrequestcfproperties) to check whether the visitor's connection to Cloudflare used a [hybrid post-quantum key exchange](/ssl/post-quantum-cryptography/#hybrid-key-agreement). If the connection used a classical key exchange, the Worker uses [HTMLRewriter](/workers/runtime-apis/html-rewriter/) to add a notice to the page that links to more information.
+
+The Worker:
+
+- Shows the notice only to desktop and mobile browsers, based on the `User-Agent` header. Requests from tools such as `curl` and from crawlers receive the page unchanged.
+- Skips the notice when the value is `UNK` or not present, because neither proves the exchange was classical.
+- Sets a cookie when the visitor selects **OK**, so the notice does not appear again for 30 days.
+- Adds the notice only to HTML responses and passes all other responses through unchanged.
+
+<TypeScriptExample filename="index.ts">
+
+```ts
+const LEARN_MORE_URL = "https://blog.cloudflare.com/project-quantum-leap/";
+const DISMISS_COOKIE = "pq_notice_dismissed";
+const DISMISS_MAX_AGE = 60 * 60 * 24 * 30;
+
+const BROWSER =
+	/(Chrome|CriOS|Firefox|FxiOS|Safari|Edg|OPR|SamsungBrowser)\//;
+const NOT_BROWSER =
+	/(bot|crawl|spider|curl|wget|python|go-http|okhttp|axios|headless)/i;
+
+function isBrowser(userAgent: string): boolean {
+	return (
+		userAgent.startsWith("Mozilla/5.0") &&
+		BROWSER.test(userAgent) &&
+		!NOT_BROWSER.test(userAgent)
+	);
+}
+
+function isClassical(group: string | undefined): group is string {
+	return typeof group === "string" && group !== "UNK" && !group.includes("MLKEM");
+}
+
+function hasDismissed(request: Request): boolean {
+	const cookies = request.headers.get("Cookie") ?? "";
+	return cookies.split(";").some((c) => c.trim() === `${DISMISS_COOKIE}=1`);
+}
+
+function escapeHtml(value: string): string {
+	return value.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+}
+
+function noticeHtml(group: string, tlsVersion: string): string {
+	const method =
+		group === "NONE"
+			? "an older key exchange method"
+			: `the classical key exchange <code>${escapeHtml(group)}</code>`;
+
+	return `
+<div id="pq-notice" role="dialog" aria-modal="true" aria-labelledby="pq-notice-title"
+  style="position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.5);padding:1rem">
+  <div style="max-width:460px;background:#fff;color:#1d1f20;border-radius:12px;padding:1.5rem;font-family:system-ui,sans-serif">
+    <h2 id="pq-notice-title" style="margin-top:0">This connection is not post-quantum secure</h2>
+    <p>Your browser connected over <code>${escapeHtml(tlsVersion)}</code> using ${method},
+      not hybrid post-quantum <code>X25519MLKEM768</code>.</p>
+    <p>Update to a recent version of Chrome, Edge, Firefox, or Safari to get post-quantum protection automatically.</p>
+    <p style="text-align:right;margin-bottom:0">
+      <a href="${LEARN_MORE_URL}" target="_blank" rel="noopener">Learn more</a>
+      <button id="pq-notice-ok" type="button" style="margin-left:1rem">OK</button>
+    </p>
+  </div>
+</div>
+<script>
+  document.getElementById("pq-notice-ok").addEventListener("click", function () {
+    document.cookie = "${DISMISS_COOKIE}=1; Max-Age=${DISMISS_MAX_AGE}; Path=/; SameSite=Lax; Secure";
+    document.getElementById("pq-notice").remove();
+  });
+</script>`;
+}
+
+export default {
+	async fetch(request): Promise<Response> {
+		const response = await fetch(request);
+
+		const group = request.cf?.tlsClientKeyExchangeGroup;
+		const tlsVersion = request.cf?.tlsVersion ?? "TLS";
+		const isHtml = response.headers
+			.get("Content-Type")
+			?.includes("text/html");
+
+		if (
+			!isHtml ||
+			!isClassical(group) ||
+			!isBrowser(request.headers.get("User-Agent") ?? "") ||
+			hasDismissed(request)
+		) {
+			return response;
+		}
+
+		const notice = new Response(response.body, response);
+		notice.headers.set("Cache-Control", "private, no-store");
+
+		return new HTMLRewriter()
+			.on("body", {
+				element(body) {
+					body.append(noticeHtml(group, tlsVersion), { html: true });
+				},
+			})
+			.transform(notice);
+	},
+} satisfies ExportedHandler;
+```
+
+</TypeScriptExample>
+
+:::caution[The Worker runs after the TLS handshake]
+By the time the Worker runs, the connection is already established and may have used a classical key exchange. The Worker can warn the visitor, but it cannot upgrade the connection to post-quantum TLS.
+
+To require post-quantum TLS for every connection, enforce it in your zone's TLS settings rather than in your Worker.
+:::
+
+## Test the Worker
+
+Most current browsers negotiate `X25519MLKEM768` by default, so the notice does not appear. To check the classical path, send a request that offers only a classical group with a browser `User-Agent`:
+
+```sh
+curl --silent --curves X25519 \
+  --user-agent "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36" \
+  https://example.com/ | grep pq-notice
+```
+
+The response HTML includes the `pq-notice` element. If your curl is built with OpenSSL 3.5 or later, removing the `--curves` option negotiates `X25519MLKEM768` and returns the page unchanged.

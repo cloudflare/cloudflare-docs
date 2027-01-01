@@ -1,0 +1,150 @@
+---
+pcx_content_type: configuration
+title: Limits
+description: Learn about the limits associated with Browser Run.
+sidebar:
+  order: 12
+products:
+  - browser-run
+---
+
+import { Render, DashButton } from "~/components";
+
+Browser Run limits are based on your [Cloudflare Workers plan](/workers/platform/pricing/).
+
+For pricing information, refer to [Browser Run pricing](/browser-run/pricing/).
+
+## Workers Free
+
+:::note[Need higher limits?]
+
+If you are on a Workers Free plan and you want to increase your limits, upgrade to a Workers Paid plan in the **Workers plans** page of the Cloudflare dashboard:
+
+<DashButton url="/?to=/:account/workers/plans" />
+
+:::
+
+| Feature                                                      | Limit              |
+| ------------------------------------------------------------ | ------------------ |
+| Browser hours                                                | 10 minutes per day |
+| Concurrent browsers per account (Browser Sessions only) [^1] | 3 per account      |
+| New browser instances (Browser Sessions only)                | 1 every 20 seconds |
+| Browser timeout                                              | 60 seconds [^2]    |
+| Total requests (Quick Actions only) [^3]                     | 1 every 10 seconds |
+
+### `/crawl` endpoint limits
+
+The [`/crawl` endpoint](/browser-run/quick-actions/crawl-endpoint/) has additional limits for Workers Free plan users:
+
+| Feature                 | Limit     |
+| ----------------------- | --------- |
+| Crawl jobs per day      | 5 per day |
+| Maximum pages per crawl | 100 pages |
+
+## Workers Paid
+
+:::note[Need higher limits?]
+The limits below are defaults for Workers Paid users. If you need to scale beyond them, Cloudflare can increase your account limits. [Request higher limits](https://forms.gle/CdueDKvb26mTaepa9).
+:::
+
+| Feature                                                      | Limit                                                  |
+| ------------------------------------------------------------ | ------------------------------------------------------ |
+| Browser hours                                                | No limit ([See pricing](/browser-run/pricing/))        |
+| Concurrent browsers per account (Browser Sessions only) [^1] | 200 per account ([See pricing](/browser-run/pricing/)) |
+| New browser instances per second (Browser Sessions only)     | 3 per second                                           |
+| Browser timeout                                              | 60 seconds [^2]                                        |
+| Total requests per second (Quick Actions only) [^3]          | 30 per second                                          |
+
+[^1]: A browser session uses a concurrent slot until Browser Run records that the session has ended.
+
+[^2]: By default, a browser times out after 60 seconds of inactivity. You can extend this to up to 20 minutes using the [`keep_alive` option](/browser-run/puppeteer/#keep-alive).
+
+[^3]: If you exceed the per-second rate limit, you will receive a `429` response. Refer to [troubleshooting the `429 Too many requests` error](#error-429-too-many-requests).
+
+## FAQ
+
+<Render file="manage-concurrency-faq" product="browser-run" />
+
+### Can I increase the browser timeout?
+
+By default, a browser instance will time out after 60 seconds of inactivity. If you want to keep the browser open longer, you can use the [`keep_alive` option](/browser-run/puppeteer/#keep-alive), which allows you to extend the timeout to up to 20 minutes.
+
+### Is there a maximum session duration?
+
+There is no fixed maximum lifetime for a browser session as long as it remains active. By default, Browser Run closes sessions after one minute of inactivity to prevent unintended usage. You can [increase this inactivity timeout](/browser-run/puppeteer/#keep-alive) to up to 20 minutes.
+
+If you need sessions to remain open longer, keep them active by sending a command at least once within your configured inactivity window (for example, every 20 minutes). Sessions also close when Browser Run rolls out a new release.
+
+### I upgraded from the Workers Free plan, but I'm still hitting the 10-minute per day limit. What should I do?
+
+If you recently upgraded to the [Workers Paid plan](/workers/platform/pricing/) but still encounter the 10-minute per day limit, redeploy your Worker to ensure your usage is correctly associated with the new plan.
+
+### Why is my browser usage higher than expected?
+
+If you hit the daily limit, run out of concurrent browser slots, or see higher usage than expected, check for sessions that stay open after your code finishes. Open sessions use browser time and count toward your concurrent browser limit, even after you disconnect.
+
+Choose the session cleanup approach that matches your workflow:
+
+- **One-off sessions:** If you used `launch()`, call `browser.close()` in a `finally` block to end the session even if your code throws. To end a session by ID, call the Browser Run binding's [`closeSession(sessionId)`](/browser-run/reference/browser-binding-api/).
+- **Reused sessions:** Call `browser.disconnect()` in Puppeteer or `browser.close()` on a browser you obtained with Playwright's `connect()`. Both close only your client connection and [leave the session open for reuse](/browser-run/features/reuse-sessions/#disconnect-or-close-a-session).
+- **Check for idle closures:** Use [`puppeteer.history()`](/browser-run/puppeteer/#list-recent-sessions) or [`playwright.history()`](/browser-run/playwright/#list-recent-sessions) to find sessions with the `BrowserIdle` close reason. These sessions reached their inactivity timeout.
+
+You can monitor your usage and view session close reasons in the Cloudflare dashboard on the **Browser Run** page:
+
+<DashButton url="/?to=/:account/workers/browser-run" />
+
+Refer to [Browser close reasons](/browser-run/reference/browser-close-reasons/) for more information.
+
+## Troubleshooting
+
+### Error: `429 Too many requests`
+
+Browser Run returns HTTP status `429` when you exceed a limit. If an HTTP response includes `Retry-After`, wait for that interval before retrying.
+
+For Browser Sessions, check the error message from `launch()` and call [`puppeteer.limits()`](/browser-run/puppeteer/#active-limits) or [`playwright.limits()`](/browser-run/playwright/#active-limits) to see whether you can acquire a new browser. The SDK error does not expose response headers. If you reach the concurrent browser limit, wait for an open session to end before launching again. If you reach the acquisition rate limit, wait until you can acquire another browser. If you reach the daily browser time limit, wait until the next UTC day.
+
+For Quick Actions, rate-limited REST endpoints return error code `2001` in the JSON body:
+
+```json
+{
+	"errors": [{ "code": 2001, "message": "Rate limit exceeded" }],
+	"success": false
+}
+```
+
+You can view your account's rate limits in the [Workers Free](#workers-free) and [Workers Paid](#workers-paid) sections.
+
+The following Quick Actions example retries once if the response includes a `Retry-After` delay in seconds:
+
+```js
+const endpoint =
+	"https://api.cloudflare.com/client/v4/accounts/<accountId>/browser-run/content";
+const options = {
+	method: "POST",
+	headers: {
+		"Content-Type": "application/json",
+		Authorization: "Bearer <your-token>",
+	},
+	body: JSON.stringify({ url: "https://example.com" }),
+};
+let response = await fetch(endpoint, options);
+
+if (response.status === 429) {
+	const retryAfter = response.headers.get("Retry-After");
+	if (retryAfter !== null && /^\d+$/.test(retryAfter)) {
+		const delayMs = Number(retryAfter) * 1000;
+		await new Promise((resolve) => setTimeout(resolve, delayMs));
+		response = await fetch(endpoint, options);
+	}
+}
+```
+
+### Error: `429 Browser time limit exceeded for today`
+
+This `Error processing the request: Unable to create new browser: code: 429: message: Browser time limit exceeded for today` error indicates you have hit the daily browser limit on the Workers Free plan. [Workers Free plan accounts are limited](#workers-free) to 10 minutes of Browser Run usage per day. If you exceed that limit, you will receive a `429` error until the next UTC day.
+
+You can [increase your limits](#workers-paid) by upgrading to a Workers Paid plan on the **Workers plans** page of the Cloudflare dashboard:
+
+<DashButton url="/?to=/:account/workers/plans" />
+
+If you recently upgraded but still encounter the 10-minute per day limit, redeploy your Worker to ensure your usage is correctly associated with the new plan.

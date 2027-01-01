@@ -1,0 +1,47 @@
+---
+title: Workers tracing — synchronous Durable Object storage calls no longer emit spans
+description: sql.exec(), sql.ingest(), sql.databaseSize, and the synchronous ctx.storage.kv methods no longer create spans. Use custom spans to trace them.
+products:
+  - workers
+  - durable-objects
+date: 2026-12-15
+---
+
+import { TypeScriptExample } from "~/components";
+
+[Workers tracing](/workers/observability/traces/) no longer creates spans for synchronous calls to the [SQLite storage API](/durable-objects/api/sqlite-storage-api/) in Durable Objects. These calls run against the Durable Object's local database without waiting on I/O, so their spans almost always lasted 0 ms and added many spans to every trace without showing where a request spent its time.
+
+The following spans are no longer emitted:
+
+- `durable_object_storage_exec`, from `ctx.storage.sql.exec()`
+- `durable_object_storage_ingest`, from `ctx.storage.sql.ingest()`
+- `durable_object_storage_getDatabaseSize`, from `ctx.storage.sql.databaseSize`
+- `durable_object_storage_kv_get`, `durable_object_storage_kv_put`, `durable_object_storage_kv_delete`, and `durable_object_storage_kv_list`, from the synchronous `ctx.storage.kv` methods
+
+Their attributes, including `db.query.text`, `cloudflare.durable_object.response.rows_read`, and `cloudflare.durable_object.response.rows_written`, are no longer recorded either. Spans for asynchronous Durable Object storage calls and alarms are unchanged.
+
+If you relied on these spans, wrap the queries you care about in a [custom span](/workers/observability/traces/custom-spans/). The cursor returned by `sql.exec()` still reports `rowsRead` and `rowsWritten`, so you can record them as attributes:
+
+<TypeScriptExample filename="src/index.ts">
+
+```ts
+import { DurableObject, tracing } from "cloudflare:workers";
+
+export class Receipts extends DurableObject {
+	getReceipt(id: string) {
+		const query = "SELECT * FROM receipts WHERE id = ?";
+		return tracing.enterSpan("receipts.get", (span) => {
+			span.setAttribute("db.query.text", query);
+			const cursor = this.ctx.storage.sql.exec(query, id);
+			const row = cursor.toArray()[0];
+			span.setAttribute("db.response.rows_read", cursor.rowsRead);
+			span.setAttribute("db.response.rows_written", cursor.rowsWritten);
+			return row;
+		});
+	}
+}
+```
+
+</TypeScriptExample>
+
+For the full list of spans Workers creates automatically, refer to [Spans and attributes](/workers/observability/traces/spans-and-attributes/).

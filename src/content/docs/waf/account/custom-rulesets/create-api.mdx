@@ -1,6 +1,9 @@
 ---
 title: Create a custom ruleset using the API
 pcx_content_type: how-to
+description: Create account-level custom rulesets using the Rulesets API.
+products:
+  - waf
 sidebar:
   order: 3
   label: Use the API
@@ -12,8 +15,28 @@ head:
 import { Render, APIRequest } from "~/components";
 
 :::note
-This feature requires an Enterprise plan with a paid add-on.
+This feature requires an Enterprise plan.
 :::
+
+## Quota limits
+
+Account-level custom rulesets have the following quota limits:
+
+- **Maximum rulesets:** 10
+- **Maximum rules per ruleset:** 100
+- **Total rule quota:** 1,000 rules across all rulesets on the request path
+
+The total rule quota of 1,000 rules is a hard limit that applies to all plans and cannot be increased. This limit applies across all rulesets that a request traverses, not just account-level custom rulesets.
+
+### Redistribute rules across rulesets
+
+If you need to change the distribution of rules across your rulesets (for example, to create fewer rulesets with more rules per ruleset), contact Cloudflare Support. Only Cloudflare Support can update account-level entitlements to change the ruleset and rule distribution.
+
+Before contacting Support, consider the following optimizations:
+
+- **Consolidate rules:** Combine rules with similar conditions or actions into a single rule with broader matching criteria.
+- **Remove unused rules:** Audit your rulesets and remove rules that are no longer triggering or are duplicating functionality.
+- **Use IP lists:** Instead of creating multiple rules for individual IP addresses, use [IP lists](/waf/tools/lists/) to group IPs and reference them in a single rule.
 
 To deploy custom rules at the account level:
 
@@ -22,7 +45,7 @@ To deploy custom rules at the account level:
 
 Use the [Rulesets API](/ruleset-engine/rulesets-api/) to work with custom rulesets using the API.
 
-If you are using Terraform, refer to [WAF custom rules configuration using Terraform](/terraform/additional-configurations/waf-custom-rules/#create-and-deploy-a-custom-ruleset).
+If you are using Terraform, refer to [WAF custom rules configuration using Terraform](/terraform/examples-by-product/security/waf-custom-rules/#create-and-deploy-a-custom-ruleset).
 
 ## Procedure
 

@@ -1,0 +1,296 @@
+{
+	"model_id": "recraft-ai/recraft-20b-svg",
+	"name": "Recraft 20B SVG",
+	"description": "Recraft 20B SVG (Recraft V2) is Recraft's lowest-cost text-to-vector model. It generates SVG icons, pictograms and minimal flat illustrations in 21 curated vector and icon styles. It does not render text reliably; use Recraft V3 SVG for images with words.",
+	"task": "Text-to-Image",
+	"author": "recraft-ai",
+	"modality": "text-to-image",
+	"tags": [
+		"Text-to-Image",
+		"Vector",
+		"SVG",
+		"Icons"
+	],
+	"context_length": null,
+	"max_output_tokens": null,
+	"schema_version": "1.0.0",
+	"pricing": {
+		"Per image": 0.044
+	},
+	"examples": [
+		{
+			"name": "App Icon",
+			"description": "A clean SVG icon from a two-word prompt.",
+			"input": {
+				"prompt": "settings gear icon",
+				"style": "Icon"
+			},
+			"output": {
+				"image": "https://examples.aig.cloudflare.com/recraft-ai/recraft-20b-svg/app-icon.svg"
+			},
+			"raw_response": {
+				"state": "Completed",
+				"result": {
+					"image": "https://examples.aig.cloudflare.com/recraft-ai/recraft-20b-svg/app-icon.svg"
+				}
+			},
+			"code_snippets": [
+				{
+					"label": "typescript",
+					"language": "typescript",
+					"code": "const response = await env.AI.run(\n  'recraft-ai/recraft-20b-svg',\n  { prompt: 'settings gear icon', style: 'Icon' },\n)\nconsole.log(response)"
+				},
+				{
+					"label": "curl",
+					"language": "bash",
+					"code": "curl https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/ai/run \\\n  --header \"Authorization: Bearer $CLOUDFLARE_API_TOKEN\" \\\n  --header \"Content-Type: application/json\" \\\n  --data '{\n  \"model\": \"recraft-ai/recraft-20b-svg\",\n  \"input\": {\n    \"prompt\": \"settings gear icon\",\n    \"style\": \"Icon\"\n  }\n}'"
+				}
+			]
+		},
+		{
+			"name": "Icon Set in Brand Colors",
+			"description": "Generate matching icons for a set by keeping the style and color fixed.",
+			"input": {
+				"prompt": "shopping cart icon",
+				"style": "Colored outline",
+				"controls": {
+					"colors": [
+						{
+							"rgb": [
+								255,
+								102,
+								0
+							]
+						}
+					]
+				}
+			},
+			"output": {
+				"image": "https://examples.aig.cloudflare.com/recraft-ai/recraft-20b-svg/icon-set-in-brand-colors.svg"
+			},
+			"raw_response": {
+				"state": "Completed",
+				"result": {
+					"image": "https://examples.aig.cloudflare.com/recraft-ai/recraft-20b-svg/icon-set-in-brand-colors.svg"
+				}
+			},
+			"code_snippets": [
+				{
+					"label": "typescript",
+					"language": "typescript",
+					"code": "const response = await env.AI.run(\n  'recraft-ai/recraft-20b-svg',\n  {\n    prompt: 'shopping cart icon',\n    style: 'Colored outline',\n    controls: { colors: [{ rgb: [255, 102, 0] }] },\n  },\n)\nconsole.log(response)"
+				},
+				{
+					"label": "curl",
+					"language": "bash",
+					"code": "curl https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/ai/run \\\n  --header \"Authorization: Bearer $CLOUDFLARE_API_TOKEN\" \\\n  --header \"Content-Type: application/json\" \\\n  --data '{\n  \"model\": \"recraft-ai/recraft-20b-svg\",\n  \"input\": {\n    \"prompt\": \"shopping cart icon\",\n    \"style\": \"Colored outline\",\n    \"controls\": {\n      \"colors\": [\n        {\n          \"rgb\": [\n            255,\n            102,\n            0\n          ]\n        }\n      ]\n    }\n  }\n}'"
+				}
+			]
+		},
+		{
+			"name": "Flat Spot Illustration",
+			"description": "A minimal flat illustration for an empty state or landing page.",
+			"input": {
+				"prompt": "a person watering plants on a small city balcony",
+				"style": "Flat 2.0",
+				"size": "4:3"
+			},
+			"output": {
+				"image": "https://examples.aig.cloudflare.com/recraft-ai/recraft-20b-svg/flat-spot-illustration.svg"
+			},
+			"raw_response": {
+				"state": "Completed",
+				"result": {
+					"image": "https://examples.aig.cloudflare.com/recraft-ai/recraft-20b-svg/flat-spot-illustration.svg"
+				}
+			},
+			"code_snippets": [
+				{
+					"label": "typescript",
+					"language": "typescript",
+					"code": "const response = await env.AI.run(\n  'recraft-ai/recraft-20b-svg',\n  { prompt: 'a person watering plants on a small city balcony', style: 'Flat 2.0', size: '4:3' },\n)\nconsole.log(response)"
+				},
+				{
+					"label": "curl",
+					"language": "bash",
+					"code": "curl https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/ai/run \\\n  --header \"Authorization: Bearer $CLOUDFLARE_API_TOKEN\" \\\n  --header \"Content-Type: application/json\" \\\n  --data '{\n  \"model\": \"recraft-ai/recraft-20b-svg\",\n  \"input\": {\n    \"prompt\": \"a person watering plants on a small city balcony\",\n    \"style\": \"Flat 2.0\",\n    \"size\": \"4:3\"\n  }\n}'"
+				}
+			]
+		}
+	],
+	"default_example": null,
+	"code_snippets": [],
+	"supports_async": false,
+	"zdr": false,
+	"zdr_comment": null,
+	"external_info": "https://www.recraft.ai/docs/api-reference/models/recraft-v2",
+	"terms": null,
+	"cover_image_url": null,
+	"metadata": {
+		"Output Format": "SVG",
+		"Prompt Length": "Up to 1,000 characters",
+		"Styles": "21 V2 Vector and Icon styles"
+	},
+	"request_formats": null,
+	"provider_id": "recraft",
+	"providers": null,
+	"provider_details": [
+		{
+			"id": "recraft",
+			"pricing": {
+				"output_image_count": 0.044
+			}
+		}
+	],
+	"model_providers": [
+		{
+			"provider": "recraft",
+			"pricing": {
+				"output_image_count": 0.044
+			},
+			"rates": [
+				{
+					"key": null,
+					"label": null,
+					"description": null,
+					"rates": [
+						{
+							"key": "output_image_count",
+							"label": "Per image",
+							"unit": null,
+							"value": 0.044
+						}
+					]
+				}
+			],
+			"byok_only": false
+		}
+	],
+	"banner": null,
+	"pinned": false,
+	"created_at": "2026-12-02 20:12:31",
+	"schema": {
+		"input": {
+			"$schema": "https://json-schema.org/draft/2020-12/schema",
+			"type": "object",
+			"properties": {
+				"prompt": {
+					"type": "string",
+					"minLength": 1,
+					"maxLength": 1000,
+					"description": "What to generate. Up to 1,000 characters."
+				},
+				"negative_prompt": {
+					"description": "What the image must not contain.",
+					"type": "string",
+					"maxLength": 1000
+				},
+				"style": {
+					"description": "A Recraft V2 Vector curated style. Defaults to \"Vector art\".",
+					"type": "string",
+					"enum": [
+						"Vector art",
+						"Line art",
+						"Linocut",
+						"Cartoon",
+						"Flat 2.0",
+						"Color blobs",
+						"Vector Kawaii",
+						"Doodle Line art",
+						"Seamless Vector",
+						"Engraving",
+						"Icon",
+						"Outline",
+						"Pictogram",
+						"Colored outline",
+						"Doodle",
+						"Colored shape",
+						"Gradient outline",
+						"Offset doodle",
+						"Gradient shape",
+						"Broken line",
+						"Offset fill"
+					]
+				},
+				"size": {
+					"description": "Aspect ratio (e.g. \"1:1\", \"16:9\") or exact size (e.g. \"1024x1024\"). Picked from the prompt when omitted.",
+					"type": "string",
+					"pattern": "^(\\d+:\\d+|\\d+x\\d+)$"
+				},
+				"random_seed": {
+					"description": "Seed for reproducible results.",
+					"type": "integer",
+					"minimum": 0,
+					"maximum": 9007199254740991
+				},
+				"controls": {
+					"type": "object",
+					"properties": {
+						"colors": {
+							"description": "Preferred colors, e.g. [{ \"rgb\": [255, 102, 0] }].",
+							"maxItems": 5,
+							"type": "array",
+							"items": {
+								"type": "object",
+								"properties": {
+									"rgb": {
+										"minItems": 3,
+										"maxItems": 3,
+										"type": "array",
+										"items": {
+											"type": "integer",
+											"minimum": 0,
+											"maximum": 255
+										}
+									}
+								},
+								"required": [
+									"rgb"
+								],
+								"additionalProperties": false
+							}
+						},
+						"background_color": {
+							"description": "Desired background color.",
+							"type": "object",
+							"properties": {
+								"rgb": {
+									"minItems": 3,
+									"maxItems": 3,
+									"type": "array",
+									"items": {
+										"type": "integer",
+										"minimum": 0,
+										"maximum": 255
+									}
+								}
+							},
+							"required": [
+								"rgb"
+							],
+							"additionalProperties": false
+						}
+					},
+					"additionalProperties": false
+				}
+			},
+			"required": [
+				"prompt"
+			],
+			"additionalProperties": false
+		},
+		"output": {
+			"$schema": "https://json-schema.org/draft/2020-12/schema",
+			"type": "object",
+			"properties": {
+				"image": {
+					"type": "string"
+				}
+			},
+			"required": [
+				"image"
+			],
+			"additionalProperties": false
+		}
+	}
+}

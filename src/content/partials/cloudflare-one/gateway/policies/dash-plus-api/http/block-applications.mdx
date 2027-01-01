@@ -11,6 +11,23 @@ import { Tabs, TabItem, APIRequest } from "~/components";
 | Application | in       | _Artificial Intelligence_ | Block  |
 
 </TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+Create the policy with [`cf zero-trust gateway rules create`](/cloudflare-one/traffic-controls/cli-commands/#cf-zero-trust-gateway-rules-create):
+
+```sh
+cf zero-trust gateway rules create \
+  --name "All-HTTP-Application-Blocklist" \
+  --description "Limit access to shadow IT by blocking web-based tools and applications" \
+  --precedence 60 \
+  --enabled true \
+  --action block \
+  --filters http \
+  --traffic 'any(app.type.ids[*] in {25})'
+```
+
+</TabItem>
+
 <TabItem label="API">
 
 <APIRequest
