@@ -1,0 +1,25 @@
+---
+title: Grant access to specific Workflows
+description: Limit a member, a User Group, or an API token to the Workflows of the Workers you choose instead of every Workflow in your account.
+products:
+  - workflows
+date: 2026-12-18
+---
+
+You can now grant account members and API tokens access to specific Workflows. Previously, access to the Workflows REST API and Wrangler covered every Workflow in your account.
+
+Access to a Workflow follows the Worker that hosts it. When you assign a [Workers role for an individual Worker](/workers/authorization/workers/#grant-access-to-all-or-selected-workers), the Workflows REST API and Wrangler now accept that role for the Workflows that Worker hosts:
+
+| Role for the Worker  | What it allows for that Worker's Workflows                                                                    |
+| -------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `Metadata Read-Only` | List Workflows, their versions, and their instances, including each instance's status.                        |
+| `Content Read-Only`  | Also view instance parameters, output, step results, and errors.                                              |
+| `Editor`             | Also create, pause, resume, restart, and terminate instances, send events to them, and redeploy the Workflow. |
+
+Use it to limit a team, a CI/CD pipeline, or a backend service to the Workflows it owns. Give a backend service `Editor` for the Worker that hosts a Workflow so it can create and manage that Workflow's instances. Give a CI/CD pipeline `Editor` so it can redeploy that Worker's existing Workflows with `wrangler deploy`. Give a support tool `Metadata Read-Only` so it can check the status of a Workflow's instances without seeing their parameters or output.
+
+To get started, assign the role to a [member](/fundamentals/manage-members/manage/), a [User Group](/fundamentals/manage-members/user-groups/), or an [API token](/fundamentals/api/get-started/create-token/). You do not need to change your Worker or your Workflow.
+
+A few actions still require a role that covers every Worker in your account: deploying a new Workflow for the first time, deleting Workflows or instances, and using the Workflows pages in the Cloudflare dashboard. After someone with that role deploys a new Workflow once, `Editor` for its Worker is enough to redeploy it. These roles also do not include Workflows metrics.
+
+For the full list of actions each role allows, refer to [Workflows permissions](/workflows/reference/cli-commands/#permissions).
