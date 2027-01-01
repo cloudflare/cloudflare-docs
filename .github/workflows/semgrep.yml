@@ -29,9 +29,11 @@ jobs:
       # add git safe directory to enable git commands on checkout path
       # set COMMIT_MESSAGE environment variable to be able to skip semgrep if requested
       - name: Configure
+        env:
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
           git config --global --add safe.directory $PWD
-          echo "COMMIT_MESSAGE='$(git log --format=%B -n 1 ${{ github.event.pull_request.head.sha }} | sed "s/\"/'/g" | tr "\n" " ") '" | tee /dev/stderr >> "$GITHUB_ENV"
+          echo "COMMIT_MESSAGE='$(git log --format=%B -n 1 $PR_HEAD_SHA | sed "s/\"/'/g" | tr "\r\n" "  ") '" | tee /dev/stderr >> "$GITHUB_ENV"
           echo "(if the last commit message contains '[skip style guide checks]' Semgrep style guide rule checks will be skipped)"
 
       # Semgrep CI to run on Schedule (Cron) or Manual Dispatch
@@ -48,7 +50,9 @@ jobs:
         if: github.event_name == 'pull_request' && !contains(env.COMMIT_MESSAGE, '[skip style guide checks]')
         run: |
 
-          echo "env.COMMIT_MESSAGE: ${{ env.COMMIT_MESSAGE }}"
+          # COMMIT_MESSAGE is untrusted, so only read it as a shell variable.
+          # A workflow expression here would be pasted into the script and run.
+          echo "env.COMMIT_MESSAGE: $COMMIT_MESSAGE"
 
           base_commit=$(git merge-base HEAD origin/$GITHUB_BASE_REF)
           git diff $base_commit... --diff-filter=ACMRT --name-only | grep -E '\.(htm|html|yaml|yml|md|mdx)$' > tools/relevant_changed_files.txt || true
