@@ -16,6 +16,7 @@ jobs:
     name: Apply format patch
     # Only proceed when the build job succeeded for a pull_request event.
     if: >-
+      github.repository == 'cloudflare/cloudflare-docs' &&
       github.event.workflow_run.conclusion == 'success' &&
       github.event.workflow_run.event == 'pull_request'
     runs-on: ubuntu-latest
