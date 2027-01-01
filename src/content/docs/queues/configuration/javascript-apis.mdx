@@ -367,8 +367,8 @@ interface MessageBatch<Body = unknown> {
 
 * <code>retryAll(options?: QueueRetryOptions)</code> <Type text="void" />
 
-  * Marks every message to be retried in the next batch.
-  * Supports an optional `options` object.
+  * Synchronously marks messages in the batch for retry. Messages already acknowledged with `ack()` are not retried. If you already called `ackAll()`, this call has no effect.
+  * Supports an optional [`QueueRetryOptions`](#queueretryoptions) object.
 
 
 
@@ -412,14 +412,14 @@ interface Message<Body = unknown> {
 
 * <code>retry(options?: QueueRetryOptions)</code> <Type text="void" />
 
-  * Marks a message to be retried in the next batch.
-  * Supports an optional `options` object.
+  * Synchronously marks the message for retry. If you already called `ack()` on the message or `ackAll()` on the batch, this call has no effect.
+  * Supports an optional [`QueueRetryOptions`](#queueretryoptions) object.
 
 
 
 ### `QueueRetryOptions`
 
-Optional configuration when marking a message or a batch of messages for retry.
+Optional configuration passed to `Message.retry()` or `MessageBatch.retryAll()` when marking a message or a batch of messages for retry. Both `retry()` and `retryAll()` are synchronous `void` methods that record retry instructions in the queue handler result rather than returning a `Promise` or awaiting a separate durability acknowledgement.
 
 ```ts
 interface QueueRetryOptions {
@@ -429,7 +429,5 @@ interface QueueRetryOptions {
 
 * <code>delaySeconds</code> <Type text="number" />
 
-  * The number of seconds to [delay a message](/queues/configuration/batching-retries/) for within the queue, before it can be delivered to a consumer.
-  * Must be a positive integer.
-* When the promise resolves, the messages are written to disk.
-  * Returns a [QueueSendResult](#queuesendresult) containing realtime metrics about the queue.
+  * The number of seconds to [delay redelivery](/queues/configuration/batching-retries/#delay-on-retry). Must be a non-negative integer.
+  * Set `0` to retry without a delay, even if the consumer has a default retry delay.
