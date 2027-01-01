@@ -48,17 +48,12 @@ jobs:
         with:
           fetch-depth: 1
 
-      - name: Set up pnpm
-        uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v5
-        with:
-          version: 11.28.2
-
-      - name: Set up node
-        uses: actions/setup-node@53b83947a5a98c8d113130e565377fae1a50d02f # v6
-        id: setup-node
+      - name: Set up Vite+
+        uses: voidzero-dev/setup-vp@4cbb64a53e7dfdd97c7d96a8ba859a70b38ed060 # v1.23.3
         with:
           node-version: 24.x
-          cache: pnpm
+          cache: true
+          run-install: false
 
       - name: Check for CRLF line endings
         if: github.event_name == 'pull_request'
@@ -89,10 +84,11 @@ jobs:
           fi
 
       - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+        run: vp install --frozen-lockfile
 
       - name: Check Astro and CF Worker
-        run: pnpm run check
+        # Lint and formatting have their own steps below.
+        run: vp run check:types
 
       - name: Set up reviewdog
         if: github.event_name == 'pull_request'
@@ -100,22 +96,30 @@ jobs:
         with:
           reviewdog_version: v0.21.0
 
-      - name: Run eslint
+      - name: Run oxlint
         if: github.event_name == 'pull_request'
         env:
           REVIEWDOG_GITHUB_API_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          pnpm run lint --format eslint-formatter-checkstyle | \
+          vp lint --format checkstyle | \
+            reviewdog -f=checkstyle -name=oxlint -reporter=github-pr-review -fail-level=error -filter-mode=nofilter
+
+      - name: Run eslint (Astro files)
+        if: github.event_name == 'pull_request'
+        env:
+          REVIEWDOG_GITHUB_API_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          pnpm run lint:astro --format eslint-formatter-checkstyle | \
             reviewdog -f=checkstyle -name=eslint -reporter=github-pr-review -fail-level=error -filter-mode=nofilter
 
       - name: Check formatting
         if: github.event_name == 'pull_request'
         # The codebase is always fully formatted, so checking all
-        # prettier-scoped files is equivalent to checking only changed files.
-        run: pnpm run format:check
+        # oxfmt-scoped files is equivalent to checking only changed files.
+        run: vp fmt --check
 
       - name: Validate redirects
-        run: pnpm exec tsm bin/validate-redirects.ts
+        run: node bin/validate-redirects.ts
 
       - name: Check component docs reference
         run: pnpm exec tsx bin/check-component-docs.ts
@@ -160,7 +164,7 @@ jobs:
           fi
 
       - name: Tests
-        run: pnpm run test:prebuild
+        run: vp run test:prebuild
 
   build:
     name: Build
@@ -175,20 +179,15 @@ jobs:
         with:
           fetch-depth: ${{ github.event_name != 'merge_group' && 1 || 0 }}
 
-      - name: Set up pnpm
-        uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v5
-        with:
-          version: 11.28.2
-
-      - name: Set up node
-        uses: actions/setup-node@53b83947a5a98c8d113130e565377fae1a50d02f # v6
-        id: setup-node
+      - name: Set up Vite+
+        uses: voidzero-dev/setup-vp@4cbb64a53e7dfdd97c7d96a8ba859a70b38ed060 # v1.23.3
         with:
           node-version: 24.x
-          cache: pnpm
+          cache: true
+          run-install: false
 
       - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+        run: vp install --frozen-lockfile
 
       # Saved by warm-astro-cache.yml. Merge queue builds deploy, so they build every page.
       - name: Restore Astro cache
@@ -209,7 +208,7 @@ jobs:
           BUILD_SCRIPT: ${{ github.event_name == 'pull_request' && 'build:incremental:parallel' || 'build:parallel' }}
         run: |
           set -o pipefail
-          pnpm run "$BUILD_SCRIPT" 2>&1 | tee build.log
+          vp run "$BUILD_SCRIPT" 2>&1 | tee build.log
           echo "succeeded=true" >> "$GITHUB_OUTPUT"
 
       - name: Pack build artifact
@@ -223,7 +222,7 @@ jobs:
           compression-level: 0
 
       - name: Tests (Workers)
-        run: pnpm run test:postbuild
+        run: vp run test:postbuild
 
       # Lint steps use `!cancelled()` so a lint failure doesn't skip the
       # others. The report step is the gate: it prints the findings and fails.
@@ -264,20 +263,15 @@ jobs:
         with:
           fetch-depth: 1
 
-      - name: Set up pnpm
-        uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v5
-        with:
-          version: 11.28.2
-
-      - name: Set up node
-        uses: actions/setup-node@53b83947a5a98c8d113130e565377fae1a50d02f # v6
-        id: setup-node
+      - name: Set up Vite+
+        uses: voidzero-dev/setup-vp@4cbb64a53e7dfdd97c7d96a8ba859a70b38ed060 # v1.23.3
         with:
           node-version: 24.x
-          cache: pnpm
+          cache: true
+          run-install: false
 
       - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+        run: vp install --frozen-lockfile
 
       - name: Post PR CI failure comment
         continue-on-error: true
@@ -299,19 +293,14 @@ jobs:
         with:
           fetch-depth: 1
 
-      - name: Set up pnpm
-        uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v5
-        with:
-          version: 11.28.2
-
-      - name: Set up node
-        uses: actions/setup-node@53b83947a5a98c8d113130e565377fae1a50d02f # v6
+      - name: Set up Vite+
+        uses: voidzero-dev/setup-vp@4cbb64a53e7dfdd97c7d96a8ba859a70b38ed060 # v1.23.3
         with:
           node-version: 24.x
-          cache: pnpm
+          run-install: false
 
       - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+        run: vp install --frozen-lockfile
 
       - name: Download artifact
         uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8

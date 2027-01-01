@@ -452,6 +452,9 @@ export function parseStatus(
 ): "complete" | "pending" | "failure" | null {
 	return (
 		(body?.match(/<!-- status: (complete|pending|failure) -->/)?.[1] as
-			"complete" | "pending" | "failure" | undefined) ?? null
+			| "complete"
+			| "pending"
+			| "failure"
+			| undefined) ?? null
 	);
 }

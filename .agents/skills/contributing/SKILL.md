@@ -60,17 +60,17 @@ The authoring workflow in `references/writing-docs.md` ties these together: gath
 Run validation after any content change. Match the command set to your environment — a full build is local-only.
 
 ```bash
-pnpm run check              # Type-check: validates frontmatter schemas + Astro types
+pnpm run check              # Formatting, lint and types: also validates frontmatter schemas
 pnpm run build              # Full build: validates MDX parsing, image paths, internal links — LOCAL ONLY (times out in CI)
-pnpm run format             # Auto-fix Prettier formatting on edited files
+pnpm run format             # Auto-fix Oxfmt formatting on edited files
 ```
 
-In CI (`CI=true`), skip `pnpm run build`; run `pnpm run check`, `pnpm run lint`, and `pnpm run format:core:check` only.
+In CI (`CI=true`), skip `pnpm run build`; run `pnpm run check` only. It includes lint and the formatting check.
 
 If you modified `public/__redirects`, also run:
 
 ```bash
-pnpm exec tsm bin/validate-redirects.ts
+node bin/validate-redirects.ts
 ```
 
 Always run `pnpm run format` on files you touched — CI fails on unformatted content.

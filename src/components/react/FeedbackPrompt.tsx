@@ -66,12 +66,12 @@ function Form({
 	setTitle: SetState<string>;
 	setSubmitted: SetState<boolean>;
 }) {
+	const [selectedReason, setSelectedReason] = useState(false);
+	const [passedTurnstile, setPassedTurnstile] = useState(false);
+
 	if (!option) {
 		return null;
 	}
-
-	const [selectedReason, setSelectedReason] = useState(false);
-	const [passedTurnstile, setPassedTurnstile] = useState(false);
 
 	function submit(formData: FormData) {
 		track("submit docs feedback", {
@@ -83,7 +83,7 @@ function Form({
 		formData.set("page", document.location.pathname);
 		formData.set("referrer", document.referrer);
 
-		fetch("https://feedback.developers.cloudflare.com", {
+		void fetch("https://feedback.developers.cloudflare.com", {
 			method: "POST",
 			body: formData,
 		});

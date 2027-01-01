@@ -281,7 +281,7 @@ export async function processRecommendationEvent(
 	const prNumber = event.prNumber;
 
 	const token = await getInstallationToken(ghEnv);
-	let pr: Awaited<ReturnType<typeof getPullRequest>> | null = null;
+	let pr: Awaited<ReturnType<typeof getPullRequest>>;
 	try {
 		pr = await getPullRequest(token, prNumber);
 	} catch (err) {

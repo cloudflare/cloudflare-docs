@@ -1,6 +1,6 @@
 "use client";
 
-import { type NodeRect } from "./welding";
+import type { NodeRect } from "./welding";
 import { MOTION, EASE_OUT } from "./motion";
 
 // Right-aligned header badge naming a stateful entity's current phase, so

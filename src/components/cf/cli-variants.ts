@@ -1,4 +1,4 @@
-import { HTMLElement, NodeType, parse } from "node-html-parser";
+import { type HTMLElement, NodeType, parse } from "node-html-parser";
 
 const ITEM = "data-cli-variants-item";
 const CLIS = ["cf", "wrangler"] as const;

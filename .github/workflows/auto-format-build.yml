@@ -40,22 +40,22 @@ jobs:
           ref: ${{ github.event.pull_request.head.sha }}
           persist-credentials: false
 
-      - name: Set up pnpm
-        uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v5
+      - name: Set up Vite+
+        uses: voidzero-dev/setup-vp@4cbb64a53e7dfdd97c7d96a8ba859a70b38ed060 # v1.23.3
         with:
-          version: 11.28.2
-
-      - name: Set up node
-        uses: actions/setup-node@53b83947a5a98c8d113130e565377fae1a50d02f # v6
-        id: setup-node
-        with:
+          version: 1.12.0 # older branches don't have Vite+
           node-version: 24.x
-          cache: pnpm
+          cache: true
+          run-install: false
+
+      # Older branches don't name a pnpm version. Without this they get the latest one.
+      - name: Set the default pnpm version
+        run: vp env default pnpm@11.28.2
 
       - name: Install dependencies
-        run: pnpm install --frozen-lockfile --ignore-scripts
+        run: vp install --frozen-lockfile --ignore-scripts
 
-      - name: Run prettier (changed files only)
+      - name: Run oxfmt (changed files only)
         run: |
           set -euo pipefail
           # Use the PR's specific base commit SHA (not the moving base ref
@@ -74,12 +74,17 @@ jobs:
             || true
           )
           if [ "${#files[@]}" -eq 0 ]; then
-            echo "No prettier-scoped files changed in this PR."
+            echo "No oxfmt-scoped files changed in this PR."
             exit 0
           fi
           printf 'Formatting %d file(s):\n' "${#files[@]}"
           printf '  %s\n' "${files[@]}"
-          pnpm exec prettier --write --ignore-path .prettierignore "${files[@]}"
+          # Branches that do not contain the switch to Oxfmt yet only have Prettier.
+          if [ -x node_modules/.bin/vp ]; then
+            pnpm exec vp fmt --no-error-on-unmatched-pattern "${files[@]}"
+          else
+            pnpm exec prettier --write --ignore-path .prettierignore "${files[@]}"
+          fi
 
       - name: Check for changes
         id: diff

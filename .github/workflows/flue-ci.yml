@@ -23,28 +23,24 @@ jobs:
       - name: Check out repo
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6
 
-      - name: Set up pnpm
-        uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v5
-        with:
-          version: 11.28.2
-
-      - name: Set up node
-        uses: actions/setup-node@53b83947a5a98c8d113130e565377fae1a50d02f # v6
+      - name: Set up Vite+
+        uses: voidzero-dev/setup-vp@4cbb64a53e7dfdd97c7d96a8ba859a70b38ed060 # v1.23.3
         with:
           node-version: 24.x
-          cache: pnpm
+          cache: true
           cache-dependency-path: .flue/pnpm-lock.yaml
+          run-install: false
 
       - name: Install node_modules
-        run: pnpm install --frozen-lockfile
+        run: vp install --frozen-lockfile
         working-directory: .flue
 
       - name: Typecheck
-        run: pnpm run typecheck
+        run: vp run typecheck
         working-directory: .flue
 
       - name: Test
-        run: pnpm run test
+        run: vp run test
         working-directory: .flue
 
   build:
@@ -55,24 +51,20 @@ jobs:
       - name: Check out repo
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6
 
-      - name: Set up pnpm
-        uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v5
-        with:
-          version: 11.28.2
-
-      - name: Set up node
-        uses: actions/setup-node@53b83947a5a98c8d113130e565377fae1a50d02f # v6
+      - name: Set up Vite+
+        uses: voidzero-dev/setup-vp@4cbb64a53e7dfdd97c7d96a8ba859a70b38ed060 # v1.23.3
         with:
           node-version: 24.x
-          cache: pnpm
+          cache: true
           cache-dependency-path: .flue/pnpm-lock.yaml
+          run-install: false
 
       - name: Install node_modules
-        run: pnpm install --frozen-lockfile
+        run: vp install --frozen-lockfile
         working-directory: .flue
 
       - name: Build
-        run: pnpm run build
+        run: vp run build
         working-directory: .flue
 
   post-build:

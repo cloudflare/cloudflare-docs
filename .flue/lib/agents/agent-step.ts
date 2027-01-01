@@ -6,7 +6,8 @@ import { AGENT_READ_TIMEOUT_BUFFER_MS } from "./durability";
 const DISPATCH_TIMEOUT_MS = 60_000;
 
 export type AgentStepResult<T> =
-	{ ok: true; value: T } | { ok: false; error: string };
+	| { ok: true; value: T }
+	| { ok: false; error: string };
 
 export interface AgentStepOptions<TSchema extends v.GenericSchema> {
 	name: string;
@@ -34,7 +35,8 @@ interface DispatchedAgent {
 }
 
 type SerializedAgentResult =
-	{ ok: true; value: string } | { ok: false; error: string };
+	| { ok: true; value: string }
+	| { ok: false; error: string };
 
 export function millisecondsUntil(deadline: number, now = Date.now()): number {
 	return Math.max(0, deadline - now);

@@ -177,7 +177,10 @@ export interface PatchHunk {
  * - `no-patch`: GitHub omitted the patch (file too large) — cannot be reviewed.
  */
 export type FileDisposition =
-	"reviewable" | "collapsed" | "excluded" | "no-patch";
+	| "reviewable"
+	| "collapsed"
+	| "excluded"
+	| "no-patch";
 
 export interface PatchFile {
 	path: string;

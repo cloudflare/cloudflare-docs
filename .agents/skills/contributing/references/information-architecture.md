@@ -84,7 +84,7 @@ Rules that the validator enforces:
 After editing, run:
 
 ```bash
-pnpm exec tsm bin/validate-redirects.ts
+node bin/validate-redirects.ts
 ```
 
 Adding redirects for renamed/moved files is also a documentation-checklist item on the pull request or merge request (see the `pr-mr` skill).

@@ -1,19 +1,11 @@
 // @ts-check
+// Oxfmt (`fmt` in vite.config.ts) formats everything else. Prettier is only used for MDX
+// in editors. CI and the pre-commit hook do not format MDX.
 /** @type {import("prettier").Config} */
 export default {
-	plugins: [
-		"prettier-plugin-astro",
-		"prettier-plugin-tailwindcss",
-		"./plugins/prettier-plugin-cloudflare-docs/index.mjs",
-	],
+	plugins: ["./plugins/prettier-plugin-cloudflare-docs/index.mjs"],
 	useTabs: true,
 	overrides: [
-		{
-			files: "*.astro",
-			options: {
-				parser: "astro",
-			},
-		},
 		// Custom plugin that prevents prettier from reformatting specific
 		// MDX components. Listed elements are preserved verbatim.
 		// May become unnecessary once prettier adds MDX v3 support:

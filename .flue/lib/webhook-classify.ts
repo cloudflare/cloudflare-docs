@@ -118,7 +118,8 @@ export function classifyWebhook(
 
 	const pullRequest = asRecord(body.pull_request);
 	const prAuthorLogin = asRecord(pullRequest?.user)?.login as
-		string | undefined;
+		| string
+		| undefined;
 	const isDependabotPr =
 		eventType === "pull_request" && prAuthorLogin === "dependabot[bot]";
 
@@ -167,16 +168,19 @@ export function classifyWebhook(
 	const command = isOnPullRequest ? commandFromComment(commentBody) : null;
 	const commentId = comment?.id as number | undefined;
 	const commentPrAuthorLogin = asRecord(issue?.user)?.login as
-		string | undefined;
+		| string
+		| undefined;
 
 	// Comment spam gate: a new comment on an issue or PR (open or closed)
 	// whose author survives the payload-derived exemptions. Exact-match slash
 	// commands route to command handling instead, and codeowners are filtered
 	// in the workflow where the API-backed check belongs.
 	const commentAuthorLogin = asRecord(comment?.user)?.login as
-		string | undefined;
+		| string
+		| undefined;
 	const commentAuthorAssociation = comment?.author_association as
-		string | undefined;
+		| string
+		| undefined;
 	const hasWriteAccess =
 		commentAuthorAssociation === "OWNER" ||
 		commentAuthorAssociation === "MEMBER" ||

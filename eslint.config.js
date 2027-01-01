@@ -1,10 +1,12 @@
 import pluginJavaScript from "@eslint/js";
-import pluginTypeScript from "typescript-eslint";
-import pluginReact from "eslint-plugin-react";
 import pluginAstro from "eslint-plugin-astro";
-import pluginReactA11y from "eslint-plugin-jsx-a11y";
+import pluginTypeScript from "typescript-eslint";
 
 import globals from "globals";
+
+// Oxlint (`lint` in vite.config.ts) lints all code, but in .astro files it only reads
+// the frontmatter and scripts. ESLint checks .astro files in full, including
+// expressions in the template and accessibility.
 
 /** @type {import('eslint').Linter.Config[]} */
 export default [
@@ -19,12 +21,6 @@ export default [
 	...pluginTypeScript.configs.recommended,
 	...pluginAstro.configs.recommended,
 	...pluginAstro.configs["jsx-a11y-recommended"],
-	{
-		files: ["**/*.{js,mjs,cjs,jsx,mjsx,ts,tsx,mtsx}"],
-		...pluginReact.configs.flat.recommended,
-		...pluginReactA11y.flatConfigs.recommended,
-		...pluginReact.configs.flat["jsx-runtime"],
-	},
 	{
 		ignores: [
 			".astro/",
@@ -50,17 +46,6 @@ export default [
 					varsIgnorePattern: "^_",
 					caughtErrorsIgnorePattern: "^_",
 					destructuredArrayIgnorePattern: "^_",
-				},
-			],
-		},
-	},
-	{
-		files: ["src/scripts/**/*.{js,ts}"],
-		rules: {
-			"no-console": [
-				"error",
-				{
-					allow: ["warn", "error"],
 				},
 			],
 		},
