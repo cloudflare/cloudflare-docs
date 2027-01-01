@@ -209,7 +209,7 @@ Consider the following markup: `<div>Hey. How are you?</div>`. It is possible th
 #### Properties
 
 - `removed` boolean
-  - Indicates whether the element has been removed or replaced by one of the previous handlers.
+  - Indicates whether the text chunk has been removed or replaced by one of the previous handlers.
 
 - `text` string read-only
   - The text content of the chunk. Could be empty if the chunk is the last chunk of the text node.
@@ -219,19 +219,19 @@ Consider the following markup: `<div>Hey. How are you?</div>`. It is possible th
 
 #### Methods
 
-- <code>before(content <Type text="Content" />, contentOptions <Type text="ContentOptions" /> <MetaInfo text="optional" />)</code> : <Type text="Element" />
-  - Inserts content before the element.
+- <code>before(content <Type text="Content" />, contentOptions <Type text="ContentOptions" /> <MetaInfo text="optional" />)</code> : <Type text="Text" />
+  - Inserts content before the current text chunk. Does not move outside the enclosing element or before earlier chunks of the same text node.
 
   <Render file="content_and_contentoptions" product="workers" />
 
-- <code>after(content <Type text="Content" />, contentOptions <Type text="ContentOptions" /> <MetaInfo text="optional" />)</code> : <Type text="Element" />
-  - Inserts content right after the element.
+- <code>after(content <Type text="Content" />, contentOptions <Type text="ContentOptions" /> <MetaInfo text="optional" />)</code> : <Type text="Text" />
+  - Inserts content immediately after the current text chunk.
 
-- <code>replace(content <Type text="Content" />, contentOptions <Type text="ContentOptions" /> <MetaInfo text="optional" />)</code> : <Type text="Element" />
-  - Removes the element and inserts content in place of it.
+- <code>replace(content <Type text="Content" />, contentOptions <Type text="ContentOptions" /> <MetaInfo text="optional" />)</code> : <Type text="Text" />
+  - Removes the current text chunk and inserts content in place of it. Only the current chunk is replaced, not the enclosing element or other chunks of the same text node.
 
-- <code>remove()</code> : <Type text="Element" />
-  - Removes the element with all its content.
+- <code>remove()</code> : <Type text="Text" />
+  - Removes the current text chunk. Leaves the enclosing element and other chunks of the same text node intact.
 
 ### Comments
 
@@ -240,7 +240,7 @@ The `comments` function on an element handler allows developers to query and man
 ```js
 class ElementHandler {
 	comments(comment) {
-		// An incoming comment element, such as <!-- My comment -->
+		// An incoming comment, such as <!-- My comment -->
 	}
 }
 ```
@@ -248,26 +248,26 @@ class ElementHandler {
 #### Properties
 
 - `comment.removed` boolean
-  - Indicates whether the element has been removed or replaced by one of the previous handlers.
+  - Indicates whether the comment has been removed or replaced by one of the previous handlers.
 
 - `comment.text` string
   - The text of the comment. This property can be assigned different values, to modify comment's text.
 
 #### Methods
 
-- <code>before(content <Type text="Content" />, contentOptions <Type text="ContentOptions" /> <MetaInfo text="optional" />)</code> : <Type text="Element" />
-  - Inserts content before the element.
+- <code>before(content <Type text="Content" />, contentOptions <Type text="ContentOptions" /> <MetaInfo text="optional" />)</code> : <Type text="Comment" />
+  - Inserts content before the comment.
 
   <Render file="content_and_contentoptions" product="workers" />
 
-- <code>after(content <Type text="Content" />, contentOptions <Type text="ContentOptions" /> <MetaInfo text="optional" />)</code> : <Type text="Element" />
-  - Inserts content right after the element.
+- <code>after(content <Type text="Content" />, contentOptions <Type text="ContentOptions" /> <MetaInfo text="optional" />)</code> : <Type text="Comment" />
+  - Inserts content immediately after the comment.
 
-- <code>replace(content <Type text="Content" />, contentOptions <Type text="ContentOptions" /> <MetaInfo text="optional" />)</code> : <Type text="Element" />
-  - Removes the element and inserts content in place of it.
+- <code>replace(content <Type text="Content" />, contentOptions <Type text="ContentOptions" /> <MetaInfo text="optional" />)</code> : <Type text="Comment" />
+  - Removes the comment and inserts content in place of it, without modifying the enclosing element.
 
-- <code>remove()</code> : <Type text="Element" />
-  - Removes the element with all its content.
+- <code>remove()</code> : <Type text="Comment" />
+  - Removes the comment without removing the enclosing element.
 
 ### Doctype
 
