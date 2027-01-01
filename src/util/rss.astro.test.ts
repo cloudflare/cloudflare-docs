@@ -1,7 +1,13 @@
 import { getRssString } from "@astrojs/rss";
 import { describe, expect, test } from "vitest";
 
-import { absolutizeUrls, atomSelfLink, dropDarkImages, escapeXml } from "./rss";
+import {
+	absolutizeUrls,
+	atomSelfLink,
+	dropDarkImages,
+	dropScripts,
+	escapeXml,
+} from "./rss";
 
 describe("dropDarkImages", () => {
 	test("keeps the light image of a themed pair", () => {
@@ -29,6 +35,25 @@ describe("dropDarkImages", () => {
 		'<img src="/a.png">',
 	])("leaves other images alone: %s", (html) => {
 		expect(dropDarkImages(html)).toBe(html);
+	});
+});
+
+describe("dropScripts", () => {
+	test("removes component and inline scripts, keeping what surrounds them", () => {
+		expect(
+			dropScripts(
+				`<p>Before</p><script type="module" src="/src/components/ui/tabs/Tabs.astro?astro&type=script&index=0&lang.ts"></script><p>Middle</p><script>\n\tif (1 < 2) { run("<p>x</p>"); }\n</script><p>After</p>`,
+			),
+		).toBe("<p>Before</p><p>Middle</p><p>After</p>");
+	});
+
+	test.each([
+		"<code>&lt;script src=&quot;/a.js&quot;&gt;&lt;/script&gt;</code>",
+		`<button data-code="<script src='/a.js'></script>">Copy</button>`,
+		"<p>a < b and c > d</p>",
+		'<a href="/scripts/">Scripts</a>',
+	])("leaves other markup alone: %s", (html) => {
+		expect(dropScripts(html)).toBe(html);
 	});
 });
 

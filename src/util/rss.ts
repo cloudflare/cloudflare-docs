@@ -46,3 +46,15 @@ const DARK_ONLY = /\sclass=(["'])(?:[^"']*\s)?dark-only(?:\s[^"']*)?\1/;
 export function dropDarkImages(html: string): string {
 	return html.replace(IMG, (img) => (DARK_ONLY.test(img) ? "" : img));
 }
+
+// Components render <script> tags for the site's own pages. Feed readers do
+// not run them, and the Astro container points their `src` at source files that
+// are never served. Other tags are matched whole so that script markup inside
+// an attribute is left alone.
+const SCRIPT_OR_TAG =
+	/<script\b(?:"[^"]*"|'[^']*'|[^>"'])*>[\s\S]*?<\/script\s*>|<[a-z](?:"[^"]*"|'[^']*'|[^>"'])*>/gi;
+const SCRIPT = /^<script\b/i;
+
+export function dropScripts(html: string): string {
+	return html.replace(SCRIPT_OR_TAG, (tag) => (SCRIPT.test(tag) ? "" : tag));
+}
