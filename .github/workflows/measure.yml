@@ -13,32 +13,7 @@ jobs:
       - env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          for p in "before 53089751077" "after 53090235211"; do set -- $p; mkdir $1
-            gh run download $2 -R "$GITHUB_REPOSITORY" -n dist -D $1; tar -I zstd -xf $1/dist.tar.zst -C $1; done
-          cat > m.py <<'P'
-          import os,re,html,gzip,json
-          def scan(r):
-            o={}
-            for d,_,fs in os.walk(r+'/dist'):
-              for f in fs:
-                if f.endswith('.html'):
-                  p=os.path.join(d,f);t=open(p,encoding='utf8',errors='replace').read()
-                  m=[x for x in re.findall(r'<astro-island[^>]*>',t) if 'ResourcesBySelector' in x]
-                  if m: o[os.path.relpath(p,r+'/dist')]=(sum(len(x) for x in m),len(t),len(gzip.compress(t.encode())),len(re.sub(r'<astro-island[^>]*>','',t)))
-            return o
-          a,b=scan('before'),scan('after')
-          k=lambda x:round(x/1024)
-          print('RESULT pages',len(a),len(b),'same set',set(a)==set(b))
-          for n in range(3): print('RESULT total',['island tag','html','gzip html'][n],k(sum(v[n] for v in a.values())),k(sum(v[n] for v in b.values())),'KB')
-          print('RESULT rendered html length differs on',sum(a[p][3]!=b[p][3] for p in a if p in b))
-          for p in sorted(a,key=lambda p:-a[p][1])[:5]: print('RESULT',p,[k(x) for x in a[p][:3]],'->',[k(x) for x in b[p][:3]])
-          for r in ['before']:
-            n=0;bad=[]
-            for d,_,fs in os.walk(r+'/dist'):
-              for f in fs:
-                if f.endswith('.xml'):
-                  n+=1;t=open(os.path.join(d,f),encoding='utf8',errors='replace').read()
-                  if '/home/runner' in t or '.astro?astro' in t: bad.append(os.path.join(d,f))
-            print('RESULT xml files',n,'with build paths',len(bad),bad[:4])
-          P
-          python3 m.py
+          gh run download 53089751077 -R "$GITHUB_REPOSITORY" -n dist -D d; tar -I zstd -xf d/dist.tar.zst -C d
+          cd d/dist; grep -rlE --include=*.xml 'script[^&<]{0,40}src=[^ ]{0,10}/home/runner|\.astro\?astro' . | sed 's/^/RESULT script /'
+          grep -rhoE --include=*.xml '.{50}/home/runner.{50}' . | sort | uniq -c | sort -rn | head -6 | sed 's/^/RESULT ctx /'
+          grep -c 'script' ddos-protection/change-log/*/index.xml | sed 's/^/RESULT ddos /'
