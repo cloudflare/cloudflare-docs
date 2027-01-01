@@ -49,10 +49,23 @@ timers are limited to returning the time of the last I/O. This means that while 
 until after other events have run, they will not delay them for the full time specified.
 :::
 
-:::note
-When called from a global level (on [`globalThis`](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/globalThis)),
-functions such as `clearTimeout` and `setTimeout` will respect web standards rather than Node.js-specific functionality. For complete Node.js
-compatibility, you must call functions from the `node:timers` module.
-:::
-
 The full `node:timers` API is documented in the [Node.js documentation for `node:timers`](https://nodejs.org/api/timers.html).
+
+## Global timers
+
+For compatibility dates of `2026-08-04` or later, Workers enables [`nodejs_compat`](/workers/configuration/compatibility-flags/#nodejs-compatibility-flag) by default. You do not need to add any flags to use Node.js-compatible global timers.
+
+For compatibility dates from `2026-02-10` through `2026-08-03`, enabling `nodejs_compat` also enables `enable_nodejs_global_timers`. To opt in explicitly on any compatibility date, add `enable_nodejs_global_timers`. This flag does not require or enable `nodejs_compat`.
+
+The [`enable_nodejs_global_timers`](/workers/configuration/compatibility-flags/#enable-nodejs-compatible-global-timers) flag changes the behavior of `setTimeout`, `clearTimeout`, `setInterval`, and `clearInterval` on [`globalThis`](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/globalThis):
+
+| `enable_nodejs_global_timers` | Global `setTimeout` and `setInterval` return value | Global behavior |
+| --- | --- | --- |
+| Enabled | Node.js `Timeout` object (supports `refresh()`, `ref()`, `unref()`, and `hasRef()`) | Uses `node:timers` implementations |
+| Disabled | Numeric timer ID | Keeps Web-standard timer behavior |
+
+`clearTimeout` and `clearInterval` return `undefined` in both modes.
+
+To keep Web-standard global timers, remove `enable_nodejs_global_timers` if you added it, and add `no_nodejs_global_timers`. If Node.js compatibility is enabled, you can still import functions directly from `node:timers`. Importing `node:timers` does not change the globals.
+
+On a `Timeout` object, `refresh()` reschedules the timer. The `ref()` and `unref()` methods change what `hasRef()` reports but do not affect scheduling or keep a Worker running. Using the Node.js-compatible globals does not change the Workers runtime's timer constraints.
