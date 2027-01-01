@@ -16,6 +16,7 @@ import autolinkHeadings from "./autolink-headings";
 import shiftHeadings from "./shift-headings";
 import emptyTableHeaders from "./empty-table-headers";
 import tableScroll from "./table-scroll";
+import lazyImages from "./lazy-images";
 import type { HastPluginDefinition } from "./types";
 
 export {
@@ -26,6 +27,7 @@ export {
 	shiftHeadings,
 	emptyTableHeaders,
 	tableScroll,
+	lazyImages,
 };
 
 export const hastPlugins: HastPluginDefinition[] = [
@@ -38,4 +40,5 @@ export const hastPlugins: HastPluginDefinition[] = [
 	shiftHeadings,
 	emptyTableHeaders,
 	tableScroll,
+	lazyImages,
 ] as unknown as HastPluginDefinition[];

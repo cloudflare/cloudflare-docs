@@ -74,7 +74,7 @@ describe("Nimbus Satteri HAST pipeline", () => {
 		const html = render("[![Cloudflare](/logo.png)](https://example.com)");
 
 		expect(html).toContain(
-			`<a href="https://example.com" target="_blank" rel="noopener"><img src="/logo.png" alt="Cloudflare"></a>`,
+			`<a href="https://example.com" target="_blank" rel="noopener"><img src="/logo.png" alt="Cloudflare" loading="lazy"></a>`,
 		);
 		expect(html).not.toContain(`<span class="external-link">`);
 	});
@@ -199,7 +199,9 @@ describe("Nimbus Satteri HAST pipeline", () => {
 		expect(titledRoot.querySelector("figcaption")?.textContent).toBe(
 			"Dashboard view",
 		);
-		expect(untitled).toBe(`<img src="/dash.png" alt="Dashboard">\n`);
+		expect(untitled).toBe(
+			`<img src="/dash.png" alt="Dashboard" loading="lazy">\n`,
+		);
 		expect(untitled).not.toContain("<figure>");
 		expect(untitled).not.toContain("<figcaption>");
 	});
@@ -312,6 +314,30 @@ describe("Nimbus Satteri HAST pipeline", () => {
 		expect(code).toContain(
 			"https://radar.cloudflare.com/zero-wire/cves/CVE-2024-34102",
 		);
+	});
+
+	test("lazy loads images that Astro does not optimize", () => {
+		expect(render("![A](/images/a.gif)")).toContain('loading="lazy"');
+		expect(render("![A](https://example.com/a.gif)")).toContain(
+			'loading="lazy"',
+		);
+		expect(render("![A](~/assets/images/a.png)")).not.toContain("loading");
+	});
+
+	test("lazy loads MDX image tags unless they set loading themselves", () => {
+		const compile = (mdx: string) =>
+			(mdxToJs(mdx, { hastPlugins }) as unknown as { code: string }).code;
+
+		expect(compile("<div>\n\t<img src={a.src} />\n</div>")).toMatch(
+			/loading: "lazy"/,
+		);
+		expect(compile('Text <img src="/a.gif" /> text')).toMatch(
+			/loading: "lazy"/,
+		);
+		expect(compile('<img src="/a.gif" loading="eager" />')).not.toContain(
+			"lazy",
+		);
+		expect(compile("<img {...props} />")).not.toContain("lazy");
 	});
 
 	test("registers order-dependent plugins in the expected sequence", () => {
