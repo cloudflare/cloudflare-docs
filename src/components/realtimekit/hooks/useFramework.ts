@@ -15,11 +15,6 @@ export type Framework = {
 	label: string;
 };
 
-export interface SelectedFramework {
-	platform: Platform;
-	framework: Framework;
-}
-
 export const webFrameworks: Framework[] = [
 	{
 		id: "react",

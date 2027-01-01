@@ -1,16 +1,7 @@
 import { describe, expect, it } from "vitest";
-import {
-	formatCompactTokens,
-	formatModelPricing,
-	formatModelReasoning,
-} from "./model-format";
+import { formatModelPricing, formatModelReasoning } from "./model-format";
 
 describe("model display formatting", () => {
-	it("formats token counts compactly", () => {
-		expect(formatCompactTokens(200_000)).toBe("200K tokens");
-		expect(formatCompactTokens(null)).toBeNull();
-	});
-
 	it("formats structured reasoning efforts in a concise natural order", () => {
 		expect(
 			formatModelReasoning(
