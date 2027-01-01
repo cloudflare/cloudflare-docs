@@ -83,12 +83,16 @@ export default class extends WorkerEntrypoint<Env> {
 					request.url.replace(/([^/])$/, "$1/"),
 					request.url,
 				);
-				const redirect = await redirectsEvaluator(
-					new Request(forceTrailingSlashURL, request),
-					this.env.ASSETS,
-				);
-				if (redirect) {
-					return redirect;
+				// Rules only match on hostname and pathname, so an unchanged pathname
+				// would repeat the evaluation above.
+				if (forceTrailingSlashURL.pathname !== new URL(request.url).pathname) {
+					const redirect = await redirectsEvaluator(
+						new Request(forceTrailingSlashURL, request),
+						this.env.ASSETS,
+					);
+					if (redirect) {
+						return redirect;
+					}
 				}
 			} catch (error) {
 				console.error(
