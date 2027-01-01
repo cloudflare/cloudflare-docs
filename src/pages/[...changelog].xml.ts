@@ -94,10 +94,8 @@ export const GET: APIRoute = async (context) => {
 							`Changelog entry points to ${link.slice(1, -1)} but unable to find entry with that slug`,
 						);
 
-					description = dropScripts(
-						dropDarkImages(
-							(await entryToString(page, context.locals)) ?? page.body,
-						),
+					description = await toRSSHtml(
+						await entryToString(page, context.locals),
 					);
 				} else {
 					description = entry.description;
