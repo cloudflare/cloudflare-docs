@@ -27,7 +27,7 @@ Install the Cloudflare CLI:
 npm install --global cf
 ```
 
-For other installation options and system requirements, refer to the [Cloudflare CLI installation guide](/cf/install/).
+For other installation options and system requirements, refer to the [Cloudflare CLI getting started guide](/cf/get-started/).
 
 ## 1. Create a new Worker project
 
@@ -69,7 +69,7 @@ You can configure an existing supported project for Cloudflare from its root dir
 cf init .
 ```
 
-The CLI detects the framework and configures the project for Cloudflare. Review the changes before committing them. If the project contains a Wrangler configuration file, `cf` offers to migrate it; see [Migrate a Wrangler project](/cf/migrate/).
+The CLI detects the framework and configures the project for Cloudflare. Review the changes before committing them. If the project contains a Wrangler configuration file, `cf` offers to migrate it; see [Migrate a Wrangler project](/cf/wrangler/migrate/).
 
 </Details>
 
@@ -134,10 +134,12 @@ If the response does not change, make sure that:
 
 ## 4. Deploy your project
 
-Before deploying, run the project's check script to regenerate types and check formatting, lint rules, and TypeScript errors:
+Run the project's check script using the package manager you selected during setup:
 
 ```sh
 npm run check
+pnpm run check
+yarn run check
 ```
 
 If you have not signed in to Cloudflare, authenticate:
