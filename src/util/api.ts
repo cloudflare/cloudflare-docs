@@ -7,7 +7,7 @@ let schema: OpenAPI.Document | undefined;
 export const getSchema = async () => {
 	if (!schema) {
 		const response = await fetch(
-			`https://gh-code.developers.cloudflare.com/cloudflare/api-schemas/${COMMIT}/openapi.json`,
+			`https://raw.githubusercontent.com/cloudflare/api-schemas/${COMMIT}/openapi.json`,
 		);
 		const obj = await response.json();
 
