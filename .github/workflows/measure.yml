@@ -1,0 +1,40 @@
+# Temporary: inspects RSS feeds in an existing CI build.
+name: Measure builds
+on:
+  push:
+    branches: [claude/eager-brahmagupta-mr5ozf]
+permissions:
+  actions: read
+  contents: read
+jobs:
+  measure:
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run download 53089751077 -R "$GITHUB_REPOSITORY" -n dist -D d; tar -I zstd -xf d/dist.tar.zst -C d; cd d/dist
+          cat > /tmp/m.py <<'P'
+          import os,re,html,collections as C
+          tags=C.Counter();src=C.Counter();files=C.Counter();path=C.Counter();n=0;pages=0
+          for d,_,fs in os.walk('.'):
+            for f in fs:
+              p=os.path.join(d,f)
+              if f.endswith('.xml') and ('changelog' in p or 'change-log' in p or f=='index.xml'):
+                raw=open(p,encoding='utf8',errors='replace').read(); n+=1
+                if '<rss' not in raw[:400]: continue
+                for desc in re.findall(r'<description>(.*?)</description>',raw,re.S):
+                  t=html.unescape(desc)
+                  for m in re.findall(r'<(script|style|astro-island|button|template|link|svg)\b([^>]*)>',t):
+                    tags[m[0]]+=1
+                    if m[0]=='script': src[m[1][:170]]+=1; files[p]+=1
+                  for m in re.findall(r'.{0,60}(?:/home/runner|astro\?astro|/work/cloudflare-docs).{0,50}',t): path[m]+=1
+              elif f.endswith('.html'):
+                t=open(p,encoding='utf8',errors='replace').read()
+                if re.search(r'<script[^>]*\.astro\?astro',t): pages+=1; (pages<6) and print('RESULT page',p)
+          print('RESULT xml',n,'feeds with script',len(files),dict(tags),'html pages with broken scripts',pages)
+          for k,v in src.most_common(25): print('RESULT script',v,k)
+          for k,v in path.most_common(12): print('RESULT path',v,k)
+          for k,v in files.most_common(50): print('RESULT file',v,k)
+          P
+          python3 /tmp/m.py
