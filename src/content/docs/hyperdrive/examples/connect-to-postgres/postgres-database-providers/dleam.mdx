@@ -1,0 +1,45 @@
+---
+summary: Connect Hyperdrive to a Dleam PostgreSQL 19 database.
+pcx_content_type: example
+title: Dleam
+sidebar:
+  order: 6
+description: Connect Hyperdrive to a Dleam multitenant PostgreSQL 19 database using a direct TLS PostgreSQL connection.
+products:
+  - hyperdrive
+---
+
+import { Render } from "~/components";
+
+This example shows you how to connect Hyperdrive to a [Dleam](https://dleam.io) PostgreSQL 19 database.
+
+Dleam is a multitenant serverless PostgreSQL 19 service that runs each tenant database inside a WebAssembly sandbox with a Rust host for shared buffers, locks, and WAL, billed per query (DU) without per-database VM overhead. Refer to the [Dleam reference documentation](https://dleam.io/references/wire-protocols) to learn more.
+
+## 1. Get your connection details
+
+To get a direct PostgreSQL connection string from Dleam:
+
+1. Create a database from the [Dleam console](https://console.dleam.io) or CLI (`dleam db create --region tokyo|london|useast`), which writes the direct TLS PostgreSQL connection string (Dleam does not store owner passwords).
+2. Use the direct TLS PostgreSQL connection string in the following format (TLS is required):
+
+```txt
+postgres://<role>:<password>@<tenant_id>.<region>.pg.dleam.io:5432/<database>?sslmode=require
+```
+
+Where `<region>` is `tyo` (Tokyo), `lon` (London), or `use` (US East).
+
+:::note
+Each Dleam database accepts up to 8 concurrent TCP sessions per tenant. Set `--origin-connection-limit 5` when creating your Hyperdrive configuration so Hyperdrive's connection pool stays comfortably within your database's session limit while leaving headroom for direct administrative or migration connections. Note that Hyperdrive's internal connection reset queries (`RESET`) count toward standard query metering (DU).
+:::
+
+## 2. Create a database configuration
+
+Create a Hyperdrive configuration with `--origin-connection-limit 5`:
+
+```sh
+npx wrangler hyperdrive create dleam-hyperdrive \
+  --connection-string="postgres://<role>:<password>@<tenant_id>.tyo.pg.dleam.io:5432/<database>?sslmode=require" \
+  --origin-connection-limit=5
+```
+
+<Render file="create-hyperdrive-config-next-steps" product="hyperdrive" />
