@@ -21,11 +21,6 @@ jobs:
         with:
           node-version: 22
           cache: "npm"
-      - uses: actions/cache/restore@v4
-        with:
-          path: |
-            node_modules/.astro/assets
-          key: static
 
       - run: |
           FILES=$(
@@ -46,6 +41,14 @@ jobs:
           fi
 
       - run: npm ci
+
+      # Must run after `npm ci`, which deletes node_modules.
+      - uses: actions/cache/restore@v4
+        with:
+          path: |
+            node_modules/.astro/assets
+          key: static-${{ hashFiles('src/assets/**') }}
+          restore-keys: static
 
       - run: npx tsx bin/post-codeowners-comment/index.ts
         continue-on-error: true
@@ -74,7 +77,7 @@ jobs:
         with:
           path: |
             node_modules/.astro/assets
-          key: static
+          key: static-${{ hashFiles('src/assets/**') }}
 
       - name: Check - Validate redirects (infinite loops, sources with fragment)
         run: npx tsm bin/validate-redirects.ts
