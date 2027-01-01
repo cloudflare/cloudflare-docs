@@ -7,6 +7,7 @@ import rehypeStringify from "rehype-stringify";
 import rehypeAutolinkHeadings from "./autolink-headings";
 import rehypeExternalLinks from "./external-links";
 import rehypeHeadingSlugs from "./heading-slugs";
+import rehypeLazyImages from "./lazy-images";
 import rehypeMermaid from "./mermaid";
 
 describe("heading-slugs", () => {
@@ -135,5 +136,34 @@ describe("mermaid", () => {
 		const text = await process("<code class='language-mermaid'>foo</code>");
 
 		expect(text).toMatchInlineSnapshot(`"<pre class="mermaid">foo</pre>"`);
+	});
+});
+
+describe("lazy-images", () => {
+	const process = async (html: string) => {
+		const file = await unified()
+			.data("settings", {
+				fragment: true,
+			})
+			.use([rehypeParse, rehypeLazyImages, rehypeStringify])
+			.process(html);
+
+		return file.toString();
+	};
+
+	test("lazy loads images", async () => {
+		const text = await process('<img src="/images/foo.gif" alt="foo">');
+
+		expect(text).toMatchInlineSnapshot(
+			`"<img src="/images/foo.gif" alt="foo" loading="lazy">"`,
+		);
+	});
+
+	test("ignores existing loading attribute", async () => {
+		const text = await process('<img src="/images/foo.gif" loading="eager">');
+
+		expect(text).toMatchInlineSnapshot(
+			`"<img src="/images/foo.gif" loading="eager">"`,
+		);
 	});
 });
