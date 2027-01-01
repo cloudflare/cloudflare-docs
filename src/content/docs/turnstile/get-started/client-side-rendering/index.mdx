@@ -120,6 +120,10 @@ Add widget containers where you want the challenges to appear on your website.
 
 Once a challenge has been solved, a token is passed to the success callback. This token must be validated against our [Siteverify endpoint](/turnstile/get-started/server-side-validation/).
 
+When you use `data-*` callback attributes (such as `data-callback`, `data-error-callback`, or `data-expired-callback`), define those functions on `window` before Turnstile renders the widget. Turnstile looks up the functions at render time. Defining them afterward does not attach them to that widget.
+
+To make the callbacks available at render time, define them in a classic inline `<script>` before the Turnstile script tag.
+
 ### Complete implicit rendering examples by use case
 
 <Details header="Basic login form">
@@ -180,6 +184,26 @@ An invisible input with the name `cf-turnstile-response` is added and will be se
 <Details header="Advanced form with callbacks">
 
 ```html title="Example"
+<!-- Define global callbacks before loading api.js -->
+<script>
+	window.onTurnstileSuccess = function (token) {
+		console.log("Turnstile success:", token);
+		document.getElementById("submit-btn").disabled = false;
+	};
+	window.onTurnstileError = function (errorCode) {
+		console.error("Turnstile error:", errorCode);
+		document.getElementById("submit-btn").disabled = true;
+	};
+	window.onTurnstileExpired = function () {
+		console.warn("Turnstile token expired");
+		document.getElementById("submit-btn").disabled = true;
+	};
+</script>
+<script
+	src="https://challenges.cloudflare.com/turnstile/v0/api.js"
+	defer
+></script>
+
 <form action="/contact" method="POST" id="contact-form">
 	<input type="email" name="email" placeholder="Email" required />
 	<textarea name="message" placeholder="Message" required></textarea>
@@ -195,21 +219,6 @@ An invisible input with the name `cf-turnstile-response` is added and will be se
 	></div>
 	<button type="submit" id="submit-btn" disabled>Send Message</button>
 </form>
-
-<script>
-	function onTurnstileSuccess(token) {
-		console.log("Turnstile success:", token);
-		document.getElementById("submit-btn").disabled = false;
-	}
-	function onTurnstileError(errorCode) {
-		console.error("Turnstile error:", errorCode);
-		document.getElementById("submit-btn").disabled = true;
-	}
-	function onTurnstileExpired() {
-		console.warn("Turnstile token expired");
-		document.getElementById("submit-btn").disabled = true;
-	}
-</script>
 ```
 
 </Details>
@@ -310,6 +319,8 @@ const widgetId = turnstile.render("#turnstile-container", {
 });
 ```
 
+Validate the token returned to your `callback` on your server with the [Siteverify API](/turnstile/get-started/server-side-validation/).
+
 ### Optional calls
 
 After rendering the Turnstile widget explicitly, you may need to interact with it based on your application's requirements. Refer to the sections below to manage the widget's state.
@@ -341,6 +352,12 @@ turnstile.remove(widgetId);
 This will not call any callback and will remove all related DOM elements.
 
 ### Complete explicit rendering examples by use case
+
+:::caution[Script execution order for onload callbacks]
+When you use the `onload` query parameter (such as `?render=explicit&onload=onTurnstileLoad`), define the callback on `window` in a classic inline `<script>` before the Turnstile script tag. If you load `api.js` with `async`, Turnstile can look up the callback before a later script defines it.
+
+A function you declare in a module is not a property of `window`. If you use `<script type="module">` instead, place it before the `api.js` tag and load `api.js` with `defer`. Do not add `async` to either script. Assign the callback to `window` synchronously. Do not delay registration with top-level `await` in that module or its imports.
+:::
 
 <Details header="Basic explicit implementation">
 
@@ -395,13 +412,9 @@ This will not call any callback and will remove all related DOM elements.
 <Details header="Using onload callback">
 
 ```html title="Example"
-<script
-	src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=onTurnstileLoad"
-	defer
-></script>
 <div id="widget-container"></div>
 <script>
-	function onTurnstileLoad() {
+	window.onTurnstileLoad = function () {
 		turnstile.render("#widget-container", {
 			sitekey: "<YOUR-SITE-KEY>",
 			theme: "light",
@@ -409,8 +422,12 @@ This will not call any callback and will remove all related DOM elements.
 				console.log("Challenge completed:", token);
 			},
 		});
-	}
+	};
 </script>
+<script
+	src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=onTurnstileLoad"
+	defer
+></script>
 ```
 
 </Details>
