@@ -19,6 +19,8 @@ To apply a rate limiting ruleset at the account level:
 1. Create a rate limiting ruleset with one or more rate limiting rules.
 2. Deploy the ruleset to one or more zones on an Enterprise plan.
 
+Each zone has its own request counters. Cloudflare does not add up requests across the zones where you deploy the ruleset.
+
 For more information on how Cloudflare calculates request rates, refer to [Request rate calculation](/waf/rate-limiting-rules/request-rate/).
 
 ## Next steps

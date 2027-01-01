@@ -65,10 +65,15 @@ The API values in the table are case-sensitive.
 
 ## Skip the remaining custom rules (current phase)
 
-- Dashboard option: **All remaining custom rules in this phase** (zone-level rules only)
+- Dashboard option: **All remaining custom rules in this phase**
 - API action parameter: `phase`
 
-The `phase: "current"` option is supported only in zone-level custom and entry point rulesets for the `http_request_firewall_custom` phase. When matched, it skips all remaining rules in the phase, including rules in custom rulesets executed later.
+The `phase: "current"` option is supported only in the `http_request_firewall_custom` phase. You can use it in account-level custom rulesets, and in zone-level custom rulesets and entry point rulesets.
+
+When matched, it skips all remaining rules in the phase, including rules in custom rulesets executed later. Account-level rules run before zone-level rules, so the scope depends on where you configure the rule:
+
+- In an account-level rule, it skips the remaining account-level custom rules and all zone-level custom rules.
+- In a zone-level rule, it skips the remaining zone-level custom rules.
 
 ## Other options
 
