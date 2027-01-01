@@ -8,7 +8,7 @@ products:
   - r2
 ---
 
-import { Render } from "~/components";
+import { Render, Steps } from "~/components";
 
 Public Bucket is a feature that allows users to expose the contents of their R2 buckets directly to the Internet. By default, buckets are never publicly accessible and will always require explicit user permission to enable.
 
@@ -102,6 +102,24 @@ If the zone is on an Enterprise plan, make sure that you [release the zone hold]
 A zone hold would prevent the custom subdomain from activating.
 
 :::
+
+### Existing DNS records
+
+R2 does not replace existing `A`, `AAAA`, or `CNAME` records for the hostname you connect. The only exception is a `CNAME` record that already points to the R2 custom domain target, `public.r2.dev`, such as one left over from an earlier connection. If any other conflicting record exists, connecting the domain fails with HTTP `409` and error code `10056` (`DNS record for this domain already exists on zone.`).
+
+If the hostname already serves a website or another service that should stay live, connect the bucket to an unused hostname instead.
+
+To move an existing hostname to R2:
+
+<Steps>
+1. Review the `A`, `AAAA`, and `CNAME` records for the hostname and confirm that they are safe to remove. Do not remove records for other hostnames or of other types.
+2. Plan for downtime. Removing the records can interrupt service until the new custom domain changes from **Initializing** to **Active**. Some visitors may continue to reach the old destination until the [time to live (TTL)](/dns/manage-dns-records/reference/ttl/) of the cached record expires, and resolvers may also [cache the missing record](/dns/troubleshooting/dns-issues/#newly-created-record-still-does-not-resolve) for a period of time.
+3. [Delete all conflicting DNS records](/dns/manage-dns-records/how-to/create-dns-records/#delete-dns-records) for the hostname. Deleting a DNS record requires DNS edit permission on the zone, in addition to permission to configure the R2 bucket.
+
+   If a record is read-only because another Cloudflare product manages it, remove the hostname from that product instead. For example, remove the [Workers custom domain](/workers/configuration/routing/custom-domains/) or [delete the Web3 gateway](/web3/how-to/manage-gateways/#delete-a-gateway).
+
+4. Connect the domain again.
+</Steps>
 
 ## Disable domain access
 
