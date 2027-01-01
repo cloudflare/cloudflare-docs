@@ -6,20 +6,58 @@ products:
   - ddos-protection
 sidebar:
   order: 7
-
 ---
 
-import { Render } from "~/components"
+After onboarding to Cloudflare, you may want to simulate DDoS attacks against your Internet properties to test DDoS protection, [reporting](/ddos-protection/reference/reports/), and [alerting](/ddos-protection/reference/alerts/). All simulated attacks must comply with these guidelines and your applicable Cloudflare agreement — either the [Self-Serve Subscription Agreement](https://www.cloudflare.com/terms/) or the [Enterprise Subscription Agreement](https://www.cloudflare.com/enterpriseterms/).
 
-After onboarding to Cloudflare, you may want to simulate DDoS attacks against your Internet properties to test the protection, [reporting](/ddos-protection/reference/reports/), and [alerting](/ddos-protection/reference/alerts/) mechanisms. Follow the guidelines in this section to simulate a DDoS attack.
+:::caution[Terms of Service boundary]
+This page expressly permits **only** the small-scale, controlled functional tests described in [Scope and permission](#scope-and-permission). It does not authorize large-scale, volumetric, or sustained testing without prior written consent from Cloudflare. It also does not waive any other restriction in your applicable agreement — including restrictions on interference, disruption, undue burden on Cloudflare's services, networks (including peering partners' networks), or other customers, usage limits, automated agents or scripts outside the scope of these guidelines, and acceptable use.
+:::
 
-You can only launch DDoS attacks against your own Internet properties — your zone, Spectrum application, or IP range (depending on your Cloudflare services) — and provided that:
+## Scope and permission
 
-- The Internet properties are not shared with other organizations or individuals.
-- The Internet properties have been onboarded to Cloudflare in an account under your name or ownership.
+### Small-scale functional tests
+
+Customers on all plans may run small-scale, controlled DDoS simulations against their own onboarded Internet properties without prior written consent from Cloudflare, solely to verify detection, mitigation, reporting, and alerting.
+
+Keep traffic volume, request/packet rate, and duration strictly small-scale across all traffic sources, regions, providers, and targets combined (including concurrent or repeated tests). Do not split a larger test into smaller runs or increase traffic beyond small-scale limits to trigger detection or alerts. If you are unsure whether a test qualifies, obtain prior written consent first.
+
+### Large-scale, volumetric, or sustained tests
+
+You must **not** launch large-scale, volumetric, or sustained tests — regardless of purpose — without prior written consent from Cloudflare.
+
+Enterprise customers should coordinate with their Cloudflare account team to obtain prior written consent (or include testing authorization in their Order Form). Self-Serve customers must stay within small-scale functional testing unless they have prior written consent from Cloudflare.
+
+## Requirements
+
+You can only simulate a DDoS attack when all of the following conditions are met:
+
+- **Ownership and exclusivity**: You only target your own Internet properties that are onboarded to Cloudflare in an account under your name or ownership and are not shared with other organizations or individuals.
+- **Product-scoped targets**:
+  - **HTTP/HTTPS**: Target only your actively proxied hostname using its currently assigned Cloudflare IP addresses and valid HTTP `Host` and Transport Layer Security (TLS) Server Name Indication (SNI) headers. Do not target shared Cloudflare proxy IP addresses independently of your application.
+  - **Spectrum**: Target only the hostname or currently assigned edge IP addresses for your application on its configured protocol and edge port(s).
+  - **Magic Transit**: Target only IP addresses exclusively allocated to you within your onboarded prefixes — including Bring Your Own IP (BYOIP) and Cloudflare-leased IPs — while traffic to those addresses is actively routed through Magic Transit.
+- **Authorized traffic sources**: Traffic originates only from infrastructure explicitly authorized for DDoS simulation — including any infrastructure used by a vetted third-party DDoS testing provider — with all required permissions from source and destination hosting and network providers, in compliance with applicable laws. You remain responsible for all traffic generated on your behalf.
+- **Active monitoring and immediate stop**: Continuously monitor the simulation and maintain a working kill switch or equivalent control that immediately stops all traffic sources (including third-party providers). Stop immediately if unintended impact occurs, control is lost, or Cloudflare requests it.
+
+## Prohibited activities
+
+When simulating a DDoS attack, you must **not**:
+
+- Run any test that interferes with, disrupts, or creates an undue burden on Cloudflare's services, network, peering partners' networks, or other customers.
+- Use illegal or abusive attack tools or infrastructure, including booter/stresser services, compromised botnets, or reflection/amplification vectors that abuse third-party reflectors.
+- Spoof source IP addresses or use unauthorized intermediaries to generate or relay test traffic.
+- Send traffic for a Cloudflare-proxied domain to an IP address not assigned by Cloudflare for that domain.
+- Target Cloudflare's own websites, services, or infrastructure (such as `*.cloudflare.com`, Cloudflare's authoritative nameservers, or public recursive resolvers) or target properties owned by or shared with third parties.
+
+## Enforcement, responsibility, and billing
+
+- **Network protection and enforcement**: Cloudflare may monitor and inspect network traffic to protect its infrastructure and customers, and may block or null-route test traffic that violates these guidelines or adversely impacts Cloudflare's network, peering partners, or other customers. Where permitted by your applicable agreement, Cloudflare may also immediately suspend services, or terminate services in accordance with the termination provisions in your applicable agreement.
+- **Customer responsibility and Service Level Agreement (SLA)**: You are solely responsible for your test traffic, compliance with applicable laws, and any self-inflicted availability issues, performance degradation, or origin outages caused by a simulation. You may also be required to defend and indemnify Cloudflare against third-party claims arising from your tests, as provided in your applicable agreement. Your applicable SLA governs coverage. For example, the [Enterprise SLA](https://www.cloudflare.com/enterprise-support-sla/) excludes performance or availability issues caused solely by acts or omissions of you or your employees, agents, contractors, or vendors.
+- **Usage and billing**: Depending on your Cloudflare plan and [Service-Specific Terms](https://www.cloudflare.com/service-specific-terms-overview/), clean or unmitigated test traffic passing through Cloudflare may count toward your usage quotas or incur overage charges (for example, 95th-percentile clean bandwidth on Magic Transit or combined ingress and egress traffic to and from Internet clients on Spectrum).
 
 ## Before you start
 
-You do not have to obtain permission from Cloudflare to launch a DDoS attack simulation against your own Internet properties.
+Choose the right service, configure the required features, and verify that test traffic traverses Cloudflare (such as proxied DNS records or actively advertised Magic Transit prefixes) rather than bypassing Cloudflare to an unprotected origin. For example, if you want to test Cloudflare against an HTTP DDoS attack and you are only using Magic Transit, the test will not trigger HTTP DDoS Protection because your HTTP application must be onboarded to Cloudflare's reverse proxy service. Confirm that your origin and dependent services can safely handle any unmitigated test traffic before starting.
 
-It is recommended that you choose the right service and enable the correct features to test against the corresponding DDoS attacks. For example, if you want to test Cloudflare against an HTTP DDoS attack and you are only using Magic Transit, the test is going to fail because you need to onboard your HTTP application to Cloudflare's reverse proxy service to test our HTTP DDoS Protection.
+For vulnerability scans and penetration tests, refer to the [Scans and penetration testing policy](/fundamentals/reference/scans-penetration/).
