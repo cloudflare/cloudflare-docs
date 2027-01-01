@@ -8,10 +8,10 @@ products:
   - queues
 ---
 
-import { Render, WranglerConfig } from "~/components"
+import { Render } from "~/components";
 
 :::caution
-The following limits apply to both Workers Paid and Workers Free plans except for queue counts and **Message Retention**, which is non-configurable at 24 hours for the Workers Free plan.
+Queue counts, message retention, and consumer CPU time vary by plan. On Workers Free, message retention is fixed at 24 hours. All other limits apply to both Workers Paid and Workers Free.
 :::
 
 | Feature                                       									| Limit                                                         |
@@ -27,7 +27,7 @@ The following limits apply to both Workers Paid and Workers Free plans except fo
 | Per-queue backlog size <sup>4</sup>           									| 25GB                                                          |
 | Concurrent consumer invocations               									| 250 <sup>push-based only</sup>                                |
 | Consumer duration (wall clock time) 														| 15 minutes <sup>5</sup>                                       |
-| [Consumer CPU time](/workers/platform/limits/#cpu-time)| [Configurable to 5 minutes](/queues/platform/limits/#increasing-queue-consumer-worker-cpu-limits) 							|
+| [Consumer CPU time per batch](#increasing-queue-consumer-worker-cpu-limits) | Workers Paid: 30 seconds by default, configurable up to 5 minutes. Workers Free: 10 ms. |
 | `visibilityTimeout` (pull-based queues)       									| 12 hours                                                      |
 | `delaySeconds` (when sending or retrying)     									| 24 hours                                                      |
 
@@ -39,29 +39,16 @@ The following limits apply to both Workers Paid and Workers Free plans except fo
 
 <sup>4</sup> Individual queues that reach this limit will receive a `Storage Limit Exceeded` error when calling `send()` or `sendBatch()` on the queue.
 
-<sup>5</sup> Refer to [Workers limits](/workers/platform/limits/#cpu-time).
+<sup>5</sup> Refer to [Wall time limits by invocation type](#wall-time-limits-by-invocation-type).
 
 <Render file="limits_increase" product="workers" />
 
-### Increasing Queue Consumer Worker CPU Limits
-[Queue consumer Workers](/queues/reference/how-queues-works/#consumers) are Worker scripts, and share the same [per invocation CPU limits](/workers/platform/limits/#account-plan-limits) as any Workers do. Note that CPU time is active processing time: not time spent waiting on network requests, storage calls, or other general I/O.
+## Queue consumer CPU limits {/* increasing-queue-consumer-worker-cpu-limits */}
 
-By default, the maximum CPU time per consumer Worker invocation is set to 30 seconds, but can be increased by setting `limits.cpu_ms` in your Wrangler configuration:
+Cloudflare invokes your [consumer's `queue()` handler](/queues/configuration/javascript-apis/#consumer) once per batch. The [CPU time limit](/workers/platform/limits/#cpu-time) applies to the entire batch, not to each message. Queue consumers have the same CPU time limits as HTTP requests. The longer CPU time limit for hourly or less frequent Cron Triggers does not apply.
 
-<WranglerConfig>
+The 15-minute limit is **wall time**, not CPU time. Waiting for a network request or storage operation counts toward wall time but not CPU time. If the consumer calls another Worker through a [Service binding](/workers/runtime-apis/bindings/service-bindings/#cpu-time), that Worker's CPU time does not count toward the batch's CPU time limit.
 
-```jsonc
-{
-  // ...rest of your configuration...
-  "limits": {
-    "cpu_ms": 300000, // 300,000 milliseconds = 5 minutes
-  },
-  // ...rest of your configuration...
-}
-```
-
-</WranglerConfig>
-
-To learn more about CPU time and limits, [review the Workers documentation](/workers/platform/limits/#cpu-time).
+On Workers Paid, you can [increase the consumer's CPU time limit](/workers/platform/limits/#increasing-the-cpu-time-limit) to 5 minutes. On either plan, you can [reduce the batch size](/queues/configuration/batching-retries/#batch-settings) to process fewer messages per invocation.
 
 <Render file="wall-time-limits" product="workers" />
