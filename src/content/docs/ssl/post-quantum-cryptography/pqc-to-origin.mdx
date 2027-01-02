@@ -34,6 +34,10 @@ Cloudflare continues to advertise other allowed key agreements. If an origin req
 
 Before automatic key exchange selects a preference, Enterprise zones with no compliance requirement do not advertise `X25519MLKEM768` by default. Refer to [How automatic selection works](/ssl/origin-configuration/automatic-key-exchange/#how-automatic-selection-works).
 
+:::note
+Spectrum TCP applications with Edge TLS Termination do not use automatic key exchange. They always send `X25519MLKEM768` and `X25519` key shares to the origin. Refer to [Spectrum post-quantum key agreement](/spectrum/reference/configuration-options/#post-quantum-key-agreement).
+:::
+
 ### Set up
 
 #### Cloudflare zone settings

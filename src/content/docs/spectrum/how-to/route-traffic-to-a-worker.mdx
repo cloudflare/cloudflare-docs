@@ -251,7 +251,7 @@ This section applies only to TCP. Spectrum does not terminate TLS for UDP.
 Workers cannot upgrade inbound Spectrum sockets with `socket.startTls()`, including when `tls` is `off`. For STARTTLS protocols, proxy the connection to a backend that handles the TLS upgrade. Refer to the [connect handler TLS documentation](/workers/runtime-apis/handlers/connect/#tls).
 :::
 
-Spectrum Enterprise applications can use `tls: "flexible"` to terminate TLS at Cloudflare. Spectrum sends the decrypted TCP payload to the Worker. This mode requires an active [advanced certificate](/ssl/edge-certificates/advanced-certificate-manager/) or [custom certificate](/ssl/edge-certificates/custom-certificates/) covering the Spectrum hostname. [Universal SSL is not supported](/spectrum/reference/limitations/#universal-ssl).
+Spectrum Enterprise applications can use `tls: "flexible"` to terminate TLS at Cloudflare. Spectrum sends the decrypted TCP payload to the Worker. This mode requires an active edge certificate that covers the Spectrum hostname. Refer to [Universal SSL](/spectrum/reference/limitations/#universal-ssl) for coverage limits.
 
 In the dashboard, turn on **Edge TLS Termination** and select **Flexible** for **Origin TLS Mode**. For API or CLI configuration, add `"tls":"flexible"` to the request body. Do not include this field unless Spectrum Enterprise is enabled.
 
