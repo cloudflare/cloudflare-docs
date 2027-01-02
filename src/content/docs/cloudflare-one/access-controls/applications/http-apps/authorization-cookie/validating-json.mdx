@@ -416,3 +416,80 @@ app.get("/", (req, res) => {
 
 app.listen(3333);
 ```
+
+### Java example
+
+Add [`com.nimbusds:nimbus-jose-jwt`](https://central.sonatype.com/artifact/com.nimbusds/nimbus-jose-jwt) to your build. The example uses the HTTP server that ships with the JDK.
+
+```java
+import com.nimbusds.jose.JWSAlgorithm;
+import com.nimbusds.jose.jwk.source.JWKSource;
+import com.nimbusds.jose.jwk.source.JWKSourceBuilder;
+import com.nimbusds.jose.proc.JWSVerificationKeySelector;
+import com.nimbusds.jose.proc.SecurityContext;
+import com.nimbusds.jwt.JWTClaimsSet;
+import com.nimbusds.jwt.proc.DefaultJWTClaimsVerifier;
+import com.nimbusds.jwt.proc.DefaultJWTProcessor;
+import com.sun.net.httpserver.HttpExchange;
+import com.sun.net.httpserver.HttpServer;
+import java.io.IOException;
+import java.net.InetSocketAddress;
+import java.net.URI;
+import java.nio.charset.StandardCharsets;
+import java.util.Set;
+
+public class App {
+    // The Application Audience (AUD) tag for your application
+    static final String POLICY_AUD = System.getenv("POLICY_AUD");
+
+    // Your CF Access team domain
+    static final String TEAM_DOMAIN = System.getenv("TEAM_DOMAIN");
+
+    static DefaultJWTProcessor<SecurityContext> buildProcessor() throws Exception {
+        // Fetches and caches the keys, and refetches when a token has a new kid
+        JWKSource<SecurityContext> keys = JWKSourceBuilder
+                .create(URI.create(TEAM_DOMAIN + "/cdn-cgi/access/certs").toURL())
+                .retrying(true)
+                .build();
+
+        DefaultJWTProcessor<SecurityContext> processor = new DefaultJWTProcessor<>();
+        processor.setJWSKeySelector(new JWSVerificationKeySelector<>(JWSAlgorithm.RS256, keys));
+        processor.setJWTClaimsSetVerifier(new DefaultJWTClaimsVerifier<>(
+                POLICY_AUD,
+                new JWTClaimsSet.Builder().issuer(TEAM_DOMAIN).build(),
+                Set.of("exp", "iss", "aud")));
+        return processor;
+    }
+
+    public static void main(String[] args) throws Exception {
+        if (POLICY_AUD == null || TEAM_DOMAIN == null) {
+            throw new IllegalStateException("POLICY_AUD and TEAM_DOMAIN must be set");
+        }
+        DefaultJWTProcessor<SecurityContext> processor = buildProcessor();
+
+        HttpServer server = HttpServer.create(new InetSocketAddress(3000), 0);
+        server.createContext("/", exchange -> {
+            String token = exchange.getRequestHeaders().getFirst("Cf-Access-Jwt-Assertion");
+            if (token == null) {
+                send(exchange, 403, "missing required cf access jwt");
+                return;
+            }
+            try {
+                // Checks the signature, exp, nbf, iss and aud
+                JWTClaimsSet claims = processor.process(token, null);
+                send(exchange, 200, "Hello " + claims.getStringClaim("email"));
+            } catch (Exception e) {
+                send(exchange, 403, "invalid token");
+            }
+        });
+        server.start();
+    }
+
+    static void send(HttpExchange exchange, int status, String body) throws IOException {
+        byte[] bytes = body.getBytes(StandardCharsets.UTF_8);
+        exchange.sendResponseHeaders(status, bytes.length);
+        exchange.getResponseBody().write(bytes);
+        exchange.close();
+    }
+}
+```
