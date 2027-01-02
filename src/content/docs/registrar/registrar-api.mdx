@@ -7,12 +7,12 @@ sidebar:
   order: 4
 products:
   - registrar
-description: Search and register domains via the Registrar API.
+description: Search, register, and transfer domains via the Registrar API.
 ---
 
 import { Aside, Badge } from "~/components";
 
-Use the Cloudflare Registrar API to search for domain names, check real-time availability and pricing, and register supported domains programmatically.
+Use the Cloudflare Registrar API to search for domain names, check real-time availability and pricing, register supported domains, and transfer domains to Cloudflare programmatically.
 
 This guide walks through the beta workflow using the Cloudflare API and `curl`. These same endpoints are in the official Cloudflare API reference and through Cloudflare MCP by default, which means they can be used from scripts, backend services, CI pipelines, and agent-driven tools without additional integration work. 
 
@@ -463,6 +463,23 @@ Example response:
 }
 ```
 
+## Transfer a domain to Cloudflare
+
+You can also use the API to transfer a domain from another registrar to Cloudflare. Before you start a transfer:
+
+- Add the domain to your Cloudflare account as a zone.
+- Turn off DNSSEC for the domain.
+- Unlock the domain at your current registrar.
+- Get an authorization code (also called an EPP code) from your current registrar. `.uk` domains do not need one.
+
+To transfer a domain:
+
+1. Use the [Check domain transfer eligibility](/api/resources/registrar/methods/transfer_check/) endpoint to confirm the domain can be transferred and to get the price.
+2. Use the [Initiate Transfer](/api/resources/registrar/subresources/transfer_in/methods/create/) endpoint to start the transfer. The authorization code must be base64-encoded.
+3. Use the [Get Transfer Status](/api/resources/registrar/subresources/transfer_in_status/methods/get/) endpoint to track progress. Transfers typically take 1 to 10 days.
+
+Most transfers are charged to the account's default payment method when they complete, and completed transfers are non-refundable.
+
 ## Beta limitations
 
 This is the first beta release of the Registrar API.
@@ -474,14 +491,14 @@ Current limitations include:
 - Some extensions supported in the dashboard are not yet available for programmatic registration.  
 - When supported, premium domains will require explicit fee acknowledgement before registration.  
 - Renewals are not yet available through the API.  
-- Transfers are not yet available through the API.  
+- Premium domain transfers are not yet available through the API.  
 - Contact updates are not yet available through the API.
 
 If you check a domain that Cloudflare supports in the dashboard but not yet in the API, the Check response returns `extension_not_supported_via_api`.
 
 These core Registrar functions will be added in future versions of the API.
 
-Add a link here to the supported extensions list once it exists.
+To list the supported extensions and their requirements, use the [List extensions](/api/resources/registrar/subresources/extensions/methods/list/) endpoint.
 
 ## Next steps
 - Review [Cloudflare API auth and request conventions](/fundamentals/api/how-to/make-api-calls/).
